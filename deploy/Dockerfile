@@ -1,6 +1,6 @@
 # The game server. Build from the repository root:
 #   docker build -f deploy/Dockerfile -t noobducky .
-FROM golang:1.27.3 AS build
+FROM golang:1.27.5 AS build
 ENV GOTOOLCHAIN=local CGO_ENABLED=0
 WORKDIR /src/server
 COPY server/go.mod server/go.sum ./
