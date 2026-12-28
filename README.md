@@ -26,7 +26,9 @@ godot --headless --path app -s tests/check.gd     # kurallar, botlar, kozmetik �
 godot --headless --path app -s tests/ads.gd       # reklamların zamanı ve ödülü
 godot --headless --path app -s tests/tap.gd       # tahtaya dokunma
 godot --path app -s tools/bake.gd                 # modelleri yeniden üretir
-godot --headless --path app --install-android-build-template --export-debug Android build/noobducky.apk
+godot --headless --path app --install-android-build-template --export-release Android build/noobducky.apk
 ```
+
+Telefonda denenecek APK da `--export-release` ile çıkar: `--export-debug` oyunu yavaşlatır. Anahtar `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER` ve `_PASSWORD` ile verilir.
 
 Uygulamanın bağlandığı adres `app/project.godot` içindeki `noobducky/server_url` ayarıdır. Boşken yalnızca bota karşı oynanır. Davet linklerinin adresi de budur; değişince Android sürümü yeniden çıkarılmalıdır. Google girişi için `noobducky/google_client_id` ayarına Google'ın web kimliği yazılır (bkz. `docs/DESIGN.md`). Reklamlar: [docs/ADS.md](docs/ADS.md), iPhone sürümü: [docs/IOS.md](docs/IOS.md).
