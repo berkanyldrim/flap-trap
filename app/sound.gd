@@ -5,6 +5,7 @@ extends Node
 const SAVED := "user://sound.cfg"
 static var effects := true
 static var _me: Sound
+static var _files := {} ## so that none is read again in the middle of a move
 
 var _effects := AudioStreamPlayer.new()
 
@@ -24,7 +25,9 @@ func _ready() -> void:
 ## vary: how much the pitch may differ, so that steps do not all sound the same.
 static func play(called: String, vary := 0.0) -> void:
 	if effects and _me:
-		_me._effects.get_stream_playback().play_stream(load("res://sounds/%s.ogg" % called), 0, 0, 1 + randf_range(-vary, vary))
+		if not _files.has(called):
+			_files[called] = load("res://sounds/%s.ogg" % called)
+		_me._effects.get_stream_playback().play_stream(_files[called], 0, 0, 1 + randf_range(-vary, vary))
 
 
 static func turn(on: bool) -> void:

@@ -12,6 +12,8 @@ const TAKEN := { # what an item does, for the player and for the rival
 }
 const TURN_MS := 10_000.0 ## for a move, as on the server
 const LESSONS := 3 ## so many matches show how to move
+const SPEED := "user://speed.cfg"
+const WEEK := 7 * 24 * 3600
 const MENU_CELL := 20 ## where the player's chicken stands behind the menu
 
 var mode := "" ## "" in the menu, "bot", or a mode of the server
@@ -35,6 +37,8 @@ var _guide := false ## the key to the marks is shown
 var _climbed := 0 ## the round after which the league bar moved
 var _you := Label3D.new() ## a sign over the player's chicken
 var _slow := 0 ## how many effects are off, because the phone could not keep up
+var _kept: Array[PackedScene] = [] ## what a match brings in, loaded once
+var _late := 0 ## how many times in a row it was too slow
 var _frames := 0
 var _took := 0.0
 var _still := false ## the phone asks for less motion
@@ -113,6 +117,12 @@ func _ready() -> void:
 			show_state())
 	get_tree().quit_on_go_back = false
 	get_viewport().scaling_3d_scale = minf(1, 900.0 / DisplayServer.window_get_size().x)
+	var speed := ConfigFile.new()
+	# After a week it tries again: the phone may only have been hot.
+	if not OS.has_environment("ORDEK_FRESH") and speed.load(SPEED) == OK and Time.get_unix_time_from_system() - speed.get_value("speed", "at", 0) < WEEK:
+		while _slow < mini(2, speed.get_value("speed", "slow", 0)):
+			ease_off()
+	versus.visibility_changed.connect(_on_versus)
 	get_viewport().size_changed.connect(fit)
 	top.resized.connect(fit)
 	low.resized.connect(fit)
@@ -149,6 +159,36 @@ func show_menu() -> void:
 	menu.open()
 	fit()
 	_rest = _aim
+
+
+## Nothing of the world shows behind the VS screen, so it is not drawn. Before
+## the first match it is drawn for a moment, with everything that can turn up
+## later: a phone prepares each effect the first time it sees it, and that must
+## not happen in the middle of a move.
+func _on_versus() -> void:
+	get_viewport().disable_3d = versus.visible and not _kept.is_empty()
+	if not versus.visible or not mode or _kept:
+		return
+	var all := Node3D.new()
+	for path in ["models/wings", "models/shield", "models/corn", "models/splat", "models/stars", "models/egg", "models/bale", "models/stone", "models/dust", "models/plumes"] + Duel.BOSSES.map(func(b: String) -> String: return "models/" + b):
+		_kept.append(load("res://%s.scn" % path))
+		all.add_child(_kept[-1].instantiate())
+	var dome: MeshInstance3D = chickens[0]._dome.duplicate()
+	dome.show()
+	all.add_child(dome)
+	for look in Mark.LOOKS.size():
+		all.add_child(Mark.new())
+		all.get_child(-1).put(0, look)
+	add_child(all)
+	for bits: CPUParticles3D in all.find_children("*", "CPUParticles3D", true, false):
+		bits.emitting = true
+	stage.show()
+	stage.get_node("Model/confetti").emitting = true
+	for i in 3:
+		await get_tree().process_frame
+	all.queue_free()
+	stage.close()
+	get_viewport().disable_3d = versus.visible
 
 
 func _on_petted() -> void:
@@ -855,26 +895,37 @@ func send(seq: int, to: int) -> void:
 
 # ---- camera ----
 
-## Turns effects off one by one while the picture stays under 40 frames a second.
+## Turns effects off while the picture stays under 55 frames a second, and draws
+## fewer pixels under 40. Twice in a row, so that one hiccup does not count.
 func keep_up(dt: float) -> void:
-	if _slow == 2 or dt > .15: # a scene being loaded says nothing
+	if _slow == 2 or dt > .15 or versus.visible: # a scene being loaded says nothing, nor does a world that is not drawn
 		return
 	_frames += 1
 	_took += dt
 	if _frames < 120:
 		return
-	if _took / _frames > 1 / 40.0:
-		_slow += 1
-		match _slow:
-			1:
-				$Air.environment.ssao_enabled = false
-				$Air.environment.glow_enabled = false
-				$Shafts.hide()
-				$Motes.hide()
-			2:
-				get_viewport().scaling_3d_scale *= .7
+	_late = _late + 1 if _took / _frames > 1 / [55.0, 40.0][_slow] else 0
+	if _late == 2:
+		_late = 0
+		ease_off()
+		var speed := ConfigFile.new() # the next start need not find out again
+		speed.set_value("speed", "slow", _slow)
+		speed.set_value("speed", "at", Time.get_unix_time_from_system())
+		speed.save(SPEED)
 	_frames = 0
 	_took = 0
+
+
+func ease_off() -> void:
+	_slow += 1
+	match _slow:
+		1:
+			$Air.environment.ssao_enabled = false
+			$Air.environment.glow_enabled = false
+			$Shafts.hide()
+			$Motes.hide()
+		2:
+			get_viewport().scaling_3d_scale *= .7
 
 
 func _process(dt: float) -> void:
