@@ -12,6 +12,11 @@
 //	ORDEK_REPORTS_TO    address that is told when a player reports a chat
 //	ORDEK_GOOGLE_CLIENT_IDS, ORDEK_APPLE_CLIENT_IDS
 //	                    apps whose sign-ins are taken, comma-separated
+//	ORDEK_ADMOB_AD_UNITS
+//	                    our rewarded ad units (Android and iPhone), comma-separated:
+//	                    videos then pay when Google calls /admob/ssv
+//	ORDEK_ADMOB_PUBLISHER_ID
+//	                    pub-…, served in /app-ads.txt
 //	ORDEK_ANDROID_CERTS SHA-256 fingerprints of the Android signing keys,
 //	                    comma-separated: invite links then open the app
 //	ORDEK_APPLE_APP_ID  TEAMID.bundle.id, the same for the iPhone
@@ -29,6 +34,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/berkanyldrim/noobducky/server/internal/admob"
 	"github.com/berkanyldrim/noobducky/server/internal/api"
 	"github.com/berkanyldrim/noobducky/server/internal/cosmetics"
 	"github.com/berkanyldrim/noobducky/server/internal/mail"
@@ -50,6 +56,7 @@ func list(env string) []string {
 
 func config() api.Config {
 	c := api.Config{Reports: os.Getenv("ORDEK_REPORTS_TO"), Providers: map[string]api.Verifier{}, Links: api.Links(list("ORDEK_ANDROID_CERTS"), os.Getenv("ORDEK_APPLE_APP_ID"))}
+	c.Ads = api.Ads{Verifier: admob.NewVerifier(admob.KeysURL), Units: list("ORDEK_ADMOB_AD_UNITS"), Publisher: os.Getenv("ORDEK_ADMOB_PUBLISHER_ID")}
 	if addr := os.Getenv("ORDEK_SMTP_ADDR"); addr != "" {
 		c.Mail = mail.SMTP{Addr: addr, From: cmp.Or(os.Getenv("ORDEK_SMTP_FROM"), "Noob Ducky <no-reply@localhost>"),
 			User: os.Getenv("ORDEK_SMTP_USER"), Password: os.Getenv("ORDEK_SMTP_PASSWORD")}

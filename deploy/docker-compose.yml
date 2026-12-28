@@ -1,0 +1,88 @@
+# The game server, its PostgreSQL and a daily backup, next to Pirateria on the
+# same Oracle machine (docs/DEPLOY.md). HTTPS comes from Pirateria's Caddy,
+# which reaches the API over the "edge" network that its stack creates.
+# Images are pinned; raise them on purpose (PostgreSQL within 17 only).
+# The limits keep a fault here from taking Pirateria down.
+name: noobducky
+
+services:
+  postgres:
+    image: postgres:17.11
+    environment:
+      POSTGRES_USER: noobducky
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: noobducky
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U noobducky -d noobducky"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: 1g
+    restart: unless-stopped
+
+  # Updates the database schema by itself when it starts.
+  api:
+    image: noobducky:latest
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    env_file: .env
+    environment:
+      ORDEK_DATABASE_URL: postgres://noobducky:${POSTGRES_PASSWORD}@postgres:5432/noobducky?sslmode=disable
+    # A name of its own on "edge", where every app would answer to "api". And a
+    # fixed address: a free one could be 172.30.0.2, without which Pirateria's
+    # Caddy does not start.
+    networks:
+      default:
+      edge:
+        aliases: [noobducky-api]
+        ipv4_address: 172.30.0.20
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 1g
+    cpus: 1
+    restart: unless-stopped
+
+  # A dump every day at about 03:00 server time (Pirateria's is at 03:30),
+  # one file for each day of the month, so a month is kept in ./backups.
+  backup:
+    image: postgres:17.11
+    environment:
+      PGHOST: postgres
+      PGUSER: noobducky
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: noobducky
+    volumes:
+      - ./backups:/backups
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          sleep $$(( $$(date -d "03:00 tomorrow" +%s) - $$(date +%s) ))
+          if pg_dump -Fc -f /backups/part; then
+            mv /backups/part /backups/noobducky-$$(date +%d).dump && echo "backup done"
+          else
+            echo "backup failed"
+          fi
+        done
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+
+networks:
+  default:
+  edge:
+    external: true

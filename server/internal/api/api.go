@@ -44,7 +44,8 @@ type Config struct {
 	Mail      mail.Sender         // nil: no sign-up by e-mail and no new passwords
 	Providers map[string]Verifier // by name, "google" and "apple"
 	Links     map[string]string   // files under /.well-known that tie invite links to the app
-	Reports   string              // address that hears of reported chats; without it they only wait in the database
+	Ads       Ads
+	Reports   string // address that hears of reported chats; without it they only wait in the database
 }
 
 // New builds the handler.
@@ -79,6 +80,12 @@ func New(hub *match.Hub, looks *cosmetics.Catalog, players *store.Store, c Confi
 	m.HandleFunc("POST /v1/rooms/{code}/report", s.player(s.report))
 	m.HandleFunc("GET /v1/rooms/{code}/stream", s.player(s.stream))
 	m.HandleFunc("GET /j/{code}", s.invite)
+	if len(c.Ads.Units) > 0 {
+		m.HandleFunc("GET /admob/ssv", s.adWatched)
+	}
+	if c.Ads.Publisher != "" {
+		m.HandleFunc("GET /app-ads.txt", s.appAds)
+	}
 	m.HandleFunc("GET /.well-known/{file}", s.link)
 	return slow(s.any, m.ServeHTTP)
 }
@@ -153,6 +160,7 @@ type profile struct {
 	Place    int               `json:"place"`
 	Crumbs   int               `json:"crumbs"`
 	Pearls   int               `json:"pearls"`
+	Ads      ads               `json:"ads"`
 }
 
 // load reads a player, dressed. An item that left the catalog must not lock
@@ -176,7 +184,7 @@ func (s *server) me(w http.ResponseWriter, r *http.Request, id string) {
 		fail(w, err, nil)
 		return
 	}
-	reply(w, 200, profile{p.Username, p.Name, p.Loadout, p.Owned, p.Rank(), p.Played, p.Won, p.Place, p.Crumbs, p.Pearls})
+	reply(w, 200, profile{p.Username, p.Name, p.Loadout, p.Owned, p.Rank(), p.Played, p.Won, p.Place, p.Crumbs, p.Pearls, s.adsFor(p)})
 }
 
 func cleanName(name string) (string, bool) {

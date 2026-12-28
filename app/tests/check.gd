@@ -45,6 +45,10 @@ func links() -> void:
 	var online := preload("res://online.gd")
 	check(online.room_in("https://example.com/j/ABC234") == "ABC234" and online.room_in(" abc234 ") == "ABC234", "an invite link and a typed code open the room")
 	check(online.room_in("abc") == "" and online.room_in("") == "", "anything else does not")
+	# the example in RFC 7636
+	check(online.pkce("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk") == "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", "the PKCE challenge")
+	check(online.code_in("com.googleusercontent.apps.1-a:/oauth2redirect?scope=email&code=4%2F0Ab_c&authuser=0#") == "4/0Ab_c", "the code Google sends back")
+	check(online.code_in("com.googleusercontent.apps.1-a:/oauth2redirect?error=access_denied") == "", "no code")
 	finished += 1
 
 
