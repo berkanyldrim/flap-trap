@@ -45,3 +45,4 @@
 - Ads through AdMob, with Google's test IDs until the game has its own: a full-screen ad after every fifth match, over the menu, and videos in the shop that pay 25 Ekmek kırıntısı, five a day. The server pays only on Google's signed call (`GET /admob/ssv`) and serves `/app-ads.txt`. The profile has a new field `ads`.
 - iPhone: an export preset, a workflow that builds and uploads to TestFlight without a Mac, and Google sign-in through the phone's sign-in window. Needs iOS 17. Apple sign-in waits for a release of its plugin.
 - Server setup for the Oracle machine next to Pirateria (`deploy/`): Docker Compose, daily backup, Caddy site. Not deployed.
+- Server: the image is built with Go 1.27.5, because 1.27.3 has known holes in its HTTP code, and one caller who hangs up no longer fails the fetch of AdMob's keys. The iPhone build has the same version number as Android's.

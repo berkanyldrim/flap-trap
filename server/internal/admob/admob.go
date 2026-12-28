@@ -144,7 +144,7 @@ func (v *Verifier) key(ctx context.Context, id int64) (*ecdsa.PublicKey, error) 
 	v.tried = now
 	v.mu.Unlock()
 
-	keys, err := v.fetch(ctx)
+	keys, err := v.fetch(context.WithoutCancel(ctx)) // it is for everybody: one caller hanging up must not fail it
 	if err != nil {
 		if known {
 			return k, nil
