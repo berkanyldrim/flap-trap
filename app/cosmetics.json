@@ -2,6 +2,7 @@
   "slots": ["chicken", "color", "hat", "neck", "splash", "theme", "versus"],
   "default": {"chicken": "classic", "color": "white", "hat": "none", "neck": "scarf_blue", "splash": "dust", "theme": "sun", "versus": "rays"},
   "earn": {"win": 20, "loss": 8, "day": 300},
+  "ads": {"every": 5, "reward": 25, "day": 5},
   "items": [
     {"id": "classic", "slot": "chicken", "starter": true, "name": {"tr": "Klasik Tavuk", "en": "Classic Chicken"}},
     {"id": "white", "slot": "color", "starter": true, "name": {"tr": "Beyaz", "en": "White"}, "body": "#ffffff", "wing": "#e3edf2"},

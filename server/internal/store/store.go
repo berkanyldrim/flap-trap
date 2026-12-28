@@ -44,6 +44,7 @@ type Player struct {
 	Place  int // among everybody, from 1; equals share it
 	Crumbs int
 	Pearls int
+	Videos int // ads that paid in the last 24 hours
 	Muted  bool
 	Avoid  []string // ids of the players they blocked, and who blocked them
 }
@@ -84,9 +85,10 @@ func (s *Store) Player(ctx context.Context, id string) (Player, error) {
 		SELECT username, name, loadout, league, points, played, won, crumbs, pearls, muted,
 		       ARRAY(SELECT blocked_id FROM blocks WHERE player_id = p.id UNION SELECT player_id FROM blocks WHERE blocked_id = p.id),
 		       (SELECT coalesce(jsonb_agg(jsonb_build_object('slot', slot, 'id', item_id) ORDER BY acquired_at), '[]')
-		        FROM player_items WHERE player_id = p.id)
+		        FROM player_items WHERE player_id = p.id),
+		       (SELECT count(*) FROM wallet_entries WHERE player_id = p.id AND created_at > now() - interval '1 day' AND reason = 'ad')
 		FROM players p WHERE id = $1`, id).
-		Scan(&p.Username, &p.Name, &p.Loadout, &p.League, &p.Points, &p.Played, &p.Won, &p.Crumbs, &p.Pearls, &p.Muted, &p.Avoid, &p.Owned)
+		Scan(&p.Username, &p.Name, &p.Loadout, &p.League, &p.Points, &p.Played, &p.Won, &p.Crumbs, &p.Pearls, &p.Muted, &p.Avoid, &p.Owned, &p.Videos)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return p, ErrNoPlayer
 	}

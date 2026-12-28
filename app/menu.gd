@@ -80,6 +80,10 @@ func _ready() -> void:
 	%Effects.pressed.connect(func() -> void:
 		Sound.turn(not Sound.effects)
 		_draw_sound())
+	%AdChoices.pressed.connect(func() -> void: Ads.shared().open_choices())
+	%Watch.pressed.connect(func() -> void: Ads.shared().watch(Online.profile.ads.user))
+	Ads.shared().changed.connect(_draw_video)
+	Ads.shared().watched.connect(_watched)
 	%Blocks.pressed.connect(open_blocks)
 	%Delete.pressed.connect(func() -> void:
 		show_sheet(%AccountSheet)
@@ -317,6 +321,7 @@ func open_profile() -> void:
 	%Account.text = "Çıkış yap" if Online.token else "Giriş yap ya da kayıt ol"
 	%Blocks.visible = Online.token != ""
 	%Delete.visible = Online.token != ""
+	%AdChoices.visible = Ads.shared().has_choices()
 	%Stats.text = "%d maç · %d galibiyet" % [p.played, p.won]
 	_draw_sound()
 	_wearing = Chicken.catalog()["default"].merged(p.loadout, true)
@@ -466,6 +471,37 @@ func open_shop(first := {}) -> void:
 			say("")
 			_choose(item))
 	_choose(first)
+	if _pays_for_videos():
+		Ads.shared().load_video()
+
+
+func _pays_for_videos() -> bool:
+	return Online.token != "" and Ads.shared().can_watch() and Online.profile.get("ads", {}).get("left", 0) > 0
+
+
+func _draw_video() -> void:
+	var ads: Dictionary = Online.profile.get("ads", {})
+	%Watch.visible = _pays_for_videos() and Ads.shared().video != Ads.NONE
+	%Watch.disabled = Ads.shared().video != Ads.READY
+	if %Watch.visible:
+		%Watch.text = "Reklam izle: +%d kırıntı (bugün %d)" % [ads.reward, ads.left] if Ads.shared().video == Ads.READY else "Reklam hazırlanıyor…"
+
+
+## Google tells the server about the video, which takes a few seconds.
+func _watched() -> void:
+	var left: int = Online.profile.ads.left
+	say("Ödülün geliyor…")
+	for i in 6:
+		await get_tree().create_timer(2).timeout
+		if not await Online.sync() or Online.profile.get("ads", {}).get("left", 0) >= left:
+			continue
+		if %Shop.visible:
+			say("+%d Ekmek kırıntısı kazandın!" % Online.profile.ads.reward)
+			_draw_offer()
+			Ads.shared().load_video()
+		return
+	if %Shop.visible:
+		say("Ödülün birazdan hesabına eklenecek.")
 
 
 func _choose(item: Dictionary) -> void:
@@ -482,6 +518,7 @@ func _preview(item: Dictionary) -> void:
 
 ## Balances, prices, and what the button does for the chosen item.
 func _draw_offer() -> void:
+	_draw_video()
 	var p := Online.profile
 	%Crumbs.text = str(int(p.crumbs))
 	%Crumbs.accessibility_name = "%d Ekmek kırıntısı" % p.crumbs

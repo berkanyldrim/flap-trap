@@ -131,16 +131,66 @@ func sign_in(how: String, body: Dictionary) -> String:
 ## Opens Google's window. Returns what the server needs to know the player by,
 ## or what went wrong.
 func ask_google() -> Dictionary:
+	var nonce := Crypto.new().generate_random_bytes(16).hex_encode()
+	if ClassDB.class_exists("ASWebAuthenticationSession") and OS.has_feature("ios"):
+		return await _ask_google_ios(nonce)
 	var client: String = ProjectSettings.get_setting("noobducky/google_client_id", "")
 	if not client or not Engine.has_singleton("AndroidRuntime"):
-		return {"error": "no_provider"} # shortcut: the iPhone needs a plugin of its own, add it with the iOS build
-	var nonce := Crypto.new().generate_random_bytes(16).hex_encode()
+		return {"error": "no_provider"}
 	var google: JavaClass = Engine.get_singleton("JavaClassWrapper").wrap("com.berkanyldrim.noobducky.GoogleSignIn")
 	google.start(Engine.get_singleton("AndroidRuntime").getActivity(), client, nonce.sha256_text())
 	while google.answer() == "":
 		await get_tree().process_frame
 	var answer: String = google.answer()
 	return {"id_token": answer.trim_prefix("ok:"), "nonce": nonce} if answer.begins_with("ok:") else {"error": answer}
+
+
+## On the iPhone Google's page opens in a window of the phone's browser and
+## answers with a code, which Google changes for the token (OAuth with PKCE).
+func _ask_google_ios(nonce: String) -> Dictionary:
+	var client: String = ProjectSettings.get_setting("noobducky/google_ios_client_id", "")
+	if not client:
+		return {"error": "no_provider"}
+	var scheme := "com.googleusercontent.apps." + client.trim_suffix(".apps.googleusercontent.com")
+	var verifier := Crypto.new().generate_random_bytes(32).hex_encode()
+	var back := scheme + ":/oauth2redirect"
+	var session: Object = ClassDB.instantiate("ASWebAuthenticationSession") # by name: only iPhone builds carry it
+	var got := [] # filled once
+	session.completed.connect(func(link: String) -> void: got.append(link))
+	session.failed.connect(func(_why: String) -> void: got.append("google_failed"))
+	session.canceled.connect(func() -> void: got.append("cancelled"))
+	if not session.start("https://accounts.google.com/o/oauth2/v2/auth?" + HTTPClient.new().query_string_from_dict({
+			"client_id": client, "redirect_uri": back, "response_type": "code", "scope": "openid email",
+			"code_challenge": pkce(verifier), "code_challenge_method": "S256", "nonce": nonce.sha256_text()}), scheme, false):
+		return {"error": "google_failed"}
+	while not got:
+		await get_tree().process_frame
+	if not got[0].begins_with(scheme):
+		return {"error": got[0]}
+	var code := code_in(got[0])
+	if not code:
+		return {"error": "google_failed"}
+	var http := HTTPRequest.new()
+	http.timeout = 10
+	add_child(http)
+	http.request("https://oauth2.googleapis.com/token", ["Content-Type: application/x-www-form-urlencoded"], HTTPClient.METHOD_POST,
+		HTTPClient.new().query_string_from_dict({"client_id": client, "code": code, "code_verifier": verifier, "redirect_uri": back, "grant_type": "authorization_code"}))
+	var res: Array = await http.request_completed
+	http.queue_free()
+	var body: Variant = JSON.parse_string(res[3].get_string_from_utf8()) if res[1] == 200 else null
+	return {"id_token": body.id_token, "nonce": nonce} if body is Dictionary and body.has("id_token") else {"error": "google_failed"}
+
+
+static func pkce(verifier: String) -> String:
+	return Marshalls.raw_to_base64(verifier.sha256_buffer()).replace("+", "-").replace("/", "_").trim_suffix("=")
+
+
+## The code in the link with which Google's page comes back, or "".
+static func code_in(link: String) -> String:
+	for part in link.get_slice("?", 1).get_slice("#", 0).split("&"):
+		if part.begins_with("code="):
+			return part.trim_prefix("code=").uri_decode()
+	return ""
 
 
 func send_code(email: String, purpose: String) -> String:

@@ -1,0 +1,8 @@
+# Copy to /opt/pirateria/deploy/sites/noobducky.caddy on the server and put
+# the real name in place of api.example.com (docs/DEPLOY.md).
+api.example.com {
+	reverse_proxy noobducky-api:8080 {
+		# the live match is a stream
+		flush_interval -1
+	}
+}

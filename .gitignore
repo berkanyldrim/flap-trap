@@ -4,3 +4,9 @@
 .env
 /app/build/
 /app/android/
+/build/
+# fetched by app/tools/ios_plugins.sh
+/app/addons/admob/ios/bin/
+/app/addons/GodotApplePlugins*/
+/deploy/.env
+/deploy/backups/

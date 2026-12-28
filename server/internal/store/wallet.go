@@ -58,3 +58,30 @@ func (s *Store) Buy(ctx context.Context, id string, it cosmetics.Item) error {
 		return pay(ctx, tx, id, it.Currency, -it.Price, "buy", it.Slot+"/"+it.ID)
 	})
 }
+
+// RewardVideo pays for a watched ad, up to a number a day, and reports whether
+// it did. Google may tell of one video (source) more than once.
+func (s *Store) RewardVideo(ctx context.Context, id, source string, a cosmetics.Ads) (paid bool, err error) {
+	err = pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `SELECT 1 FROM players WHERE id = $1 FOR UPDATE`, id)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return ErrNoPlayer
+		}
+		var today int
+		var known bool
+		if err := tx.QueryRow(ctx, `
+			SELECT count(*) FILTER (WHERE created_at > now() - interval '1 day'), coalesce(bool_or(source = $2), false)
+			FROM wallet_entries WHERE player_id = $1 AND reason = 'ad'`, id, source).Scan(&today, &known); err != nil {
+			return err
+		}
+		if known || today >= a.Day {
+			return nil
+		}
+		paid = true
+		return pay(ctx, tx, id, cosmetics.Crumbs, a.Reward, "ad", source)
+	})
+	return paid && err == nil, err
+}
