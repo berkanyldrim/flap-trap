@@ -38,6 +38,7 @@ var _climbed := 0 ## the round after which the league bar moved
 var _you := Label3D.new() ## a sign over the player's chicken
 var _slow := 0 ## how many effects are off, because the phone could not keep up
 var _kept: Array[PackedScene] = [] ## what a match brings in, loaded once
+var _late := 0 ## how many times in a row it was too slow
 var _frames := 0
 var _took := 0.0
 var _still := false ## the phone asks for less motion
@@ -894,7 +895,8 @@ func send(seq: int, to: int) -> void:
 
 # ---- camera ----
 
-## Turns effects off one by one while the picture stays under 40 frames a second.
+## Turns effects off while the picture stays under 55 frames a second, and draws
+## fewer pixels under 40. Twice in a row, so that one hiccup does not count.
 func keep_up(dt: float) -> void:
 	if _slow == 2 or dt > .15 or versus.visible: # a scene being loaded says nothing, nor does a world that is not drawn
 		return
@@ -902,7 +904,9 @@ func keep_up(dt: float) -> void:
 	_took += dt
 	if _frames < 120:
 		return
-	if _took / _frames > 1 / 40.0:
+	_late = _late + 1 if _took / _frames > 1 / [55.0, 40.0][_slow] else 0
+	if _late == 2:
+		_late = 0
 		ease_off()
 		var speed := ConfigFile.new() # the next start need not find out again
 		speed.set_value("speed", "slow", _slow)

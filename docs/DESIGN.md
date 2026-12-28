@@ -141,7 +141,7 @@ Uygulama Compatibility (OpenGL) ile çizer. [Godot'nun listesine](https://github
 | Volumetric fog | Yerine saydam ışık huzmeleri (`shafts.gdshader`) ve uzaklık sisi |
 | Emissive bloom | `Environment` parlaması; 1'den parlak renkler parlar: kurbağanın atlayış yolu, fenerler |
 
-120 karenin ortalaması saniyede 40 karenin altında kalırsa `main.gd` sırayla SSAO, parlama ve huzmeleri, sonra çözünürlüğü azaltır. Bulduğu seviyeyi bir hafta hatırlar, böylece yavaş bir telefon her açılışta yeniden takılmaz.
+120 karenin ortalaması art arda iki kez saniyede 55 karenin altında kalırsa `main.gd` SSAO, parlama ve huzmeleri kapatır; 40'ın altında kalırsa çözünürlüğü de azaltır. Bulduğu seviyeyi bir hafta hatırlar, böylece yavaş bir telefon her açılışta yeniden takılmaz.
 
 **Eski telefonlar için** (28 Aralık 2026):
 
