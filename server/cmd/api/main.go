@@ -7,7 +7,7 @@
 // Without these the server runs, but lacks what they are for:
 //
 //	ORDEK_SMTP_ADDR     mail server, host:port, for sign-up and new passwords
-//	ORDEK_SMTP_FROM     sender, "Noob Ducky <no-reply@example.com>"
+//	ORDEK_SMTP_FROM     sender, "Flap Trap <no-reply@example.com>"
 //	ORDEK_SMTP_USER, ORDEK_SMTP_PASSWORD
 //	ORDEK_REPORTS_TO    address that is told when a player reports a chat
 //	ORDEK_GOOGLE_CLIENT_IDS, ORDEK_APPLE_CLIENT_IDS
@@ -58,7 +58,7 @@ func config() api.Config {
 	c := api.Config{Reports: os.Getenv("ORDEK_REPORTS_TO"), Providers: map[string]api.Verifier{}, Links: api.Links(list("ORDEK_ANDROID_CERTS"), os.Getenv("ORDEK_APPLE_APP_ID"))}
 	c.Ads = api.Ads{Verifier: admob.NewVerifier(admob.KeysURL), Units: list("ORDEK_ADMOB_AD_UNITS"), Publisher: os.Getenv("ORDEK_ADMOB_PUBLISHER_ID")}
 	if addr := os.Getenv("ORDEK_SMTP_ADDR"); addr != "" {
-		c.Mail = mail.SMTP{Addr: addr, From: cmp.Or(os.Getenv("ORDEK_SMTP_FROM"), "Noob Ducky <no-reply@localhost>"),
+		c.Mail = mail.SMTP{Addr: addr, From: cmp.Or(os.Getenv("ORDEK_SMTP_FROM"), "Flap Trap <no-reply@localhost>"),
 			User: os.Getenv("ORDEK_SMTP_USER"), Password: os.Getenv("ORDEK_SMTP_PASSWORD")}
 	} else {
 		slog.Warn("no ORDEK_SMTP_ADDR: nobody can sign up by e-mail or reset a password")

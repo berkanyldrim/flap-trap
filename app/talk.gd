@@ -133,7 +133,7 @@ func pop(l: Dictionary) -> void:
 		var words: Label = b.get_node("Text")
 		words.text = l.text
 		var font := words.get_theme_font("font")
-		words.custom_minimum_size.x = minf(200, font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, words.get_theme_font_size("font_size")).x + 2)
+		words.custom_minimum_size.x = minf(200, font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, words.get_theme_font_size("font_size")).x + 6)
 	elif EMOTES.has(l.emote):
 		b.get_node("Face").texture = load("res://emotes/%s.svg" % l.emote)
 	else:
@@ -157,6 +157,7 @@ func _process(_dt: float) -> void:
 		b.visible = Time.get_ticks_msec() < _until[i] and not %Chat.visible
 		if b.visible:
 			var head := get_viewport().get_camera_3d().unproject_position(chickens[i].position + Vector3.UP * 1.25)
+			b.size = Vector2.ZERO # as small as its words
 			b.position = head - Vector2(b.size.x / 2, b.size.y)
 	if _bubbles[0].visible and _bubbles[1].visible and _bubbles[0].get_rect().intersects(_bubbles[1].get_rect()):
 		var right := 0 if _bubbles[0].position.x > _bubbles[1].position.x else 1

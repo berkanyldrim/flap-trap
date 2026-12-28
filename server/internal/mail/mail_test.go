@@ -62,7 +62,7 @@ func fakeSMTP(t *testing.T) (addr string, got chan string) {
 func TestSend(t *testing.T) {
 	addr, got := fakeSMTP(t)
 	m := Reset("a@example.com", `<b>Can</b>`, "12345678", 30*time.Minute)
-	if err := (SMTP{Addr: addr, From: "Noob Ducky <no-reply@example.com>"}).Send(context.Background(), m); err != nil {
+	if err := (SMTP{Addr: addr, From: "Flap Trap <no-reply@example.com>"}).Send(context.Background(), m); err != nil {
 		t.Fatal(err)
 	}
 	msg, err := netmail.ReadMessage(strings.NewReader(<-got))

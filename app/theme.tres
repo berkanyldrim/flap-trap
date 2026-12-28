@@ -1,59 +1,90 @@
 [gd_resource type="Theme" format=3]
 
-[ext_resource type="FontFile" path="res://fonts/Baloo2.ttf" id="font"]
+[ext_resource type="FontFile" path="res://fonts/Baloo2.ttf" id="round"]
+[ext_resource type="FontFile" path="res://fonts/Nunito.ttf" id="plain"]
+
+[sub_resource type="FontVariation" id="body"]
+base_font = ExtResource("plain")
+variation_opentype = {
+2003265652: 800
+}
 
 [sub_resource type="FontVariation" id="bold"]
-base_font = ExtResource("font")
+base_font = ExtResource("round")
+variation_opentype = {
+2003265652: 700
+}
+spacing_top = -4
+spacing_bottom = -4
 
 [sub_resource type="FontVariation" id="heavy"]
-base_font = ExtResource("font")
+base_font = ExtResource("round")
+variation_opentype = {
+2003265652: 800
+}
+spacing_top = -4
+spacing_bottom = -4
 
 [sub_resource type="StyleBoxEmpty" id="none"]
 
+[sub_resource type="StyleBoxFlat" id="Alarm"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.353, 0.075, 0.561, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.878, 0.694, 1, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+corner_detail = 12
+
 [sub_resource type="StyleBoxFlat" id="Card"]
 corner_detail = 12
-content_margin_left = 5.0
-content_margin_top = 5.0
-content_margin_right = 5.0
-content_margin_bottom = 5.0
-
-[sub_resource type="StyleBoxFlat" id="Scores"]
-corner_detail = 12
-content_margin_left = 5.0
-content_margin_top = 5.0
-content_margin_right = 5.0
-content_margin_bottom = 5.0
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
 
 [sub_resource type="StyleBoxFlat" id="Sheet"]
 corner_detail = 12
 content_margin_left = 14.0
-content_margin_top = 14.0
+content_margin_top = 12.0
 content_margin_right = 14.0
-content_margin_bottom = 14.0
+content_margin_bottom = 12.0
 
 [sub_resource type="StyleBoxFlat" id="Paper"]
 corner_detail = 12
-content_margin_left = 8.0
-content_margin_top = 10.0
-content_margin_right = 8.0
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
 content_margin_bottom = 8.0
 
-[sub_resource type="StyleBoxFlat" id="Go"]
+[sub_resource type="StyleBoxFlat" id="Bar"]
 corner_detail = 12
+content_margin_left = 5.0
+content_margin_top = 5.0
+content_margin_right = 5.0
+content_margin_bottom = 5.0
 
 [sub_resource type="StyleBoxFlat" id="Seat"]
 corner_detail = 12
-content_margin_left = 8.0
-content_margin_top = 3.0
-content_margin_right = 8.0
-content_margin_bottom = 3.0
+content_margin_left = 6.0
+content_margin_top = 4.0
+content_margin_right = 6.0
+content_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxFlat" id="SeatOn"]
 corner_detail = 12
-content_margin_left = 8.0
-content_margin_top = 3.0
-content_margin_right = 8.0
-content_margin_bottom = 3.0
+content_margin_left = 6.0
+content_margin_top = 4.0
+content_margin_right = 6.0
+content_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxFlat" id="Dark"]
 corner_detail = 12
@@ -62,9 +93,6 @@ content_margin_top = 4.0
 content_margin_right = 4.0
 content_margin_bottom = 4.0
 
-[sub_resource type="StyleBoxFlat" id="Tab"]
-corner_detail = 12
-
 [sub_resource type="StyleBoxFlat" id="Note"]
 corner_detail = 12
 content_margin_left = 12.0
@@ -72,18 +100,25 @@ content_margin_top = 6.0
 content_margin_right = 12.0
 content_margin_bottom = 6.0
 
+[sub_resource type="StyleBoxFlat" id="Tab"]
+corner_detail = 12
+content_margin_left = 4.0
+content_margin_top = 2.0
+content_margin_right = 4.0
+content_margin_bottom = 2.0
+
 [sub_resource type="StyleBoxFlat" id="Chip"]
 corner_detail = 12
-content_margin_left = 13.0
+content_margin_left = 12.0
 content_margin_top = 4.0
-content_margin_right = 13.0
+content_margin_right = 12.0
 content_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxFlat" id="ChipOn"]
 corner_detail = 12
-content_margin_left = 13.0
+content_margin_left = 12.0
 content_margin_top = 4.0
-content_margin_right = 13.0
+content_margin_right = 12.0
 content_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxFlat" id="Field"]
@@ -95,12 +130,24 @@ content_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxFlat" id="Track"]
 corner_detail = 12
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
 
 [sub_resource type="StyleBoxFlat" id="Ring"]
 corner_detail = 12
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
 
 [sub_resource type="StyleBoxFlat" id="Disc"]
 corner_detail = 12
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
 
 [sub_resource type="StyleBoxFlat" id="Google"]
 content_margin_left = 14.0
@@ -132,31 +179,50 @@ corner_radius_bottom_right = 24
 corner_radius_bottom_left = 24
 corner_detail = 12
 
+[sub_resource type="StyleBoxFlat" id="NavOn"]
+corner_detail = 12
+content_margin_left = 1.0
+content_margin_top = 4.0
+content_margin_right = 1.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="Grab"]
+corner_detail = 6
+content_margin_left = 3.0
+content_margin_top = 8.0
+content_margin_right = 3.0
+content_margin_bottom = 8.0
+
 [resource]
-default_font = SubResource("bold")
-default_font_size = 17
+default_font = SubResource("body")
+default_font_size = 16
 Card/styles/box = SubResource("Card")
-Scores/styles/box = SubResource("Scores")
 Sheet/styles/box = SubResource("Sheet")
 Paper/styles/box = SubResource("Paper")
-Go/styles/box = SubResource("Go")
+Bar/styles/box = SubResource("Bar")
 Seat/styles/box = SubResource("Seat")
 SeatOn/styles/box = SubResource("SeatOn")
 Dark/styles/box = SubResource("Dark")
-Tab/styles/box = SubResource("Tab")
 Note/styles/box = SubResource("Note")
+Tab/styles/box = SubResource("Tab")
 Chip/styles/box = SubResource("Chip")
 ChipOn/styles/box = SubResource("ChipOn")
 Field/styles/box = SubResource("Field")
 Track/styles/box = SubResource("Track")
 Ring/styles/box = SubResource("Ring")
 Disc/styles/box = SubResource("Disc")
+NavOn/styles/box = SubResource("NavOn")
+Grab/styles/box = SubResource("Grab")
+VScrollBar/styles/scroll = SubResource("none")
+VScrollBar/styles/grabber = SubResource("Grab")
+VScrollBar/styles/grabber_highlight = SubResource("Grab")
+VScrollBar/styles/grabber_pressed = SubResource("Grab")
 Card/base_type = &"PanelContainer"
 Card/styles/panel = SubResource("Card")
-Scores/base_type = &"PanelContainer"
-Scores/styles/panel = SubResource("Scores")
 Sheet/base_type = &"PanelContainer"
 Sheet/styles/panel = SubResource("Sheet")
+Bar/base_type = &"PanelContainer"
+Bar/styles/panel = SubResource("Bar")
 Seat/base_type = &"PanelContainer"
 Seat/styles/panel = SubResource("Seat")
 SeatOn/base_type = &"PanelContainer"
@@ -165,73 +231,69 @@ Bubble/base_type = &"PanelContainer"
 Bubble/styles/panel = SubResource("Paper")
 Said/base_type = &"PanelContainer"
 Said/styles/panel = SubResource("Field")
-Key/base_type = &"PanelContainer"
-Key/styles/panel = SubResource("Note")
 Dark/base_type = &"PanelContainer"
 Dark/styles/panel = SubResource("Dark")
+Pill/base_type = &"PanelContainer"
+Pill/styles/panel = SubResource("Note")
+Alarm/base_type = &"PanelContainer"
+Alarm/styles/panel = SubResource("Alarm")
 Ring/base_type = &"Panel"
 Ring/styles/panel = SubResource("Ring")
 Disc/base_type = &"Panel"
 Disc/styles/panel = SubResource("Disc")
 Heavy/base_type = &"Label"
 Heavy/fonts/font = SubResource("heavy")
+Head/base_type = &"Label"
+Head/fonts/font = SubResource("bold")
+Soft/base_type = &"Label"
+Soft/font_sizes/font_size = 14
+Light/base_type = &"Label"
+Light/fonts/font = SubResource("bold")
 Title/base_type = &"Heavy"
 Title/constants/outline_size = 12
+Title/constants/shadow_offset_x = 0
+Title/constants/shadow_offset_y = 3
+Title/constants/shadow_outline_size = 12
 Count/base_type = &"Heavy"
-Count/constants/outline_size = 20
 Note/base_type = &"Label"
 Note/styles/normal = SubResource("Note")
 Label/constants/line_spacing = 0
+Button/fonts/font = SubResource("bold")
 Button/font_sizes/font_size = 19
-Button/styles/normal = SubResource("Go")
-Button/styles/hover = SubResource("Go")
-Button/styles/pressed = SubResource("Go")
-Button/styles/hover_pressed = SubResource("Go")
-Button/styles/disabled = SubResource("Go")
 Button/styles/focus = SubResource("none")
-Button/constants/icon_max_width = 28
+Button/constants/icon_max_width = 26
 Button/constants/h_separation = 8
-Paper/base_type = &"Button"
-Paper/font_sizes/font_size = 18
-Paper/styles/normal = SubResource("Paper")
-Paper/styles/hover = SubResource("Paper")
-Paper/styles/pressed = SubResource("Paper")
-Paper/styles/hover_pressed = SubResource("Paper")
-Paper/styles/disabled = SubResource("Paper")
-Paper/styles/focus = SubResource("none")
+Second/base_type = &"Button"
+Danger/base_type = &"Button"
 Plain/base_type = &"Button"
-Plain/font_sizes/font_size = 17
+Plain/font_sizes/font_size = 16
 Plain/styles/normal = SubResource("none")
 Plain/styles/hover = SubResource("none")
+Plain/styles/disabled = SubResource("none")
 Plain/styles/pressed = SubResource("none")
 Plain/styles/hover_pressed = SubResource("none")
-Plain/styles/disabled = SubResource("none")
-Plain/styles/focus = SubResource("none")
 Tab/base_type = &"Button"
-Tab/font_sizes/font_size = 16
+Tab/font_sizes/font_size = 15
 Tab/styles/normal = SubResource("none")
 Tab/styles/hover = SubResource("none")
+Tab/styles/disabled = SubResource("none")
 Tab/styles/pressed = SubResource("Tab")
 Tab/styles/hover_pressed = SubResource("Tab")
-Tab/styles/disabled = SubResource("none")
-Tab/styles/focus = SubResource("none")
 Nav/base_type = &"Button"
-Nav/font_sizes/font_size = 14
+Nav/font_sizes/font_size = 12
 Nav/styles/normal = SubResource("none")
 Nav/styles/hover = SubResource("none")
-Nav/styles/pressed = SubResource("none")
-Nav/styles/hover_pressed = SubResource("none")
 Nav/styles/disabled = SubResource("none")
-Nav/styles/focus = SubResource("none")
+Nav/styles/pressed = SubResource("NavOn")
+Nav/styles/hover_pressed = SubResource("NavOn")
 Chip/base_type = &"Button"
 Chip/font_sizes/font_size = 16
 Chip/styles/normal = SubResource("Chip")
 Chip/styles/hover = SubResource("Chip")
+Chip/styles/disabled = SubResource("Chip")
 Chip/styles/pressed = SubResource("ChipOn")
 Chip/styles/hover_pressed = SubResource("ChipOn")
-Chip/styles/disabled = SubResource("Chip")
-Chip/styles/focus = SubResource("none")
-LineEdit/font_sizes/font_size = 19
+LineEdit/font_sizes/font_size = 18
 LineEdit/styles/normal = SubResource("Field")
 LineEdit/styles/focus = SubResource("none")
 ProgressBar/styles/background = SubResource("Track")

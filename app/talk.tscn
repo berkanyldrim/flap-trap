@@ -81,13 +81,15 @@ theme_override_constants/separation = 6
 
 [node name="Title" type="Label" parent="Chat/Box/Head"]
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
+theme_type_variation = &"Heavy"
+theme_override_font_sizes/font_size = 22
 text = "Sohbet"
 
 [node name="Close" type="Button" parent="Chat/Box/Head"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(72, 44)
-theme_type_variation = &"Plain"
+theme_type_variation = &"Second"
+theme_override_font_sizes/font_size = 15
 text = "Kapat"
 
 [node name="Rules" type="VBoxContainer" parent="Chat/Box"]
@@ -164,7 +166,7 @@ expand_icon = true
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 size_flags_horizontal = 3
-theme_type_variation = &"Plain"
+theme_type_variation = &"Second"
 theme_override_font_sizes/font_size = 15
 text = "Engelle"
 
@@ -172,6 +174,6 @@ text = "Engelle"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 size_flags_horizontal = 3
-theme_type_variation = &"Plain"
+theme_type_variation = &"Danger"
 theme_override_font_sizes/font_size = 15
 text = "Şikâyet et"

@@ -19,7 +19,7 @@ Uygulamanın "izledim" demesi hiçbir şey kazandırmaz.
 
 ## Gerçek reklamlara geçiş
 
-1. [AdMob](https://admob.google.com) hesabında **Noob Ducky için iki yeni uygulama** aç: Android ve iOS.
+1. [AdMob](https://admob.google.com) hesabında **Flap Trap için iki yeni uygulama** aç: Android ve iOS.
 2. Her birinde iki reklam birimi aç: **Geçiş** ve **Ödüllü**. Ödüllü birimde *Server-side verification* alanına `https://<sunucu>/admob/ssv` yaz.
 3. **Privacy & messaging** bölümünde iki uygulama için GDPR mesajı yayımla. Gizlilik sayfasının adresini ister, yani alan adından sonra yapılır. Mesaj gereken ülkelerde reklamdan önce açılır; oyuncu cevabını Ayarlar'daki "Reklam izinleri" ile değiştirir.
 4. Kimlikleri `app/project.godot` dosyasına yaz:

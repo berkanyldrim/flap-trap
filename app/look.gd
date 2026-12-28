@@ -1,61 +1,53 @@
 class_name Look
-## The game's themes: colours, fonts and shapes of the screens and of the board.
-## A theme is one entry here, its line in cosmetics.json and its home screen at
-## res://cosmetics/theme/<id>.tscn. docs/DESIGN.md lists what a home screen contains.
+## The game's themes: the colours of the screens, of the board and of the garden.
+## A theme is one entry here and its line in cosmetics.json.
 
-const WEIGHT := 2003265652 ## the "wght" tag of a variable font
-
-## Boxes are [fill, corners (one, or four from the top left), border, border colour, shadow colour, shadow size, shadow offset].
+## What the screens are made of. Only colours differ from theme to theme: places,
+## sizes and fonts are the same everywhere, so that a player never has to look
+## for a button again.
+## card, raised: a panel and what lies on it. line: outlines. ink, soft: texts.
+## go: the one thing to do. second: other buttons. off: cannot be tapped. dark: bars and hints.
 const THEMES := {
 	"sun": {
-		"fonts": [["Baloo2", 700], ["Baloo2", 800]], "trim": -4, ## Baloo's lines are much taller than its letters
-		"ink": "0e3f5c", "on_go": "0e3f5c", "on_dark": "ffffff", "title": ["ffffff", "0e3f5c"], "count": ["ffffff", "d4372a"],
-		"swatch": ["8fd6f2", "ffce2e", "ffffff", "0e3f5c"],
-		"boxes": {
-			"Card": ["ffffff", 22, 3, "0e3f5c", "0e3f5c", 1, 5], "Scores": ["ffffff", 22, 3, "0e3f5c", "0e3f5c", 1, 5],
-			"Sheet": ["ffffff", 26, 3, "0e3f5c", "0e3f5c", 1, 5], "Paper": ["ffffff", 20, 3, "0e3f5c", "0e3f5c", 1, 5],
-			"Go": ["ffce2e", 22, 3, "0e3f5c", "0e3f5c", 1, 5], "Seat": ["ffffff00", 16], "SeatOn": ["ffce2e", 16],
-			"Dark": ["0e3f5c", 18], "Tab": ["ffffff", 14], "Note": ["0e3f5cf2", 16], "Chip": ["e0f2fa", 14], "ChipOn": ["ffce2e", 14],
-			"Field": ["e0f2fa", 14], "Track": ["cfe6f1", 5], "Ring": ["0e3f5c", 999], "Disc": ["8fd6f2", 999],
-		},
+		"card": "fffdf7", "raised": "e8f3f4", "line": "163f56", "ink": "13384d", "soft": "4a6878", "good": "1c8a57",
+		"go": "ffc929", "go_lip": "d49300", "on_go": "13384d", "second": "dff2f9", "second_lip": "a9d0e0",
+		"off": "dce4e8", "off_lip": "bac6cc", "dark": "163f56", "disc": "8fd6f2",
+		"title": ["ffffff", "163f56"], "swatch": ["8fd6f2", "ffc929", "fffdf7", "163f56"],
 		"tiles": ["93cfba", "438f80"], "sky": "79c3e6", "fog": "a9d6a4", "low": Vector3(.05, .17, .03), "high": Vector3(.14, .30, .05),
 		"leaves": ["7cc043", "4fa53c", "98cf4c"], "stones": ["cfc8b8", "bdbab2", "d8cdb4"], "flowers": ["ffffff", "ffd84a", "ff8fa8"], "grass": ["8fce4c", "7cc043"],
 		"wall": "f7ae4c", "roof": "e2442f", "sun": Color(1, .95, .84), "light": .33, "ambient": .15, "beams": ["fff0b8", .15],
 	},
 	"night": {
-		"fonts": [["Fredoka600", 600], ["Fredoka700", 700]], "trim": 0,
-		"ink": "edeaff", "on_go": "120f38", "on_dark": "edeaff", "title": ["edeaff", "1d1a52"], "count": ["ffb347", "120f38"],
-		"swatch": ["1d1a52", "ffb347", "2b2870", "ffb3e6"],
-		"boxes": {
-			"Card": ["2b2870", 24], "Scores": ["120f38d9", 28], "Sheet": ["211e5c", 28], "Paper": ["2b2870", 24],
-			"Go": ["ffb347", 26, 0, "", "ffb34759", 10, 0], "Seat": ["2b2870e6", 24], "SeatOn": ["ffb347", 24, 0, "", "ffb34759", 10, 0],
-			"Dark": ["120f38", 20], "Tab": ["413d9a", 16], "Note": ["120f38f2", 16], "Chip": ["3a3788", 18], "ChipOn": ["ffb347", 18],
-			"Field": ["15123f", 16], "Track": ["15123f", 5], "Ring": ["ffb347", 999, 0, "", "ffb34759", 8, 0], "Disc": ["413d9a", 999],
-		},
+		"card": "232059", "raised": "2f2b73", "line": "4e48a3", "ink": "f4f2ff", "soft": "aea9db", "good": "34d399",
+		"go": "ffa73b", "go_lip": "cc6d14", "on_go": "1e1638", "second": "393585", "second_lip": "262361",
+		"off": "33315c", "off_lip": "252346", "dark": "120f38", "disc": "413d9a",
+		"title": ["f4f2ff", "1d1a52"], "swatch": ["1d1a52", "ffa73b", "2b2870", "ffb3e6"],
 		"tiles": ["7681dc", "363d8a"], "sky": "1d1a52", "fog": "2b2a70", "low": Vector3(.03, .10, .13), "high": Vector3(.04, .14, .17),
 		"leaves": ["2f5f86", "274b7a", "3b7390"], "stones": ["8f92c8"], "flowers": ["ffc6f0", "c7b6ff", "ffffff"], "grass": ["2f7a78", "2f5f86"],
 		"wall": "d9a87a", "roof": "b8456b", "sun": Color(.62, .68, 1), "light": .3, "ambient": .1, "beams": ["8fa8ff", .13],
 		"extra": "res://models/lanterns.tscn",
 	},
 	"lotus": {
-		"fonts": [["Grandstander", 700], ["Grandstander", 800]], "trim": 0,
-		"ink": "1c5e54", "on_go": "ffffff", "on_dark": "ffffff", "title": ["b93267", "fffbfc"], "count": ["b93267", "fffbfc"],
-		"swatch": ["ffd9e6", "b93267", "c9f2e4", "ffe08a"],
-		"boxes": {
-			"Card": ["fffbfc", [28, 28, 28, 8], 0, "", "8c285533", 8, 4], "Scores": ["ffe6eeeb", [32, 32, 32, 12]], "Sheet": ["fffbfc", [34, 34, 34, 10], 0, "", "8c285533", 8, 4],
-			"Paper": ["fffbfc", [26, 26, 8, 26], 0, "", "8c285533", 8, 4], "Go": ["b93267", [28, 28, 28, 8], 0, "", "8c285533", 8, 4],
-			"Seat": ["fffbfc", [28, 28, 28, 8]], "SeatOn": ["b93267", [28, 28, 8, 28]],
-			"Dark": ["1c5e54", [24, 24, 24, 8]], "Tab": ["fffbfc", [18, 18, 18, 6]], "Note": ["1c5e54f2", [20, 20, 20, 6]], "Chip": ["c9f2e4", [18, 18, 18, 6]], "ChipOn": ["b93267", [18, 18, 6, 18]],
-			"Field": ["ffe6ee", [18, 18, 18, 6]], "Track": ["f3cfdc", 5], "Ring": ["fffbfc", 999], "Disc": ["c9f2e4", 999],
-		},
+		"card": "fff9fb", "raised": "fce6ee", "line": "5c2a44", "ink": "2a3b38", "soft": "5c6b67", "good": "1c8a57",
+		"go": "d1336c", "go_lip": "991d4b", "on_go": "ffffff", "second": "d7f2e7", "second_lip": "9fd6bf",
+		"off": "e8dfe3", "off_lip": "cbbfc5", "dark": "5c2a44", "disc": "c9f2e4",
+		"title": ["ffffff", "8a1f4c"], "swatch": ["ffd9e6", "d1336c", "c9f2e4", "ffe08a"],
+		"leaf": true, ## one corner of every shape is pointed
 		"tiles": ["e6a5be", "b0628a"], "sky": "f3c3d4", "fog": "eec6d3", "low": Vector3(.17, .36, .15), "high": Vector3(.30, .50, .24),
 		"leaves": ["ff8db5", "f76f9f", "ffb0ca"], "stones": ["e2cdd2", "d5c4cc", "e8d8d2"], "flowers": ["ffffff", "ff9cbf", "fff1a8"], "grass": ["a8dca0", "bfe8b4"],
 		"wall": "fffaf2", "roof": "c94f7c", "sun": Color(1, .93, .90), "light": .32, "ambient": .15, "beams": ["ffd9b8", .12],
 	},
 }
+## The panels: [fill, corners, border]. A border has the colour of the outlines.
+const BOXES := {
+	"Card": ["card", 20, 3], "Sheet": ["card", 26, 3], "Paper": ["card", 18, 3], "Bar": ["card", 22, 3],
+	"Seat": ["", 16, 0], "SeatOn": ["go", 16, 0], "Dark": ["dark", 18, 0], "Note": ["dark", 18, 0],
+	"Tab": ["go", 14, 0], "Chip": ["raised", 14, 0], "ChipOn": ["go", 14, 0], "NavOn": ["go", 14, 0], "Grab": ["soft", 3, 0], "Field": ["raised", 14, 0],
+	"Track": ["raised", 7, 2], "Ring": ["line", 999, 0], "Disc": ["disc", 999, 0],
+}
+const DANGER := ["d63a40", "96242b", "ffffff"] ## face, lip, text: the same in every theme
 
 static var current := ""
-static var _fonts := {} ## by theme; kept, because texts measured with one still ask it while the theme changes
 
 
 static func of(loadout: Dictionary) -> String:
@@ -63,8 +55,9 @@ static func of(loadout: Dictionary) -> String:
 	return id if THEMES.has(id) else Chicken.catalog()["default"].theme
 
 
-static func home() -> PackedScene:
-	return load("res://cosmetics/theme/%s.tscn" % current)
+## The round, heavy letters of titles, for the signs in the world.
+static func loud() -> Font:
+	return ThemeDB.get_project_theme().get_font("font", "Heavy")
 
 
 ## Recolours the project's theme in place, so that every screen follows at once.
@@ -73,47 +66,55 @@ static func paint(id: String) -> void:
 	var t: Dictionary = THEMES[id]
 	var ui := ThemeDB.get_project_theme()
 	ui.set_block_signals(true) # each change would redraw every screen: a second of freeze
-	for kind: String in t.boxes:
-		_shape(ui.get_stylebox("box", kind), t.boxes[kind])
-	if not _fonts.has(id):
-		_fonts[id] = t.fonts.map(func(f: Array) -> FontVariation:
-			var font := FontVariation.new()
-			font.base_font = load("res://fonts/%s.ttf" % f[0])
-			font.variation_opentype = {WEIGHT: f[1]}
-			font.spacing_top = t.trim
-			font.spacing_bottom = t.trim
-			return font)
-	ui.default_font = _fonts[id][0]
-	ui.set_font("font", "Heavy", _fonts[id][1])
-	for kind in ["Label", "Button", "Paper", "Plain", "Chip", "Tab", "Nav", "LineEdit", "Note"]:
-		var on_go: bool = kind == "Button"
-		var ink := Color(t.on_go if on_go else t.on_dark if kind in ["Tab", "Nav", "Note"] else t.ink)
-		for state in ["font_color", "font_hover_color", "font_focus_color", "icon_normal_color", "icon_hover_color", "icon_focus_color", "caret_color"]:
-			ui.set_color(state, kind, ink)
-		var down := Color(t.ink if kind == "Tab" else t.swatch[1] if kind == "Nav" else t.on_go if kind == "Chip" else ink)
-		for state in ["font_pressed_color", "font_hover_pressed_color", "icon_pressed_color", "icon_hover_pressed_color"]:
-			ui.set_color(state, kind, down)
-		for state in ["font_disabled_color", "font_placeholder_color"]:
-			ui.set_color(state, kind, Color(ink, .65))
+	for kind: String in BOXES:
+		var spec: Array = BOXES[kind]
+		var box: StyleBoxFlat = ui.get_stylebox("box", kind)
+		box.bg_color = Color(t[spec[0]]) if spec[0] else Color.TRANSPARENT
+		box.border_color = Color(t.line)
+		box.set_border_width_all(spec[2])
+		var corners := _corners(spec[1])
+		for i in 4:
+			box.set_corner_radius(i, corners[i])
+	for kind: Array in [["Button", t.go, t.go_lip, t.on_go], ["Second", t.second, t.second_lip, t.ink], ["Danger"] + DANGER]:
+		var up := Toy.block(Color(kind[1]), Color(kind[2]), Color(t.line), _corners(18))
+		var down := Toy.block(Color(kind[1]), Color(kind[2]), Color(t.line), _corners(18), true)
+		for state in ["normal", "hover"]:
+			ui.set_stylebox(state, kind[0], up)
+		for state in ["pressed", "hover_pressed"]:
+			ui.set_stylebox(state, kind[0], down)
+		ui.set_stylebox("disabled", kind[0], Toy.block(Color(t.off), Color(t.off_lip), Color(t.line, .45), _corners(18)))
+		_letters(ui, kind[0], Color(kind[3]), Color(kind[3]), Color(t.soft))
+	for kind in ["Label", "Plain", "LineEdit"]:
+		_letters(ui, kind, Color(t.ink), Color(t.ink), Color(t.soft))
+	for kind in ["Chip", "Nav"]:
+		_letters(ui, kind, Color(t.ink), Color(t.on_go), Color(t.soft))
+	_letters(ui, "Tab", Color.WHITE, Color(t.on_go), Color(1, 1, 1, .6))
+	for kind in ["Note", "Light"]:
+		_letters(ui, kind, Color.WHITE, Color.WHITE, Color.WHITE)
+	_letters(ui, "Soft", Color(t.soft), Color(t.soft), Color(t.soft))
 	for kind in ["Title", "Count"]:
-		ui.set_color("font_color", kind, Color(t[kind.to_lower()][0]))
-		ui.set_color("font_outline_color", kind, Color(t[kind.to_lower()][1]))
+		ui.set_color("font_color", kind, Color(t.title[0]))
+		ui.set_color("font_outline_color", kind, Color(t.title[1]))
+		ui.set_color("font_shadow_color", kind, Color(t.title[1]).darkened(.35))
 	ui.set_block_signals(false)
 	ui.emit_changed()
 
 
-static func _shape(box: StyleBoxFlat, spec: Array) -> void:
-	box.bg_color = Color(spec[0])
-	var corners: Array = spec[1] if spec[1] is Array else [spec[1], spec[1], spec[1], spec[1]]
-	for i in 4:
-		box.set_corner_radius(i, corners[i])
-	box.set_border_width_all(spec[2] if spec.size() > 2 else 0)
-	if box.border_width_top:
-		box.border_color = Color(spec[3])
-	box.shadow_size = spec[5] if spec.size() > 4 else 0
-	if box.shadow_size:
-		box.shadow_color = Color(spec[4])
-		box.shadow_offset = Vector2(0, spec[6])
+static func _corners(size: int) -> Array:
+	return [size, size, size, size / 3 if THEMES[current].has("leaf") and size < 100 else size]
+
+
+static func _letters(ui: Theme, kind: String, up: Color, down: Color, off: Color) -> void:
+	for state in ["font_color", "font_hover_color", "font_focus_color", "icon_normal_color", "icon_hover_color", "icon_focus_color", "caret_color"]:
+		ui.set_color(state, kind, up)
+	for state in ["font_pressed_color", "font_hover_pressed_color", "icon_pressed_color", "icon_hover_pressed_color"]:
+		ui.set_color(state, kind, down)
+	for state in ["font_disabled_color", "font_placeholder_color", "icon_disabled_color"]:
+		ui.set_color(state, kind, off)
+
+
+static func color(of_: String) -> Color:
+	return Color(THEMES[current][of_])
 
 
 static func ink(on := false) -> Color:
@@ -125,6 +126,8 @@ static func light_up(panel: PanelContainer, on: bool) -> void:
 	panel.theme_type_variation = "SeatOn" if on else "Seat"
 	for l: Label in panel.find_children("*", "Label", true, false):
 		l.add_theme_color_override("font_color", ink(on))
+	for i: TextureRect in panel.find_children("Foot", "TextureRect", true, false):
+		i.self_modulate = ink(on)
 
 
 ## Gives the board and its garden the colours of the current theme.

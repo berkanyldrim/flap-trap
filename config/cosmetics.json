@@ -21,11 +21,11 @@
     {"id": "sun", "slot": "theme", "starter": true, "name": {"tr": "Güneşli Bahçe", "en": "Sunny Garden"}},
     {"id": "night", "slot": "theme", "starter": true, "name": {"tr": "Fener Gecesi", "en": "Lantern Night"}},
     {"id": "lotus", "slot": "theme", "starter": true, "name": {"tr": "Nilüfer Bahçesi", "en": "Lotus Garden"}},
-    {"id": "rays", "slot": "versus", "starter": true, "name": {"tr": "Güneş Işınları", "en": "Sunbeams"}, "ink": "#0e3f5c"},
-    {"id": "ripples", "slot": "versus", "starter": true, "name": {"tr": "Su Halkaları", "en": "Ripples"}, "ink": "#0e3f5c"},
-    {"id": "lanterns", "slot": "versus", "price": 80, "currency": "pearls", "name": {"tr": "Uçan Fenerler", "en": "Sky Lanterns"}, "ink": "#ffffff"},
-    {"id": "blossom", "slot": "versus", "price": 80, "currency": "pearls", "name": {"tr": "Çiçek Yağmuru", "en": "Blossom Rain"}, "ink": "#6b1c3d"},
-    {"id": "aurora", "slot": "versus", "price": 120, "currency": "pearls", "name": {"tr": "Kuzey Işıkları", "en": "Northern Lights"}, "ink": "#ffffff"},
-    {"id": "royal", "slot": "versus", "price": 150, "currency": "pearls", "name": {"tr": "Kraliyet", "en": "Royal"}, "ink": "#ffffff"}
+    {"id": "rays", "slot": "versus", "starter": true, "name": {"tr": "Güneş Işınları", "en": "Sunbeams"}},
+    {"id": "ripples", "slot": "versus", "starter": true, "name": {"tr": "Su Halkaları", "en": "Ripples"}},
+    {"id": "lanterns", "slot": "versus", "price": 80, "currency": "pearls", "name": {"tr": "Uçan Fenerler", "en": "Sky Lanterns"}},
+    {"id": "blossom", "slot": "versus", "price": 80, "currency": "pearls", "name": {"tr": "Çiçek Yağmuru", "en": "Blossom Rain"}},
+    {"id": "aurora", "slot": "versus", "price": 120, "currency": "pearls", "name": {"tr": "Kuzey Işıkları", "en": "Northern Lights"}},
+    {"id": "royal", "slot": "versus", "price": 150, "currency": "pearls", "name": {"tr": "Kraliyet", "en": "Royal"}}
   ]
 }

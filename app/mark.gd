@@ -5,11 +5,11 @@ extends MeshInstance3D
 enum { WALK, FLY, HIT, LANE, BLAST }
 const HEIGHT := .085 ## just above the tiles
 const LOOKS := [ # colour, icon, kind in the shader, beat
-	["19b8ff", "foot", 0, 1.0],
-	["ffa800", "wing", 0, 1.0],
-	["ff2a1f", "burst", 0, 2.0],
-	["d61cff", "", 1, 1.0],
-	["d61cff", "", 2, 1.0],
+	["06b4f0", "foot", 0, 1.0],
+	["ffb300", "wing", 0, 1.0],
+	["ff2414", "burst", 0, 2.0],
+	["8a14f0", "", 1, 1.0],
+	["8a14f0", "", 2, 1.0],
 ]
 static var _quad: PlaneMesh
 
@@ -31,6 +31,12 @@ func _init() -> void:
 	hide()
 
 
+## The boss strikes after the next move.
+func heat(on: bool) -> void:
+	_paint.set_shader_parameter("hot", float(on))
+	_paint.set_shader_parameter("beat", 2.0 if on else 1.0)
+
+
 ## `way` is where the footprint or the arrows point. A move into danger is drawn
 ## smaller, so that the danger around it stays in sight.
 func put(cell: int, look: int, way := Vector3.BACK, wait := 0.0, small := false) -> void:
@@ -39,6 +45,7 @@ func put(cell: int, look: int, way := Vector3.BACK, wait := 0.0, small := false)
 	_paint.set_shader_parameter("color", Color(l[0]))
 	_paint.set_shader_parameter("kind", l[2])
 	_paint.set_shader_parameter("beat", l[3])
+	_paint.set_shader_parameter("hot", float(look == HIT))
 	if l[1]:
 		_paint.set_shader_parameter("icon", load("res://icons/%s.svg" % l[1]))
 	_paint.set_shader_parameter("turn", PI + yaw if look == WALK else 0.0)

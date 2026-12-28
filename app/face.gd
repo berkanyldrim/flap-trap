@@ -5,9 +5,15 @@ extends Panel
 
 @export var yaw := .3
 @export var across := 42 ## its size
+var left := -1.0: ## of the time for a move, from 1 to 0; below 0 no clock runs
+	set(value):
+		if value != left:
+			left = value
+			$Clock.queue_redraw()
 
 
 func _ready() -> void:
+	$Clock.draw.connect(_draw_clock)
 	custom_minimum_size = Vector2(across, across)
 	if across > 60:
 		$View.size = Vector2i.ONE * 512
@@ -29,3 +35,14 @@ func draw_chicken(loadout: Dictionary) -> void:
 	await get_tree().process_frame # the pose is set
 	view.render_target_update_mode = SubViewport.UPDATE_ONCE # a still: free after the first frame
 	$Disc/Picture.texture = view.get_texture()
+
+
+## A ring around the picture that runs out. It turns red for the last 3 seconds.
+func _draw_clock() -> void:
+	if left < 0:
+		return
+	var clock: Control = $Clock
+	var r := size.x / 2 + 1
+	clock.draw_arc(size / 2, r, 0, TAU, 48, Look.color("line"), 8, true)
+	if left > 0:
+		clock.draw_arc(size / 2, r, -PI / 2, -PI / 2 + TAU * left, 48, Color("ff3b30") if left <= .3 else Color("4be08a"), 5, true)

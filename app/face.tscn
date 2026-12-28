@@ -40,6 +40,13 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
+[node name="Clock" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
 [node name="View" type="SubViewport" parent="."]
 own_world_3d = true
 world_3d = SubResource("world")

@@ -267,24 +267,32 @@ func looks() -> void:
 	finished += 1
 
 
-## Every theme is complete, and its home screen leads everywhere it must.
+## Every theme is complete, readable, and painted on every kind of panel.
 func themes() -> void:
 	var listed: Array = Chicken.catalog().items.filter(func(i: Dictionary) -> bool: return i.slot == "theme").map(func(i: Dictionary) -> String: return i.id)
 	check(listed == Look.THEMES.keys(), "the catalog and look.gd list the same themes")
 	for id: String in listed:
+		var t: Dictionary = Look.THEMES[id]
 		for key: String in Look.THEMES.sun:
-			check(Look.THEMES[id].has(key), "%s needs %s" % [id, key])
-		check(Look.THEMES[id].boxes.keys() == Look.THEMES.sun.boxes.keys(), id + " needs every box")
-		for font: Array in Look.THEMES[id].fonts:
-			check(ResourceLoader.exists("res://fonts/%s.ttf" % font[0]), "missing font " + font[0])
-		Look.current = id
-		var home := Look.home().instantiate()
-		var goes := home.find_children("*", "Button").map(func(b: Button) -> String: return b.get_meta("go", ""))
-		for place in ["ranked", "friend", "board", "profile", "shop"]:
-			check(place in goes, "%s home needs a button for %s" % [id, place])
-		for label in ["Name", "Rank"]:
-			check(home.find_child(label) is Label, "%s home needs %s" % [id, label])
-		home.free()
+			check(t.has(key), "%s needs %s" % [id, key])
+		for pair: Array in [["ink", "card"], ["ink", "raised"], ["soft", "card"], ["good", "card"], ["on_go", "go"], ["ink", "second"]]:
+			check(contrast(Color(t[pair[0]]), Color(t[pair[1]])) >= (3.0 if pair[0] == "good" else 4.5), "%s: %s is hard to read on %s" % [id, pair[0], pair[1]])
+	check(contrast(Color(Look.DANGER[2]), Color(Look.DANGER[0])) >= 4.5, "the red button is hard to read")
+	var ui: Theme = load("res://theme.tres")
+	for kind: String in Look.BOXES:
+		check(ui.has_stylebox("box", kind), "theme.tres needs the box " + kind)
+	var pictures := ["item_wings.png", "item_shield.png", "item_corn.png"]
+	pictures.append_array(Duel.BOSSES.map(func(b: String) -> String: return "boss_%s.png" % b))
+	pictures.append_array(["bronze", "silver", "gold", "platinum", "diamond"].map(func(l: String) -> String: return "league_%s.svg" % l))
+	for file: String in pictures:
+		check(ResourceLoader.exists("res://icons/" + file), "missing icon " + file)
 	check(Look.of({}) == "sun" and Look.of({"theme": "gone"}) == "sun" and Look.of({"theme": "night"}) == "night", "an unknown theme is the default")
 	check(Look.versus({"versus": "gone"}).id == "rays" and Look.versus({"versus": "aurora"}).id == "aurora", "an unknown VS background is the default")
 	finished += 1
+
+
+## How well one colour is told from another, as WCAG counts it.
+func contrast(a: Color, b: Color) -> float:
+	var one := a.srgb_to_linear().get_luminance()
+	var two := b.srgb_to_linear().get_luminance()
+	return (maxf(one, two) + .05) / (minf(one, two) + .05)
