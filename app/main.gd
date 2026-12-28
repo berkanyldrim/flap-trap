@@ -209,7 +209,26 @@ func show_gear() -> void:
 		chickens[i].hold(duel.wings[i], duel.shield[i])
 
 
+## A finished match is left: now and then for an ad, which opens over the menu
+## so that no match runs behind it.
+func ad_break() -> bool:
+	if duel.reason == "" or not (latest.phase == "finished" if online() else score.max() == WINS):
+		return false
+	var every: int = Online.profile.get("ads", {}).get("every", Chicken.catalog().ads.every)
+	if not Ads.shared().due(every):
+		return false
+	show_menu()
+	menu.say("Kısa bir reklam geliyor…")
+	await get_tree().create_timer(1.0).timeout # so that a second tap does not land on it
+	if not mode:
+		menu.say("")
+		Ads.shared().show_break()
+	return true
+
+
 func _on_next() -> void:
+	if await ad_break():
+		return
 	if mode == "bot":
 		start_round()
 	elif mode == "friend":
@@ -238,6 +257,8 @@ func _on_back() -> void:
 	if online() and latest.phase != "finished" and Time.get_ticks_msec() > leaving_until:
 		leaving_until = Time.get_ticks_msec() + 3000
 		%Message.text = "Çıkarsan maçı kaybedersin. Çıkmak için bir daha dokun."
+		return
+	if await ad_break():
 		return
 	if online():
 		Online.leave()

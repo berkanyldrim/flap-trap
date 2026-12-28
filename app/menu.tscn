@@ -143,6 +143,15 @@ theme_override_font_sizes/font_size = 15
 theme_override_constants/icon_max_width = 20
 text = ""
 
+[node name="AdChoices" type="Button" parent="Sheets/ProfileSheet/Box/Settings"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 44)
+size_flags_horizontal = 3
+theme_type_variation = &"Plain"
+theme_override_font_sizes/font_size = 15
+text = "Reklam izinleri"
+
 [node name="More" type="HBoxContainer" parent="Sheets/ProfileSheet/Box/Settings"]
 
 [node name="Blocks" type="Button" parent="Sheets/ProfileSheet/Box/Settings/More"]
@@ -463,6 +472,14 @@ text = ""
 [node name="Buy" type="Button" parent="Sheets/Shop/Box"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 50)
+text = ""
+
+[node name="Watch" type="Button" parent="Sheets/Shop/Box"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 44)
+theme_type_variation = &"Chip"
+theme_override_font_sizes/font_size = 15
 text = ""
 
 [node name="ShopBack" type="Button" parent="Sheets/Shop/Box"]

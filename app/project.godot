@@ -1,5 +1,17 @@
 config_version=5
 
+[admob]
+
+general/android/app_id="ca-app-pub-3940256099942544~3347511713"
+general/ios/app_id="ca-app-pub-3940256099942544~1458002511"
+
+[ads]
+
+android/interstitial="ca-app-pub-3940256099942544/1033173712"
+android/rewarded="ca-app-pub-3940256099942544/5224354917"
+ios/interstitial="ca-app-pub-3940256099942544/4411468910"
+ios/rewarded="ca-app-pub-3940256099942544/1712485313"
+
 [application]
 
 config/name="Noob Ducky"
@@ -23,7 +35,7 @@ window/handheld/orientation=1
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/google_sign_in/plugin.cfg", "res://addons/invite_links/plugin.cfg")
+enabled=PackedStringArray("res://addons/ads/plugin.cfg", "res://addons/google_sign_in/plugin.cfg", "res://addons/invite_links/plugin.cfg")
 
 [gui]
 
@@ -36,6 +48,7 @@ pointing/emulate_mouse_from_touch=true
 [noobducky]
 
 google_client_id=""
+google_ios_client_id=""
 server_url=""
 
 [rendering]

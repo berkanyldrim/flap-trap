@@ -158,13 +158,13 @@ UPDATE players SET muted = true WHERE username = '…'; -- ifade gönderebilir, 
 
 ## Gelir
 
-Karar 25 Aralık 2026'da verildi. Cüzdan, Ekmek kırıntısı ve mağaza ekranı hazır; İnci satışı, reklamlar ve reklamsız paket mağaza hesaplarını bekliyor.
+Karar 25 Aralık 2026'da verildi. Cüzdan, Ekmek kırıntısı, mağaza ekranı ve reklamların kodu hazır; İnci satışı ve reklamsız paket mağaza hesaplarını, reklamlar oyunun kendi AdMob kimliklerini bekliyor ([ADS.md](ADS.md)).
 
 - **İki para:** *Ekmek kırıntısı* (oyun parası) oynayarak ve ödüllü reklamla kazanılır. *İnci* (özel para) yalnızca gerçek parayla satılır.
 - **Kazanç:** kazanan 20, kaybeden 8 Ekmek kırıntısı alır, 24 saatte en çok 300. Maçı bırakan ya da süresi üç kez dolan almaz. Online'da gelen bota karşı da kazanılır; menüdeki bot maçı telefonda oynandığı için kazandırmaz. Sayılar `config/cosmetics.json` içinde, `earn` altındadır.
 - **Kozmetikler** İnci ile alınır, satılık VS arka planları dahil. Birkaç basit eşya Ekmek kırıntısıyla alınır: şimdilik dört tavuk rengi, 300 ile 600 arası. Her eşyanın para birimi (`currency`) ve fiyatı (`price`) `config/cosmetics.json` içinde durur; İnci fiyatları satış başlayana kadar taslaktır. Dosya değişince uygulamadaki kopyası da değişir ve sunucu yeniden başlatılır.
-- **Ödüllü reklam:** oyuncu isterse izler, Ekmek kırıntısı alır.
-- **Geçiş reklamı:** 5 maçta bir, yalnızca maç bittikten sonra. Sayı sunucu ayarıdır, sürüm çıkmadan değişir.
+- **Ödüllü reklam:** oyuncu isterse izler, Ekmek kırıntısı alır. Video başına 25, 24 saatte en çok 5 video (öneri, onay bekliyor).
+- **Geçiş reklamı:** 5 maçta bir, yalnızca maç bittikten sonra. Bota karşı maç da sayılır. Sayı sunucu ayarıdır, sürüm çıkmadan değişir.
 - **Reklamsız paket:** İnci ile bir kez alınır, geçiş reklamını kaldırır. Ödüllü reklam isteğe bağlı kalır.
 - **Satılmaz:** maçı ya da ligi etkileyen hiçbir şey.
 
@@ -212,6 +212,8 @@ Sunucuda (`internal/store/wallet.go`):
 | `GET /v1/blocks`, `DELETE /v1/blocks/{ad}` | Engellenenler; engeli kaldırma |
 | `POST /v1/shop` | Bir eşyayı (`slot`, `id`) listedeki fiyatıyla alır |
 | `GET /v1/leaderboard` | Dünya sıralamasının ilk 100'ü |
+| `GET /admob/ssv` | Google izlenen ödüllü reklamı imzalı bildirir |
+| `GET /app-ads.txt` | Reklamları satan AdMob hesabını söyler |
 | `GET /j/{kod}` | Davet linkinin sayfası |
 | `GET /v1/cosmetics` | Kozmetik listesi |
 | `POST /v1/rooms` | `mode`: `friend` oda açar, `online` ve `ranked` rakip arar, `bot` sunucuda bot maçı başlatır |
@@ -261,7 +263,8 @@ Sunucuda (`internal/store/wallet.go`):
 - Google Cloud'da iki kimlik gerekir:
   - **Android:** paket adı `com.berkanyldrim.noobducky` ve imzanın SHA-1'i. Kodda yazmaz. Play Store imzası için ikinci bir tane açılır.
   - **Web application:** kimliği `noobducky/google_client_id` ayarına ve sunucuda `ORDEK_GOOGLE_CLIENT_IDS` değişkenine yazılır. Gizli anahtarı (client secret) kullanılmaz.
-- **Apple:** iPhone sürümüyle birlikte yapılır, ücretli Apple Developer hesabı ister. Android'de ayrıca sunucuda bir web sayfası gerekir.
+- **Google, iPhone:** Google'ın sayfası telefonun giriş penceresinde açılır. iOS türünde üçüncü bir kimlik ister ([IOS.md](IOS.md)).
+- **Apple:** eklentinin yeni sürümünü bekliyor, App Store'dan önce gerekir ([IOS.md](IOS.md)). Android'de ayrıca sunucuda bir web sayfası gerekir.
 - Kimlikler yazılana kadar düğmeler görünür ve girişin henüz açılmadığını söyler.
 
 ## Sıra
@@ -272,10 +275,10 @@ Sunucuda (`internal/store/wallet.go`):
 4. ~~Rastgele eşleşme, kalıcı hesap ve veritabanı, ligler~~
 5. ~~Hesaplar, davet linki, VS ekranı, dünya sıralaması~~
 6. ~~Temalar ve VS arka planları~~
-7. ~~Uygulamada Google ve Apple düğmeleri, Android'de Google girişi~~; Google ve Apple kimlikleri, Apple girişi, iPhone'da Google girişi ve davet linki
+7. ~~Uygulamada Google ve Apple düğmeleri, Android'de Google girişi~~; ~~iPhone'da Google girişi~~, Google ve Apple kimlikleri, Apple girişi, iPhone'da davet linki
 8. ~~İfadeler, maç sohbeti, engelleme ve şikâyet, uygulama içinden hesap silme~~; Google Play bir de hesap silme isteği için web sayfası ister, alan adıyla birlikte yapılacak
 9. ~~Cüzdan, Ekmek kırıntısı, mağaza ekranı~~
 10. ~~Tahta arena, boss, kazanma sahnesi, ördek yerine tavuk~~; ibik çeşitleri, oyunun yeni adı
-11. İnci satışı, reklamlar ve reklamsız paket (bkz. Gelir), sunucunun yayına alınması, yayın
+11. ~~Reklamlar, iOS derlemesi ve sunucu kurulumunun hazırlığı~~; İnci satışı ve reklamsız paket (bkz. Gelir), reklam kimlikleri, sunucunun yayına alınması ([DEPLOY.md](DEPLOY.md)), yayın
 
 İlk sürümde yok: maç dışı sohbet, klan, bölümler, özel güçler.

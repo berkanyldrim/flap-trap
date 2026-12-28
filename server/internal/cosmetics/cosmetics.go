@@ -44,11 +44,19 @@ type Earn struct {
 	Day  int `json:"day"` // the most in 24 hours
 }
 
+// Ads are the full-screen ads between matches and the videos that pay crumbs.
+type Ads struct {
+	Every  int `json:"every"`  // matches from one full-screen ad to the next, 0 for none
+	Reward int `json:"reward"` // crumbs for a video
+	Day    int `json:"day"`    // videos that pay in 24 hours
+}
+
 type Catalog struct {
 	Slots   []string `json:"slots"`
 	Default Loadout  `json:"default"`
 	Items   []Item   `json:"items"`
 	Earn    Earn     `json:"earn"`
+	Ads     Ads      `json:"ads"`
 
 	Raw json.RawMessage `json:"-"` // served to clients as is
 }
@@ -75,6 +83,9 @@ func Parse(raw []byte) (*Catalog, error) {
 	}
 	if e := c.Earn; e.Loss < 0 || e.Win < e.Loss || e.Day < e.Win {
 		return nil, fmt.Errorf("cosmetics: bad earnings %+v", e)
+	}
+	if a := c.Ads; a.Every < 0 || a.Day < 0 || a.Reward < 0 || a.Day > 0 && a.Reward == 0 {
+		return nil, fmt.Errorf("cosmetics: bad ads %+v", a)
 	}
 	if _, err := c.Dress(c.Default, nil); err != nil {
 		return nil, fmt.Errorf("cosmetics: default loadout: %w", err)

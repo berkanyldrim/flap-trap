@@ -1,0 +1,114 @@
+name: iOS TestFlight
+
+# Exports the Godot project to Xcode on a macOS runner, builds it and uploads
+# it to TestFlight, no Mac needed (same route as Pirateria and Halı Saha Kralı).
+# Run it by hand: Actions → iOS TestFlight → Run workflow. Setup: docs/IOS.md.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: "4.7"
+
+jobs:
+  testflight:
+    name: Build and upload to TestFlight
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+    steps:
+      - name: Check the settings
+        run: |
+          missing=0
+          for name in KEY_ID ISSUER_ID; do
+            if [ -z "${!name}" ]; then echo "::error::the APP_STORE_CONNECT_$name secret is not set (docs/IOS.md)"; missing=1; fi
+          done
+          if [ -z "${{ secrets.APP_STORE_CONNECT_KEY }}" ]; then echo "::error::the APP_STORE_CONNECT_KEY secret is not set"; missing=1; fi
+          exit $missing
+
+      - uses: actions/checkout@v5
+
+      - name: Select Xcode 27.2
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_27.2.app/Contents/Developer
+          xcodebuild -version
+
+      - name: Install Godot and the export templates
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" "$base/Godot_v${GODOT_VERSION}-stable_macos.arm64.zip"
+          curl -fsSL -o "$RUNNER_TEMP/templates.tpz" "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          app=$(find "$RUNNER_TEMP/godot" -maxdepth 1 -name '*.app' | head -1)
+          echo "GODOT=$app/Contents/MacOS/Godot" >> "$GITHUB_ENV"
+          dest="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$dest"
+          unzip -q "$RUNNER_TEMP/templates.tpz" -d "$RUNNER_TEMP/templates"
+          cp -R "$RUNNER_TEMP"/templates/templates/. "$dest/"
+          ls "$dest" | grep -i ios
+
+      - name: Fetch the iPhone plugins
+        run: bash app/tools/ios_plugins.sh
+
+      # Project-only export: Godot writes the Xcode project, xcodebuild builds it.
+      - name: Export the Xcode project
+        run: |
+          mkdir -p build/ios
+          "$GODOT" --headless --path app --import
+          "$GODOT" --headless --path app --export-release "iOS" ../build/ios/NoobDucky.ipa
+          test -d build/ios/NoobDucky.xcodeproj
+
+      - name: Write the App Store Connect key
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s' "$KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_${KEY_ID}.p8"
+        env:
+          KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY }}
+
+      # A generic archive does not need a development profile. Distribution
+      # signing is performed by Xcode during the export step below.
+      - name: Archive
+        working-directory: build/ios
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project NoobDucky.xcodeproj -scheme NoobDucky -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/NoobDucky.xcarchive" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      # Sign nested code and the app ad hoc, innermost first, so that the
+      # export re-signs all of it for the team.
+      - name: Sign the archive ad hoc
+        run: |
+          archive="$RUNNER_TEMP/NoobDucky.xcarchive"
+          app=$(find "$archive/Products/Applications" -maxdepth 1 -name '*.app' | head -1)
+          rm -rf "$archive/Signatures"
+          find "$app" -mindepth 2 -depth \( -name '*.framework' -o -name '*.dylib' \) -print0 |
+            while IFS= read -r -d '' code; do
+              echo "Re-signing ${code#"$app/"}"
+              codesign --force --sign - "$code"
+            done
+          codesign --force --sign - "$app"
+
+      - name: Sign for the App Store and upload
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/NoobDucky.xcarchive" \
+            -exportOptionsPlist ios/ExportOptions.plist \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${KEY_ID}.p8" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID"
+
+      - name: Remove the key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
