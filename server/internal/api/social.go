@@ -51,6 +51,9 @@ func (s *server) block(w http.ResponseWriter, r *http.Request, id string) {
 
 // report hands the chat of this match to the operator.
 func (s *server) report(w http.ResponseWriter, r *http.Request, id string) {
+	if !allow(w, s.tell, id) {
+		return
+	}
 	room, err := s.hub.Room(r.PathValue("code"))
 	if err != nil {
 		fail(w, err, nil)

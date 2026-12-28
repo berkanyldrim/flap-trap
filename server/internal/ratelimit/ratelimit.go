@@ -130,7 +130,7 @@ func ClientIP(r *http.Request) string {
 	}
 	peer := net.ParseIP(host)
 	if peer != nil && (peer.IsLoopback() || peer.IsPrivate()) {
-		if forwarded := r.Header.Get("X-Forwarded-For"); forwarded != "" {
+		if forwarded := strings.Join(r.Header.Values("X-Forwarded-For"), ","); forwarded != "" {
 			parts := strings.Split(forwarded, ",")
 			if ip := strings.TrimSpace(parts[len(parts)-1]); net.ParseIP(ip) != nil {
 				return ip

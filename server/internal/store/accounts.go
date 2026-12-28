@@ -36,12 +36,13 @@ const (
 	Reset  Purpose = "reset"
 )
 
-// With eight digits, a guesser gets 25 tries a day against an address.
+// With eight digits, all guessers together get 500 tries a day against an
+// address. The api gives one of them far fewer, so none can use up a code.
 const (
 	CodeLife     = 30 * time.Minute
-	codeTries    = 5
+	codeTries    = 50
 	codeCooldown = time.Minute
-	codeSends    = 5                   // a day
+	codeSends    = 10                  // a day
 	sessionLife  = 60 * 24 * time.Hour // without use
 )
 

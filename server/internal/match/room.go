@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"math/rand/v2"
+	"runtime/debug"
 	"slices"
 	"sync"
 	"time"
@@ -407,9 +408,16 @@ func (r *Room) changed(after time.Duration, then func()) {
 	r.timer = time.AfterFunc(after, func() {
 		r.mu.Lock()
 		defer r.mu.Unlock()
-		if r.seq == seq {
-			then()
+		if r.seq != seq {
+			return
 		}
+		defer func() { // one broken match must not end all the others
+			if err := recover(); err != nil {
+				slog.Error("match closed", "mode", r.mode, "err", err, "stack", string(debug.Stack()))
+				r.close()
+			}
+		}()
+		then()
 	})
 }
 

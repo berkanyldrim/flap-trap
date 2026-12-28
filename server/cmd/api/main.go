@@ -94,7 +94,11 @@ func run() error {
 		Addr:              cmp.Or(os.Getenv("ORDEK_ADDR"), ":8080"),
 		Handler:           api.New(match.NewHub(players.Record, botLook), looks, players, config()),
 		ReadHeaderTimeout: 5 * time.Second,
-		IdleTimeout:       2 * time.Minute,
+		// Nobody may hold a connection by sending or reading slowly; a stream sets its own limits.
+		ReadTimeout:    10 * time.Second,
+		WriteTimeout:   30 * time.Second,
+		IdleTimeout:    2 * time.Minute,
+		MaxHeaderBytes: 16 << 10,
 	}
 	go func() {
 		<-ctx.Done()

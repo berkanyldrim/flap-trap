@@ -89,6 +89,9 @@ func _ready() -> void:
 			wear(Online.profile.loadout))
 	Online.snapshot.connect(_on_snapshot)
 	Online.room_closed.connect(_on_room_closed)
+	Online.cut_off.connect(func() -> void:
+		if online():
+			show_state())
 	get_tree().quit_on_go_back = false
 	get_viewport().scaling_3d_scale = minf(1, 900.0 / DisplayServer.window_get_size().x)
 	get_viewport().size_changed.connect(fit)
@@ -625,6 +628,8 @@ func show_state() -> void:
 	%Next.text = "Menüye dön" if mode == "friend" else "Tekrar oyna" if online() else "Yeni maç" if score.max() == WINS else "Sonraki raunt"
 	if over:
 		%Message.text = ending()
+	elif online() and Online.cut:
+		%Message.text = "Bağlantın koptu, yeniden bağlanıyor…"
 	elif my_turn():
 		%Message.text = "Rakibe dokun: GÜM!" if mine.has(duel.pos[1]) else _note if _note == TAKEN.corn[0] else Boss.WORDS[duel.boss].warn if duel.danger else _note if _note else "Altın kanadın var: her yöne 3 kareye kadar uçabilirsin" if duel.wings[0] else "Sıra sende: ışıklı bir kareye dokun"
 	elif duel.reason:
@@ -678,7 +683,7 @@ func show_clock() -> void:
 
 
 func my_turn() -> bool:
-	return mode != "" and not versus.visible and not busy and not duel.reason and duel.turn == 0
+	return mode != "" and not versus.visible and not busy and not duel.reason and duel.turn == 0 and not (online() and Online.cut)
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"runtime"
 	"strings"
+	"time"
 
 	"golang.org/x/crypto/argon2"
 )
@@ -28,11 +29,21 @@ const (
 // couple per CPU would not finish sooner anyway.
 var hashing = make(chan struct{}, 2*runtime.NumCPU())
 
+// ErrBusy: too many hashes are waiting. A flood of logins must not pile up.
+var ErrBusy = errors.New("auth: too many passwords to check")
+
+// patience is how long a hash waits for its turn.
+const patience = 5 * time.Second
+
 // idKey is argon2.IDKey, waiting for a turn.
-func idKey(password, salt []byte, time, memory uint32, threads uint8, keyLen uint32) []byte {
-	hashing <- struct{}{}
+func idKey(password, salt []byte, passes, memory uint32, threads uint8, keyLen uint32) ([]byte, error) {
+	select {
+	case hashing <- struct{}{}:
+	case <-time.After(patience):
+		return nil, ErrBusy
+	}
 	defer func() { <-hashing }()
-	return argon2.IDKey(password, salt, time, memory, threads, keyLen)
+	return argon2.IDKey(password, salt, passes, memory, threads, keyLen), nil
 }
 
 var b64 = base64.RawStdEncoding
@@ -43,7 +54,10 @@ func HashPassword(password string) (string, error) {
 	if _, err := rand.Read(salt); err != nil {
 		return "", err
 	}
-	key := idKey([]byte(password), salt, argonTime, argonMemoryKiB, argonThreads, argonKeyLen)
+	key, err := idKey([]byte(password), salt, argonTime, argonMemoryKiB, argonThreads, argonKeyLen)
+	if err != nil {
+		return "", err
+	}
 	return fmt.Sprintf("$argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s",
 		argon2.Version, argonMemoryKiB, argonTime, argonThreads, b64.EncodeToString(salt), b64.EncodeToString(key)), nil
 }
@@ -73,7 +87,10 @@ func VerifyPassword(encoded, password string) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("auth: bad password hash: %w", err)
 	}
-	got := idKey([]byte(password), salt, iterations, memory, threads, uint32(len(want)))
+	got, err := idKey([]byte(password), salt, iterations, memory, threads, uint32(len(want)))
+	if err != nil {
+		return false, err
+	}
 	return subtle.ConstantTimeCompare(got, want) == 1, nil
 }
 
