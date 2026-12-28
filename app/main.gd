@@ -872,7 +872,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	var pick := -1
 	var near := maxf(26, cell_px * .6)
 	for to in duel.moves(0):
-		var d := camera.unproject_position(Board.at(to) + Vector3.UP * (.35 if to == duel.pos[1] else .1)).distance_to(event.position)
+		var foot := camera.unproject_position(Board.at(to) + Vector3.UP * .1)
+		var d := foot.distance_to(event.position)
+		if to == duel.pos[1]: # the whole rival counts, up to the badge over its head
+			d = Geometry2D.get_closest_point_to_segment(event.position, foot, camera.unproject_position(board.badge())).distance_to(event.position)
+			if d < cell_px * .4: # the badge hangs over the tile behind; the hit wins the round
+				pick = to
+				break
 		if d < near:
 			near = d
 			pick = to

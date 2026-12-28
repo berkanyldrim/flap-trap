@@ -180,6 +180,11 @@ func mark(from: int, rival: int, cells: PackedInt32Array, danger := 0) -> void:
 		_marks[i].put(c, Mark.HIT if c == rival else Mark.FLY if Duel.is_fly(from, c) else Mark.WALK, way, way.length() * .06, danger >> c & 1)
 
 
+## Where the badge over a rival that can be hit hangs.
+func badge() -> Vector3:
+	return _target.position
+
+
 ## The edges of the tiles around a landing light up, further and further out.
 func wave(where: Vector3, strength: float) -> void:
 	_wave.set_shader_parameter("from", Vector2(where.x, where.z))
