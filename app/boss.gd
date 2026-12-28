@@ -7,10 +7,10 @@ const TIME := .75 ## seconds until a strike lands
 const DANGER := Color(2.0, .3, 2.0) ## above 1 it glows
 const PERCH := Vector3(0, .12, -3.2) ## the crow's place, on the far side of the frame
 const WORDS := {
-	"frog": {"name": "Kurbağa Kral", "warn": "Mor karelerden uzak dur, kral oradan geçecek", "now": "Kral geliyor!", "won": "Kral rakibinin üstüne atladı.", "lost": "Kral senin üstüne atladı."},
-	"bull": {"name": "Kızgın Boğa", "warn": "Mor yoldan çekil, boğa oradan koşacak", "now": "Boğa koşuyor!", "won": "Boğa rakibini savurdu.", "lost": "Boğa seni savurdu."},
-	"mole": {"name": "Köstebek", "warn": "Mor karelerden uzak dur, köstebek orada çıkacak", "now": "Köstebek kazıyor!", "won": "Köstebek rakibini havaya fırlattı.", "lost": "Köstebek seni havaya fırlattı."},
-	"crow": {"name": "Kara Karga", "warn": "Mor karelerden uzak dur, oraya taş düşecek", "now": "Taşlar düşüyor!", "won": "Karganın taşı rakibine geldi.", "lost": "Karganın taşı sana geldi."},
+	"frog": {"name": "Kurbağa Kral", "warn": "Kral atlayacak!", "now": "Kral geliyor!", "won": "Kral rakibinin üstüne atladı.", "lost": "Kral senin üstüne atladı."},
+	"bull": {"name": "Kızgın Boğa", "warn": "Boğa koşacak!", "now": "Boğa koşuyor!", "won": "Boğa rakibini savurdu.", "lost": "Boğa seni savurdu."},
+	"mole": {"name": "Köstebek", "warn": "Köstebek çıkacak!", "now": "Köstebek kazıyor!", "won": "Köstebek rakibini havaya fırlattı.", "lost": "Köstebek seni havaya fırlattı."},
+	"crow": {"name": "Kara Karga", "warn": "Taş düşecek!", "now": "Taşlar düşüyor!", "won": "Karganın taşı rakibine geldi.", "lost": "Karganın taşı sana geldi."},
 }
 
 var kind := ""
@@ -117,6 +117,7 @@ func aim(duel: Duel) -> void:
 		_counts[i].position = here + Vector3.UP * .4
 		_counts[i].text = str(duel.boss_wait)
 		if not fresh:
+			_marks[i].heat(duel.boss_wait == 1)
 			continue
 		# Arrows run along the boss's way, and away from where the mole comes up.
 		var way := here - _to if kind == "mole" else _to - _from
@@ -124,6 +125,7 @@ func aim(duel: Duel) -> void:
 			_marks[i].put(cells[i], Mark.LANE, way, .08 * here.distance_to(_to if kind == "mole" else _from))
 		else:
 			_marks[i].put(cells[i], Mark.BLAST)
+		_marks[i].heat(duel.boss_wait == 1)
 	for dart in _darts:
 		dart.visible = _aimed and kind == "frog"
 	if cells and kind in ["frog", "bull"]:

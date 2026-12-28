@@ -14,7 +14,7 @@ Oyun, Pirateria'nın çalıştığı ücretsiz Oracle makinesine (Ampere A1, 2 O
 ## İlk kurulum
 
 1. **Alan adı:** DNS'e sunucunun IPv4 adresini gösteren bir A kaydı ekle, örneğin `api.<alan adı>`.
-2. **Depo:** sunucuda özel depo için salt okunur bir *deploy key* gerekir (Pirateria'nın `docs/DEPLOY.md` dosyası, 2. bölüm). Bir anahtar tek depoya eklenebilir, bu yüzden Noob Ducky için ikinci bir anahtar üretilir.
+2. **Depo:** sunucuda özel depo için salt okunur bir *deploy key* gerekir (Pirateria'nın `docs/DEPLOY.md` dosyası, 2. bölüm). Bir anahtar tek depoya eklenebilir, bu yüzden Flap Trap için ikinci bir anahtar üretilir.
 
    ```sh
    ssh-keygen -t ed25519 -N '' -f ~/.ssh/noobducky && cat ~/.ssh/noobducky.pub

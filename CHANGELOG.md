@@ -46,3 +46,7 @@
 - iPhone: an export preset, a workflow that builds and uploads to TestFlight without a Mac, and Google sign-in through the phone's sign-in window. Needs iOS 17. Apple sign-in waits for a release of its plugin.
 - Server setup for the Oracle machine next to Pirateria (`deploy/`): Docker Compose, daily backup, Caddy site. Not deployed.
 - Server: the image is built with Go 1.27.5, because 1.27.3 has known holes in its HTTP code, and one caller who hangs up no longer fails the fetch of AdMob's keys. The iPhone build has the same version number as Android's.
+- The game is called Flap Trap on the screen, under its icon, in mails and on the invite page, and has a new icon. The package ID and the repository keep their names. Version 0.15.0.
+- App: a new interface. All themes share one layout and two fonts, and differ in colour only; buttons look like toy blocks. The menu has a bar at the bottom, tabs for the ways to play and one big button, and a chicken that can be tapped and turned. New wardrobe, shop, ranking with a podium, match panels with a clock around the player's picture, end screen and VS screen. Long names no longer push the match panels off the screen.
+- App: marks on the board are filled and stand out in every theme, and what the boss strikes next blinks red on the last move before it.
+- Signing up asks for one name, the chicken's; the profile name starts out the same and is changed in the settings. The unused `ink` of VS backgrounds is gone from the catalog.

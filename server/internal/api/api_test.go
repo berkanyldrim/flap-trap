@@ -154,7 +154,7 @@ func TestAccounts(t *testing.T) {
 	eve.call(422, "/v1/auth/reset", obj{"email": "nobody@example.com", "code": m.Code, "password": "new password"})
 	who.token = eve.call(200, "/v1/auth/reset", obj{"email": "eve@example.com", "code": m.Code, "password": "new password"})["token"].(string)
 	eve.send(401, "GET", "/v1/me", nil)
-	if m := <-box; m.Subject != "Noob Ducky şifren değişti" {
+	if m := <-box; m.Subject != "Flap Trap şifren değişti" {
 		t.Fatalf("%+v", m)
 	}
 	who.call(401, "/v1/auth/login", obj{"email": "eve@example.com", "password": "quack quack"})

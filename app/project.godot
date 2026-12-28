@@ -14,7 +14,7 @@ ios/rewarded="ca-app-pub-3940256099942544/1712485313"
 
 [application]
 
-config/name="Noob Ducky"
+config/name="Flap Trap"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.png"

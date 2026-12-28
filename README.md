@@ -1,4 +1,4 @@
-# Noob Ducky
+# Flap Trap
 
 1'e 1, sıra tabanlı 3D tavuk oyunu. Tasarım ve kararlar: [docs/DESIGN.md](docs/DESIGN.md)
 

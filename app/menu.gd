@@ -1,13 +1,25 @@
 class_name Menu
 extends Control
-## Everything outside a match: the ways to play, the profile with its wardrobe,
-## the account, the leaderboard and the wait for a rival. One sheet is open at a time.
+## Everything outside a match: the ways to play, the wardrobe, the shop, the
+## settings, the account, the leaderboard and the wait for a rival. One sheet is
+## open at a time; the bar at the bottom leads to five of them.
 
-signal play_bot
+signal play_bot(level: String)
 signal look_changed(loadout: Dictionary)
 signal preview(loadout: Dictionary) ## of the VS screen
+signal petted ## the chicken was tapped
+signal spun(by: float) ## a finger turns the chicken, in radians
+signal released
+signal arranged ## the free space for the chicken changed
 
-const SLOTS := {"chicken": "Tavuk", "color": "Renk", "hat": "Şapka", "neck": "Boyun", "splash": "GÜM!"} ## what the chicken wears
+const SLOTS := {"chicken": "Tavuk", "color": "Renk", "hat": "Şapka", "neck": "Boyun", "splash": "GÜM!", "theme": "Tema", "versus": "VS"} ## the tabs of the wardrobe
+const SHELVES := {"Tümü": [], "Renkler": ["color"], "Aksesuar": ["chicken", "hat", "neck", "splash"], "VS": ["versus"]} ## the tabs of the shop, and the slots in each
+const MODES := {
+	"ranked": "Boss yok, lig puanı var. Elmas lige tırman!",
+	"online": "Hemen bir rakip bul, boss'a dikkat et.",
+	"friend": "Linkle davet et, birlikte oynayın.",
+	"bot": "İnternetsiz, hesapsız. Rahatça çalış.",
+}
 const PROBLEMS := {
 	"offline": "Sunucuya ulaşılamadı. Bota karşı internetsiz oynayabilirsin.",
 	"not_open": "Online oyun henüz açılmadı. Şimdilik bota karşı oynayabilirsin.",
@@ -39,16 +51,20 @@ const PROBLEMS := {
 ## What the account sheet asks for at each step, and what it does then.
 const STEPS := {
 	"signup": {"title": "Kayıt ol", "hint": "Online oynamak için bir hesap aç.", "fields": ["Email"], "go": "Kod gönder", "left": ["Hesabım var", "login"]},
-	"register": {"title": "Kaydı tamamla", "hint": "%s adresine gelen kodu yaz. Rakiplerin tavuğunun adını görür.", "fields": ["MailCode", "Username", "ProfileName", "Password"], "go": "Hesabı aç"},
-	"names": {"title": "Kaydı tamamla", "hint": "Rakiplerin tavuğunun adını görür.", "fields": ["Username", "ProfileName"], "go": "Hesabı aç"},
+	"register": {"title": "Kaydı tamamla", "hint": "%s adresine gelen kodu yaz ve tavuğuna bir ad ver. Rakiplerin bu adı görür.", "fields": ["MailCode", "Username", "Password"], "go": "Hesabı aç"},
+	"names": {"title": "Kaydı tamamla", "hint": "Tavuğuna bir ad ver. Rakiplerin bu adı görür.", "fields": ["Username"], "go": "Hesabı aç"},
 	"login": {"title": "Giriş yap", "hint": "", "fields": ["Email", "Password"], "go": "Giriş yap", "left": ["Kayıt ol", "signup"], "right": ["Şifremi unuttum", "forgot"]},
 	"forgot": {"title": "Şifremi unuttum", "hint": "Hesabının e-postasını yaz, yeni şifre için kod gönderelim.", "fields": ["Email"], "go": "Kod gönder", "left": ["Giriş yap", "login"]},
 	"reset": {"title": "Yeni şifre", "hint": "%s adresinde bir hesap varsa kod gönderdik. Kodu ve yeni şifreni yaz.", "fields": ["MailCode", "Password"], "go": "Şifreyi değiştir"},
-	"delete": {"title": "Hesabı sil", "hint": "Hesabın, puanların ve eşyaların kalıcı olarak silinir, geri alınamaz. Onaylamak için tavuğunun adını yaz: %s", "fields": ["Username"], "go": "Hesabı kalıcı olarak sil"},
+	"delete": {"title": "Hesabı sil", "hint": "Hesabın, puanların ve eşyaların kalıcı olarak silinir, geri alınamaz. Onaylamak için tavuğunun adını yaz: %s", "fields": ["Username"], "go": "Hesabı kalıcı olarak sil", "danger": true},
 }
 const RESEND_MS := 60_000 ## the server sends no second code before
 
+static var _mode := "" ## the way to play that is chosen; stays while the player looks around
+
 var _wearing := {}
+var _slot := "color" ## the open tab of the wardrobe
+var _dragged := 0.0 ## how far the finger went since it came down
 var _step := ""
 var _proof := {} ## who Google says a new player is, until the names are chosen
 var _offer := {} ## the item chosen in the shop
@@ -60,9 +76,29 @@ var _asking := 0 ## goes up when a request is given up, so its answer is ignored
 
 
 func _ready() -> void:
-	for tab: Button in [%Dress, %Themes, %Backdrops, %Options]:
-		tab.pressed.connect(_draw_wardrobe)
-	%Done.pressed.connect(_save_profile)
+	for b: Button in %Modes.get_children():
+		b.pressed.connect(_choose_mode.bind(String(b.name)))
+	%Play.pressed.connect(_play)
+	%Pill.pressed.connect(func() -> void:
+		if Online.token:
+			open_settings()
+		else:
+			sign_in_first(Callable()))
+	%ToHome.pressed.connect(func() -> void: show_sheet(%Home))
+	%ToDress.pressed.connect(open_wardrobe)
+	%ToShop.pressed.connect(open_shop)
+	%ToBoard.pressed.connect(open_leaderboard)
+	%ToSettings.pressed.connect(open_settings)
+	for b: Button in [%Crumbs, %Pearls]:
+		b.pressed.connect(func() -> void:
+			if not %Shop.visible:
+				open_shop()
+			_tell_money(b == %Pearls))
+	%Space.gui_input.connect(_on_space)
+	%Space.resized.connect(arranged.emit)
+	resized.connect(_measure)
+	_measure()
+	_draw_slots()
 	%Host.pressed.connect(func() -> void: enter("friend", "/v1/rooms", {"mode": "friend"}))
 	%Join.pressed.connect(_join)
 	%Code.text_submitted.connect(func(_t: String) -> void: _join())
@@ -94,49 +130,83 @@ func _ready() -> void:
 	%AccountBack.pressed.connect(back)
 	%Google.pressed.connect(_google)
 	%Apple.pressed.connect(func() -> void: say(PROBLEMS.no_provider)) # shortcut: needs Apple's IDs, and on Android a web page of ours
-	for field in ["Email", "MailCode", "Username", "ProfileName", "Password"]:
+	for field in ["Email", "MailCode", "Username", "Password"]:
 		get_node("%" + field).text_submitted.connect(func(_t: String) -> void: _account_go())
 	%Cancel.pressed.connect(back)
 	%Buy.pressed.connect(_buy)
-	%ShopBack.pressed.connect(back)
+	%Buy.gui_input.connect(func(event: InputEvent) -> void:
+		if %Buy.disabled and event is InputEventMouseButton and event.pressed:
+			_refuse(%Buy))
 	Online.profile_changed.connect(func() -> void:
 		_draw_card()
 		if %Shop.visible:
 			_draw_offer())
 
 
-## Puts up the home screen of the current theme. Its buttons say where they go
-## in their metadata, see docs/DESIGN.md.
-func build_home() -> void:
-	for old in %Home.get_children():
-		old.free()
-	var home := Look.home().instantiate()
-	%Home.add_child(home)
-	for b: Button in home.find_children("*", "Button"):
-		if b.has_meta("go"):
-			b.pressed.connect(func() -> void: _go(b.get_meta("go")))
-	_draw_card()
+## The drawers leave more than half of the screen to the chicken.
+func _measure() -> void:
+	%Dress.custom_minimum_size.y = size.y * .41
+	%Shop.custom_minimum_size.y = size.y * .44
 
 
-func _go(where: String) -> void:
-	match where:
-		"ranked", "online":
-			seek(where)
+func _choose_mode(mode: String) -> void:
+	_mode = mode
+	_draw_mode()
+
+
+func _draw_mode() -> void:
+	if not _mode: # whoever has no account can play at once
+		_mode = "ranked" if Online.token else "bot"
+	for b: Button in %Modes.get_children():
+		b.set_pressed_no_signal(b.name == _mode)
+	%ModeHint.text = MODES[_mode]
+	%Levels.visible = _mode == "bot"
+
+
+func _play() -> void:
+	match _mode:
 		"friend":
 			show_sheet(%FriendSheet)
 		"bot":
-			play_bot.emit()
-		"board":
-			open_leaderboard()
-		"profile":
-			open_profile()
-		"shop":
-			open_shop()
+			for b: Button in %Levels.get_children():
+				if b.button_pressed:
+					play_bot.emit(String(b.name))
+		_:
+			seek(_mode)
+
+
+## The space above the sheets: a tap pets the chicken, a drag turns it.
+func _on_space(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		_dragged += absf(event.relative.x)
+		spun.emit(event.relative.x * .012)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_dragged = 0
+		elif _dragged < 12:
+			petted.emit()
+		released.emit()
+
+
+## Where the chicken can be seen whole.
+func free_space() -> Rect2:
+	var room: Rect2 = %Space.get_global_rect()
+	return room.merge(%Say.get_global_rect()) if %Say.visible else room # words must not make it jump
+
+
+## A button that cannot be used says no.
+func _refuse(b: Control) -> void:
+	if DisplayServer.accessibility_should_reduce_animation() == 1:
+		return
+	var at := b.position.x
+	var t := b.create_tween()
+	for x: float in [-6, 6, -4, 4, 0]:
+		t.tween_property(b, "position:x", at + x, .045)
 
 
 ## The player is trying looks on.
 func dressing() -> bool:
-	return %ProfileSheet.visible or %Shop.visible
+	return %Dress.visible or %Shop.visible
 
 
 func open() -> void:
@@ -172,21 +242,54 @@ func say(text: String) -> void:
 
 
 func show_sheet(sheet: Control) -> void:
-	for s in [%Home, %ProfileSheet, %FriendSheet, %WaitSheet, %AccountSheet, %Board, %Shop]:
+	_keep(sheet)
+	var fresh := not sheet.visible
+	for s in [%Home, %Dress, %Settings, %FriendSheet, %WaitSheet, %AccountSheet, %Board, %Shop]:
 		s.visible = s == sheet
+	%Pill.visible = sheet == %Home
+	%Space.visible = sheet != %Board
+	var tabs := {%Home: %ToHome, %Dress: %ToDress, %Shop: %ToShop, %Board: %ToBoard, %Settings: %ToSettings}
+	%Nav.visible = tabs.has(sheet)
+	for leads: Control in tabs:
+		tabs[leads].set_pressed_no_signal(leads == sheet)
+	if sheet == %Home:
+		_draw_card()
+		_draw_mode()
 	say("")
+	if fresh and visible:
+		_spring(sheet)
+
+
+## What was changed on a sheet is saved when it closes.
+func _keep(next: Control) -> void:
+	if %Dress.visible and next != %Dress:
+		if _wearing != Chicken.catalog()["default"].merged(Online.profile.loadout, true):
+			Online.edit(Online.profile.name, _wearing.duplicate())
+	elif %Settings.visible and next != %Settings:
+		var called: String = %NameEdit.text.strip_edges()
+		if called and called != Online.profile.name:
+			Online.edit(called, Online.profile.loadout.duplicate())
+	elif %Shop.visible and next != %Shop:
+		look_changed.emit(Online.profile.loadout) # what was only tried on comes off
+
+
+## A sheet pops open.
+func _spring(sheet: Control) -> void:
+	if DisplayServer.accessibility_should_reduce_animation() == 1:
+		return
+	await get_tree().process_frame # it has its size
+	sheet.pivot_offset = Vector2(sheet.size.x / 2, sheet.size.y)
+	sheet.create_tween().tween_property(sheet, "scale", Vector2.ONE, .28).from(Vector2(.96, .9)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## False when there is nothing to go back from.
 func back() -> bool:
 	if %Home.visible:
 		return false
-	if %ProfileSheet.visible:
-		_save_profile()
+	if %Board.visible and %BoardBack.visible:
+		open_settings()
 		return true
-	if %Shop.visible:
-		look_changed.emit(Online.profile.loadout) # what was only tried on comes off
-	if %AccountSheet.visible or %Board.visible or %Shop.visible:
+	if %AccountSheet.visible or %Nav.visible:
 		show_sheet(%Home)
 		return true
 	_asking += 1
@@ -281,52 +384,36 @@ func room_closed() -> void:
 
 # ---- profile ----
 
-## A home screen shows as much of the player as it has places for.
 func _draw_card() -> void:
 	var p := Online.profile
-	var home: Node = %Home.get_child(0)
-	var face: Face = home.find_child("Face")
-	if face:
-		face.draw_chicken(p.loadout)
-	var called: Label = home.find_child("Name")
-	if not called.has_meta("fixed"):
-		called.text = p.username if p.username else p.name
-	var rank: Label = home.find_child("Rank")
-	_draw_rank(rank, home.find_child("Bar"))
-	if p.place and not rank.has_meta("short"):
-		rank.text += " · Dünya %d." % p.place
+	%Face.draw_chicken(p.loadout)
+	%Name.text = p.username if p.username else "Kayıt ol ya da giriş yap" if not Online.token else p.name
+	%Badge.visible = Online.token != ""
+	%Badge.texture = Online.league_badge(p.rank)
+	%Rank.visible = Online.token != ""
+	%Rank.text = str(int(p.rank.points)) + (" · Dünya %d." % p.place if p.place else "")
+	%Rank.accessibility_name = "%s ligi, %d puan" % [Online.league_name(p.rank), p.rank.points]
+	%Crumbs.text = str(int(p.crumbs))
+	%Crumbs.accessibility_name = "%d Ekmek kırıntısı" % p.crumbs
+	%Pearls.text = str(int(p.pearls))
+	%Pearls.accessibility_name = "%d İnci" % p.pearls
 
 
-func _draw_rank(label: Label, bar: ProgressBar) -> void:
-	var rank: Dictionary = Online.profile.rank
-	label.text = "%s · %d puan" % [Online.league_name(rank), rank.points]
-	if not bar:
-		return
-	bar.visible = rank.has("goal")
-	bar.max_value = rank.get("goal", 1)
-	bar.value = rank.points
-	var fill := StyleBoxFlat.new()
-	fill.set_corner_radius_all(5)
-	fill.bg_color = Online.league_color(rank)
-	bar.add_theme_stylebox_override("fill", fill)
-
-
-func open_profile() -> void:
-	show_sheet(%ProfileSheet)
+func open_settings() -> void:
+	show_sheet(%Settings)
 	var p := Online.profile
 	%NameEdit.text = p.name
-	_draw_rank(%BigRank, %BigBar)
-	%Chicken.text = "Tavuğunun adı: " + p.username
-	%Chicken.visible = p.username != ""
+	%BigBadge.texture = Online.league_badge(p.rank)
+	%BigRank.text = "%s · %d puan" % [Online.league_name(p.rank), p.rank.points]
+	Online.fill(%BigBar, p.rank)
+	%Chicken.text = "Tavuğunun adı: %s  ·  Profil ismin:" % p.username if p.username else "Profil ismin:"
 	%Account.text = "Çıkış yap" if Online.token else "Giriş yap ya da kayıt ol"
+	%Account.theme_type_variation = "Second" if Online.token else ""
 	%Blocks.visible = Online.token != ""
 	%Delete.visible = Online.token != ""
 	%AdChoices.visible = Ads.shared().has_choices()
 	%Stats.text = "%d maç · %d galibiyet" % [p.played, p.won]
 	_draw_sound()
-	_wearing = Chicken.catalog()["default"].merged(p.loadout, true)
-	%Dress.button_pressed = true
-	_draw_wardrobe()
 
 
 func _draw_sound() -> void:
@@ -338,46 +425,46 @@ func _owns(item: Dictionary) -> bool:
 	return item.get("starter", false) or Online.profile.owned.any(func(o: Dictionary) -> bool: return o.slot == item.slot and o.id == item.id)
 
 
+func open_wardrobe() -> void:
+	show_sheet(%Dress)
+	_wearing = Chicken.catalog()["default"].merged(Online.profile.loadout, true)
+	_draw_wardrobe()
+
+
+## A tab for every slot with something to choose.
+func _draw_slots() -> void:
+	var one := ButtonGroup.new()
+	for slot: String in SLOTS:
+		if Chicken.catalog().items.filter(func(i: Dictionary) -> bool: return i.slot == slot).size() < 2:
+			continue
+		var tab := _tab(SLOTS[slot], one, slot == _slot)
+		%Slots.add_child(tab)
+		tab.pressed.connect(func() -> void:
+			_slot = slot
+			_draw_wardrobe())
+
+
+func _tab(called: String, one: ButtonGroup, on: bool) -> Button:
+	var tab := Button.new()
+	tab.theme_type_variation = "Tab"
+	tab.toggle_mode = true
+	tab.button_group = one
+	tab.button_pressed = on
+	tab.text = called
+	tab.custom_minimum_size.y = 40
+	tab.size_flags_horizontal = SIZE_EXPAND_FILL
+	return tab
+
+
 func _draw_wardrobe() -> void:
 	for c in %Wardrobe.get_children():
 		%Wardrobe.remove_child(c)
 		c.queue_free() # not at once: one of them may have been tapped just now
-	%Settings.visible = %Options.button_pressed
-	%Wardrobe.visible = not %Options.button_pressed
-	if %Options.button_pressed:
-		return
-	%Wardrobe.columns = 2 if %Dress.button_pressed else 3
-	if %Dress.button_pressed:
-		_draw_clothes()
-		return
+	%Wardrobe.columns = 4 if _slot == "color" else 3
 	var one := ButtonGroup.new()
 	for item in Chicken.catalog().items:
-		if item.slot == ("theme" if %Themes.button_pressed else "versus"):
+		if item.slot == _slot:
 			_add_tile(item, one)
-
-
-func _draw_clothes() -> void:
-	for slot in SLOTS:
-		var mine: Array = Chicken.catalog().items.filter(func(i: Dictionary) -> bool: return i.slot == slot and _owns(i))
-		if mine.size() < 2:
-			continue # nothing to choose
-		var title := Label.new()
-		title.text = SLOTS[slot]
-		%Wardrobe.add_child(title)
-		var row := HFlowContainer.new()
-		row.size_flags_horizontal = SIZE_EXPAND_FILL
-		%Wardrobe.add_child(row)
-		var one := ButtonGroup.new()
-		for item in mine:
-			var b := Button.new()
-			b.theme_type_variation = "Chip"
-			b.toggle_mode = true
-			b.button_group = one
-			b.button_pressed = item.id == _wearing[slot]
-			b.text = item.name.tr
-			b.custom_minimum_size.y = 44
-			b.pressed.connect(_try_on.bind(item))
-			row.add_child(b)
 
 
 func _try_on(item: Dictionary) -> void:
@@ -400,11 +487,16 @@ func _picture(tile: Button, item: Dictionary) -> Label:
 	return called
 
 
-## A theme or a background of the VS screen, as a small picture of itself.
+## Something to wear, a theme or a background of the VS screen, as a small picture of itself.
 func _add_tile(item: Dictionary, one: ButtonGroup) -> void:
 	var tile: Button = preload("res://tile.tscn").instantiate()
 	%Wardrobe.add_child(tile)
 	var called := _picture(tile, item)
+	if item.slot == "color":
+		tile.get_node("Box/Picture/Face").hide()
+		var egg: TextureRect = tile.get_node("Box/Picture/Egg")
+		egg.self_modulate = Color(item.body)
+		egg.show()
 	if item.slot == "theme":
 		for color in Look.THEMES[item.id].swatch:
 			var stripe := ColorRect.new()
@@ -415,10 +507,7 @@ func _add_tile(item: Dictionary, one: ButtonGroup) -> void:
 	if not _owns(item):
 		tile.get_node("Box/Picture/Lock").show()
 		tile.accessibility_name += ", kilitli"
-		tile.pressed.connect(func() -> void:
-			_save_profile()
-			if %Home.visible: # saved
-				open_shop(item))
+		tile.pressed.connect(func() -> void: open_shop(item))
 		return
 	tile.toggle_mode = true
 	tile.button_group = one
@@ -431,16 +520,6 @@ func _add_tile(item: Dictionary, one: ButtonGroup) -> void:
 		_preview(item))
 
 
-func _save_profile() -> void:
-	var called: String = %NameEdit.text.strip_edges()
-	if called.is_empty():
-		say("Bir isim yaz.")
-		return
-	if called != Online.profile.name or _wearing != Chicken.catalog()["default"].merged(Online.profile.loadout, true):
-		Online.edit(called, _wearing.duplicate())
-	show_sheet(%Home)
-
-
 # ---- shop ----
 
 ## first: the item to show, or nothing for the first one that is not owned.
@@ -449,11 +528,25 @@ func open_shop(first := {}) -> void:
 	for c in %Shelf.get_children():
 		%Shelf.remove_child(c)
 		c.queue_free()
+	for c in %Shelves.get_children():
+		%Shelves.remove_child(c)
+		c.queue_free()
 	var items: Array = Chicken.catalog().items.filter(func(i: Dictionary) -> bool: return i.has("price"))
+	var tabs := ButtonGroup.new()
+	for shelf: String in SHELVES:
+		var slots: Array = SHELVES[shelf]
+		if slots and not items.any(func(i: Dictionary) -> bool: return i.slot in slots):
+			continue
+		var tab := _tab(shelf, tabs, not slots)
+		%Shelves.add_child(tab)
+		tab.pressed.connect(func() -> void:
+			for tile in %Shelf.get_children():
+				tile.visible = not slots or tile.get_meta("item").slot in slots)
 	if not first:
 		var news := items.filter(func(i: Dictionary) -> bool: return not _owns(i))
 		first = news[0] if news else items[0]
 	var one := ButtonGroup.new()
+	var chosen: Button
 	for item: Dictionary in items:
 		var tile: Button = preload("res://tile.tscn").instantiate()
 		%Shelf.add_child(tile)
@@ -466,13 +559,19 @@ func open_shop(first := {}) -> void:
 		tile.toggled.connect(func(on: bool) -> void:
 			for l: Label in [called, amount]:
 				l.add_theme_color_override("font_color", Look.ink(on)))
-		tile.button_pressed = item == first
+		if item == first:
+			tile.button_pressed = true
+			chosen = tile
 		tile.pressed.connect(func() -> void:
 			say("")
 			_choose(item))
 	_choose(first)
 	if _pays_for_videos():
 		Ads.shared().load_video()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if is_instance_valid(chosen) and chosen.is_inside_tree():
+		%Shelf.get_parent().ensure_control_visible(chosen)
 
 
 func _pays_for_videos() -> bool:
@@ -481,6 +580,7 @@ func _pays_for_videos() -> bool:
 
 func _draw_video() -> void:
 	var ads: Dictionary = Online.profile.get("ads", {})
+	%Watch.theme_type_variation = "" if %Buy.disabled else "Second" # the way on when the money is short
 	%Watch.visible = _pays_for_videos() and Ads.shared().video != Ads.NONE
 	%Watch.disabled = Ads.shared().video != Ads.READY
 	if %Watch.visible:
@@ -518,23 +618,18 @@ func _preview(item: Dictionary) -> void:
 
 ## Balances, prices, and what the button does for the chosen item.
 func _draw_offer() -> void:
-	_draw_video()
 	var p := Online.profile
-	%Crumbs.text = str(int(p.crumbs))
-	%Crumbs.accessibility_name = "%d Ekmek kırıntısı" % p.crumbs
-	%Pearls.text = str(int(p.pearls))
-	%Pearls.accessibility_name = "%d İnci" % p.pearls
 	for tile in %Shelf.get_children():
 		var item: Dictionary = tile.get_meta("item")
 		var mine := _owns(item)
 		tile.get_node("Box/Price/Icon").visible = not mine
+		tile.get_node("Box/Price/Check").visible = mine
 		tile.get_node("Box/Price/Icon").texture = load("res://icons/%s.svg" % item.currency)
 		tile.get_node("Box/Price/Amount").text = "Senin" if mine else str(int(item.price))
-	var earn: Dictionary = Chicken.catalog().earn
-	var how := "Online maçı kazanan %d, kaybeden %d Ekmek kırıntısı alır. Günde en çok %d." % [earn.win, earn.loss, earn.day]
 	var worn: bool = Chicken.catalog()["default"].merged(p.loadout, true)[_offer.slot] == _offer.id
 	var short := int(_offer.price - p[_offer.currency])
-	%ShopNote.text = "%s: maç başlarken VS ekranında senin yarında görünür." % _offer.name.tr if _offer.slot == "versus" else how
+	%ShopNote.text = "Maç başlarken VS ekranında senin yarında görünür."
+	%ShopNote.visible = _offer.slot == "versus"
 	%Buy.disabled = false
 	if _owns(_offer):
 		%Buy.text = "Kullanıyorsun" if worn else "Kullan"
@@ -549,6 +644,14 @@ func _draw_offer() -> void:
 		%Buy.disabled = true
 	else:
 		%Buy.text = "%s al: %d %s" % [_offer.name.tr, _offer.price, "İnci" if _offer.currency == "pearls" else "kırıntı"]
+	%Buy.icon = preload("res://icons/lock.svg") if %Buy.disabled and not worn else null
+	_draw_video()
+
+
+## Where the money comes from.
+func _tell_money(pearls: bool) -> void:
+	var earn: Dictionary = Chicken.catalog().earn
+	say("İnci ile özel eşyalar alınır. Satışı yakında başlıyor." if pearls else "Online maçı kazanan %d, kaybeden %d Ekmek kırıntısı alır. Günde en çok %d." % [earn.win, earn.loss, earn.day])
 
 
 func _buy() -> void:
@@ -590,9 +693,10 @@ func _account_step(step: String) -> void:
 	if step == "delete":
 		%Username.text = ""
 	%Others.visible = step in ["signup", "login"]
-	for field in ["Email", "MailCode", "Username", "ProfileName", "Password"]:
+	for field in ["Email", "MailCode", "Username", "Password"]:
 		get_node("%" + field).visible = field in s.fields
 	%AccountGo.text = s.go
+	%AccountGo.theme_type_variation = "Danger" if s.has("danger") else ""
 	%Left.visible = s.has("left")
 	%Left.text = s.left[0] if s.has("left") else ""
 	%Right.visible = s.has("right") or "MailCode" in s.fields
@@ -617,9 +721,9 @@ func _account_go() -> void:
 		"login":
 			_sign_in("login", {"email": email, "password": %Password.text})
 		"register":
-			_sign_in("register", {"email": email, "code": %MailCode.text, "password": %Password.text, "username": %Username.text.strip_edges(), "name": %ProfileName.text.strip_edges()})
+			_sign_in("register", {"email": email, "code": %MailCode.text, "password": %Password.text, "username": %Username.text.strip_edges(), "name": %Username.text.strip_edges()})
 		"names":
-			_sign_in("with/google", _proof.merged({"username": %Username.text.strip_edges(), "name": %ProfileName.text.strip_edges()}))
+			_sign_in("with/google", _proof.merged({"username": %Username.text.strip_edges(), "name": %Username.text.strip_edges()}))
 		"delete":
 			_erase()
 		"reset":
@@ -686,6 +790,7 @@ func _sign_in(how: String, body: Dictionary) -> void:
 			say(PROBLEMS.get(wrong, "Bir sorun oldu, tekrar dene."))
 		return
 	%Password.text = ""
+	_mode = ""
 	if not %AccountSheet.visible: # walked away meanwhile
 		return
 	show_sheet(%Home)
@@ -701,6 +806,7 @@ func open_leaderboard() -> void:
 		sign_in_first(open_leaderboard)
 		return
 	_open_board("Dünya sıralaması")
+	%BoardBack.hide()
 	var id := _asking
 	var res := await Online.leaderboard()
 	if not %Board.visible or id != _asking:
@@ -710,20 +816,37 @@ func open_leaderboard() -> void:
 		return
 	%BoardNote.text = "Henüz kimse maç yapmadı. İlk sen ol!"
 	%BoardNote.visible = res.body.players.is_empty()
-	var listed := false
-	for p: Dictionary in res.body.players:
-		listed = listed or p.get("you", false)
-		_add_row(p)
-	if not listed and Online.profile.place and Online.profile.played:
-		_add_row(Online.profile.merged({"you": true}))
+	var first: Array = res.body.players.slice(0, 3)
+	%Podium.visible = not first.is_empty()
+	for i: int in [1, 0, 2]: # the winner stands in the middle
+		if i < first.size():
+			_add_stand(first[i], i)
+	var mine: Control
+	for p: Dictionary in res.body.players.slice(3):
+		var row := _add_row(p, %Rows)
+		if p.get("you", false):
+			mine = row
+	if not Online.profile.place or not Online.profile.played or first.any(func(p: Dictionary) -> bool: return p.get("you", false)):
+		return
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if id != _asking or not %Board.visible:
+		return
+	# The player's own place stays in sight below the list.
+	if not mine or mine.position.y + mine.size.y > %BoardScroll.size.y:
+		_add_row(Online.profile.merged({"you": true}), %Mine)
 
 
 func _open_board(title: String) -> void:
 	show_sheet(%Board)
 	_asking += 1
 	%BoardTitle.text = title
-	for c in %Rows.get_children():
-		c.queue_free() # not at once: one of them may have been tapped just now
+	for box: Control in [%Rows, %Podium, %Mine]:
+		for c in box.get_children():
+			box.remove_child(c)
+			c.queue_free() # not at once: one of them may have been tapped just now
+	%Podium.hide()
+	%BoardBack.show()
 	%BoardNote.text = "Yükleniyor…"
 	%BoardNote.show()
 
@@ -731,6 +854,8 @@ func _open_board(title: String) -> void:
 ## The players this one has blocked; a tap lets one back.
 func open_blocks() -> void:
 	_open_board("Engellediklerin")
+	%ToBoard.set_pressed_no_signal(false)
+	%ToSettings.set_pressed_no_signal(true)
 	var id := _asking
 	var res := await Online.blocks()
 	if not %Board.visible or id != _asking:
@@ -752,14 +877,34 @@ func open_blocks() -> void:
 		%Rows.add_child(b)
 
 
-func _add_row(p: Dictionary) -> void:
+func _add_row(p: Dictionary, to: Control) -> Control:
 	var row: PanelContainer = preload("res://board_row.tscn").instantiate()
-	%Rows.add_child(row)
+	to.add_child(row)
 	Look.light_up(row, p.get("you", false))
 	row.get_node("Row/Place").text = "%d." % p.place
 	row.get_node("Row/Name").text = p.username
-	row.get_node("Row/Points").text = "%s · %d" % [Online.league_name(p.rank), p.rank.points]
-	if %Rows.get_child_count() <= 10: # every picture is a scene of its own, too heavy for a hundred
+	row.get_node("Row/Badge").texture = Online.league_badge(p.rank)
+	row.get_node("Row/Points").text = str(int(p.rank.points))
+	row.get_node("Row/Points").accessibility_name = "%s, %d puan" % [Online.league_name(p.rank), p.rank.points]
+	if to.get_child_count() <= 10: # every picture is a scene of its own, too heavy for a hundred
 		row.get_node("Row/Face").draw_chicken(p.loadout)
 	else:
 		row.get_node("Row/Face").hide()
+	return row
+
+
+## One of the first three. `at` is 0 for the best.
+func _add_stand(p: Dictionary, at: int) -> void:
+	var stand: PanelContainer = preload("res://board_stand.tscn").instantiate()
+	%Podium.add_child(stand)
+	Look.light_up(stand, p.get("you", false))
+	if not p.get("you", false):
+		stand.theme_type_variation = "Said"
+	stand.get_node("Box/Lift").custom_minimum_size.y = [26, 12, 0][at]
+	stand.get_node("Box/Place").text = str(at + 1)
+	stand.get_node("Box/Place").add_theme_color_override("font_color", Color.WHITE)
+	stand.get_node("Box/Place").add_theme_color_override("font_outline_color", [Color("c98a00"), Color("71818f"), Color("9a5a24")][at])
+	stand.get_node("Box/Name").text = p.username
+	stand.get_node("Box/Rank/Badge").texture = Online.league_badge(p.rank)
+	stand.get_node("Box/Rank/Points").text = str(int(p.rank.points))
+	stand.get_node("Box/Face").draw_chicken(p.loadout)

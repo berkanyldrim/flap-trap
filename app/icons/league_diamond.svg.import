@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://f467x2u2uj4t"
-path="res://.godot/imported/play.svg-f4488b14f34309562c42b22138f573bf.ctex"
+uid="uid://bk3lgbr72g77w"
+path="res://.godot/imported/league_diamond.svg-173a4e04f314cd197dc8b0aa24236231.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://icons/play.svg"
-dest_files=["res://.godot/imported/play.svg-f4488b14f34309562c42b22138f573bf.ctex"]
+source_file="res://icons/league_diamond.svg"
+dest_files=["res://.godot/imported/league_diamond.svg-173a4e04f314cd197dc8b0aa24236231.ctex"]
 
 [params]
 

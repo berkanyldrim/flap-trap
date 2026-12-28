@@ -22,6 +22,7 @@ var url: String = OS.get_environment("ORDEK_SERVER") if OS.has_environment("ORDE
 var token := "" ## of the session; empty when nobody is signed in
 var profile := NOBODY.duplicate(true)
 var agreed := false ## to the rules of the chat
+var matches := 0 ## begun on this phone, against the bot too
 var unsent := false ## the player changed the profile and the server does not know
 var connected := false ## the last call reached the server
 var room := "" ## the match being watched
@@ -48,6 +49,7 @@ func _ready() -> void:
 			profile.name = NOBODY.name
 		unsent = saved.unsent
 		agreed = saved.get("agreed", false)
+		matches = saved.get("matches", int(profile.played))
 
 
 func _save() -> void:
@@ -55,15 +57,38 @@ func _save() -> void:
 		return
 	var f := FileAccess.open(ACCOUNT, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"token": token, "profile": profile, "unsent": unsent, "agreed": agreed}))
+		f.store_string(JSON.stringify({"token": token, "profile": profile, "unsent": unsent, "agreed": agreed, "matches": matches}))
+
+
+func count_match() -> void:
+	matches += 1
+	_save()
 
 
 static func league_name(rank: Dictionary) -> String:
 	return LEAGUES[rank.league][0] if LEAGUES.has(rank.league) else rank.league
 
 
+static func league_badge(rank: Dictionary) -> Texture2D:
+	return load("res://icons/league_%s.svg" % (rank.league if LEAGUES.has(rank.league) else "bronze"))
+
+
 static func league_color(rank: Dictionary) -> Color:
 	return LEAGUES[rank.league][1] if LEAGUES.has(rank.league) else Color.WHITE
+
+
+## Shows how far a player is on the way to the next league. Diamond has no end.
+static func fill(bar: ProgressBar, rank: Dictionary) -> void:
+	bar.visible = rank.has("goal")
+	bar.max_value = rank.get("goal", 1)
+	bar.step = 0
+	bar.value = rank.points
+	var full := StyleBoxFlat.new()
+	full.bg_color = league_color(rank)
+	full.set_corner_radius_all(7)
+	full.set_border_width_all(2)
+	full.border_color = Look.color("line")
+	bar.add_theme_stylebox_override("fill", full)
 
 
 # ---- calls ----

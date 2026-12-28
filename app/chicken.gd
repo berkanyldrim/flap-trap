@@ -167,6 +167,17 @@ func calm(worried := false) -> void:
 	_anim.play("idle", .2, 2.5 if worried else 1.0)
 
 
+## Hops for joy where it stands. False while it still does.
+func happy() -> bool:
+	if _anim.current_animation == "win":
+		return false
+	act("win")
+	get_tree().create_timer(1.2).timeout.connect(func() -> void:
+		if _anim.current_animation == "win":
+			calm())
+	return true
+
+
 func act(anim: String) -> void:
 	_anim.play(anim)
 

@@ -1,4 +1,4 @@
-# Noob Ducky: tasarım
+# Flap Trap: tasarım
 
 Sıra tabanlı, 1'e 1, 3D tavuk düellosu. Hedef: Android ve iOS.
 Oynanabilir web denemesi: `prototype/index.html` (görünüm ve his için referans).
@@ -62,17 +62,17 @@ Yuvarlak halka yoktur, ışık karenin kendisine oturur (`app/mark.gd`, `app/sha
 
 | İşaret | Görünüşü |
 |---|---|
-| Yürü | Mavi kare, köşe çizgileri, gidilecek yöne bakan tavuk ayak izi |
+| Yürü | Dolu camgöbeği kare, köşe çizgileri, gidilecek yöne bakan tavuk ayak izi |
 | Uç | Altın sarısı kare, köşe çizgileri, kanat |
-| GÜM! | Kırmızı, hızlı atan kare; rakibin başının üstünde kırmızı rozet |
-| Boss yolu | Mor kapalı çerçeve; oklar boğanın koştuğu, kurbağanın uçtuğu yöne ya da köstebeğin çıktığı yerden dışarı akar |
-| Boss'un ineceği yer | Mor kapalı çerçeve, içe kapanan kareler |
+| GÜM! | Kırmızı, köşelerinden sarı kıvılcım çıkan, hızlı atan kare; rakibin başının üstünde kırmızı rozet |
+| Boss yolu | Çapraz çizgili mor kare, açık renk kapalı çerçeve; oklar boğanın koştuğu, kurbağanın uçtuğu yöne ya da köstebeğin çıktığı yerden dışarı akar |
+| Boss'un ineceği yer | Çapraz çizgili mor kare, içe kapanan kareler. Vuruştan önceki son hamlede boss'un bütün kareleri kırmızı yanıp söner |
 
 Tehlikeli kareye gidilebiliyorsa hamle işareti küçülür, mor çerçeve çevresinde görünür kalır. Konunca karelerin kenarları dışa doğru parlayıp söner.
 
 ### Ses
 
-`app/sound.gd` çalar, dosyaları `python3 app/tools/sounds.py` üretir. Hayvan, kanat, vuruş ve taş sesleri bigsoundbank.com'daki CC0 kayıtlardan kesilir (liste `app/sounds/LICENSE.txt`); kalanı kodla üretilen hışırtıdır. Müzik, ezgi, çan ve düğme sesi yoktur (Beko, 2026-12-25 ve 26): yalnızca hayvanların ve eşyaların çıkardığı sesler duyulur. Ses profildeki **Ayarlar** sekmesinden ya da maçtaki hoparlör düğmesinden kapatılır; seçim telefonda saklanır.
+`app/sound.gd` çalar, dosyaları `python3 app/tools/sounds.py` üretir. Hayvan, kanat, vuruş ve taş sesleri bigsoundbank.com'daki CC0 kayıtlardan kesilir (liste `app/sounds/LICENSE.txt`); kalanı kodla üretilen hışırtıdır. Müzik, ezgi, çan ve düğme sesi yoktur (Beko, 2026-12-25 ve 26): yalnızca hayvanların ve eşyaların çıkardığı sesler duyulur. Ses menüdeki **Ayarlar**'dan ya da maçtaki hoparlör düğmesinden kapatılır; seçim telefonda saklanır.
 
 ### Kazanma sahnesi
 
@@ -104,20 +104,27 @@ Tavuk tek parça model değildir, yuvalardan oluşur:
   - Animasyon adları: `idle`, `walk` (1 kare yürüme), `hop` (yandaki rakibin üstüne atlama), `fly`, `land`, `fall`, `wet`, `win`, `sad`. `wet` tahtadan düştükten sonraki halidir: tavuk baş aşağı, ayakları yukarıda; `fall` bu duruşta biter.
   - Bu şartları `app/tests/check.gd` denetler.
 - Uygulamada her eşya bir sahnedir: `app/cosmetics/<yuva>/<id>.scn`. Renk yalnızca listedeki iki değerdir.
-- **VS arka planı** bir gölgelendiricidir: `app/cosmetics/versus/<id>.gdshader`. Listedeki `ink`, üstündeki yazının rengidir. 2'si herkesindir (Güneş Işınları, Su Halkaları), 4'ü satılıktır. Bota karşı maçtan önce de 3 saniye görünür; mağazada ve profilde dokununca tam ekran açılır.
+- **VS arka planı** bir gölgelendiricidir: `app/cosmetics/versus/<id>.gdshader`. İsimler koyu bir şeridin üstünde yazar, her arka planda okunur. 2'si herkesindir (Güneş Işınları, Su Halkaları), 4'ü satılıktır. Bota karşı maçtan önce de 3 saniye görünür; mağazada ve **Tavuğum**'da dokununca tam ekran açılır.
 - Şapkalar bir kez yapılır, bu şartlara uyan her tavuğa takılır. Büyük kafalı bir tavuk için ölçek, bağlantı noktasında ayarlanır.
 
 ## Temalar
 
-Üç tema herkesindir, oyuncu profilinden değiştirir: **Güneşli Bahçe**, **Fener Gecesi**, **Nilüfer Bahçesi**. Tavuklar temayla değişmez.
+Üç tema herkesindir, oyuncu **Tavuğum**'dan değiştirir: **Güneşli Bahçe**, **Fener Gecesi**, **Nilüfer Bahçesi**. Tavuklar temayla değişmez.
 
-- Renkler, kutu biçimleri ve yazı tipleri `app/look.gd` içindedir. Ekranlar renk yazmaz, temadan alır.
-- Her temanın ana menüsü ayrı bir sahnedir: `app/cosmetics/theme/<id>.tscn`.
-  - Bir düğmenin nereye gittiğini `go` bilgisi söyler: `ranked`, `online`, `friend`, `bot`, `board`, `profile`, `shop`.
-  - `Name` ve `Rank` yazıları zorunlu, `Face` ve `Bar` isteğe bağlıdır.
-- Bu şartları `app/tests/check.gd` denetler.
+- Düğmelerin yeri, boyu ve yazı tipi her temada aynıdır, yalnızca renkler değişir. Renkler `app/look.gd` içindedir, ekranlar renk yazmaz.
+- Bir temanın bütün renkleri tamam mı ve yazıları okunuyor mu, `app/tests/check.gd` denetler.
 - Tema renkleri tek seferde değişir (`Look.paint`): her değişiklik ayrı bildirilirse bütün ekranlar yeniden çizilir ve telefon donar.
 - Fener Gecesi'nin fenerleri ışık kaynağı değildir, yalnızca parlak görünür. Ek ışıklar telefona pahalıdır.
+
+### Arayüz
+
+Görünüm oyuncak bloklarına benzer: kalın çerçeve, altta dudak, üstte parıltı; basınca düğme aşağı iner (`app/toy.gd`). Başlık ve düğmeler Baloo 2, metinler Nunito ile yazılır. Gemini'nin 28 Aralık 2026'daki analizinden bize uyanlar alındı.
+
+- **Düğmeler:** dolu ana renk o ekrandaki asıl iştir ve ekranda tektir; açık renk ikinci iştir (`Second`); gri kullanılamaz; kırmızı geri alınamaz (`Danger`).
+- **Ana menü:** maç türü sekmeleri ve tek bir OYNA. Hesabı olmayanda Bot seçili gelir, böylece hemen oynanır. Tavuğa dokununca sevinir, parmakla döner.
+- **Alt çubuk:** Mağaza, Tavuğum, Ana menü, Sıralama, Ayarlar.
+- **Maç:** üstte raunt ve boss, altında iki oyuncu: kazanılan rauntlar yumurtayla, kalan hamle ayak iziyle. Süre sırası gelenin resminin çevresinde azalır, son 3 saniyede kızarır. Kural şeridi ilk 3 maçta ya da **?** ile görünür. Online maçtan çıkarken sorulur.
+- Oyunda ekrandaki ad **Flap Trap**'tir. Paket kimliği `com.berkanyldrim.noobducky` ve depo adı eskisi gibi kalır, değişirse yüklü oyun güncellenemez.
 
 ### Görüntü
 
@@ -143,7 +150,7 @@ Uygulama Compatibility (OpenGL) ile çizer. [Godot'nun listesine](https://github
 - Yazılı sohbet yalnızca iki insan arasındadır. En çok 80 karakter; oyuncu başına arka arkaya 4, sonra 1,5 saniyede bir ileti.
 - **Yazışma yalnızca maç odasının belleğindedir**, veritabanına ve kayıtlara yazılmaz. Maç bitince iki ekrandan da silinir. Sunucu onu, son anda yazılan da şikâyet edilebilsin diye oda kapanana kadar (1 dakika) tutar.
 - Küfür, link ve telefon numarası yıldızlanır (`internal/words`). Aynı liste kötü kullanıcı adlarını ve profil isimlerini reddeder.
-- **Engelle:** o maçta konuşma biter, iki oyuncu bir daha rastgele eşleşmez. Arkadaş odasında karşılaşırlarsa sohbet kapalıdır. Engel profildeki "Engellediklerim" listesinden kalkar.
+- **Engelle:** o maçta konuşma biter, iki oyuncu bir daha rastgele eşleşmez. Arkadaş odasında karşılaşırlarsa sohbet kapalıdır. Engel Ayarlar'daki "Engellediklerim" listesinden kalkar.
 - **Şikâyet et:** oyuncuyu engeller ve o maçın yazışmasını 90 gün saklar.
 - Sohbeti ilk açan oyuncu kuralları kabul eder. Kural kabulü, süzgeç, şikâyet, engelleme ve uygulamadan hesap silme mağazaların şartıdır ([Google Play](https://support.google.com/googleplay/android-developer/answer/9876937), [App Store 1.2 ve 5.1.1](https://developer.apple.com/app-store/review/guidelines/)).
 
@@ -228,7 +235,7 @@ Sunucuda (`internal/store/wallet.go`):
 
 - Oyuncular PostgreSQL'de durur (`internal/store`), şema sunucu açılırken güncellenir.
 - Bota karşı hesapsız oynanır. Online, arkadaş ve dereceli maç hesap ister.
-- Hesapta iki isim vardır: **kullanıcı adı** tavuğun adıdır, benzersizdir ve rakipler onu görür; **profil ismi** serbesttir.
+- Hesapta iki isim vardır: **kullanıcı adı** tavuğun adıdır, benzersizdir ve rakipler onu görür; **profil ismi** serbesttir. Kayıtta yalnızca tavuğun adı sorulur, profil ismi onunla aynı başlar ve Ayarlar'dan değişir.
 - Dünya sıralaması herkes için tektir: önce lig, sonra puan, sonra galibiyet. Eşitler aynı sırayı paylaşır. Bir oyuncunun sırası bellekteki puan dağılımından bulunur; başkalarının puanı en çok 10 saniye eskidir (`internal/store/ladder.go`).
 - İnsanlar arasındaki ve online bot maçı 5 saniyelik geri sayımla başlar; ekranda iki tavuk, adları ve sıraları, dereceli maçta ligleri görünür.
 - Başlangıç eşyaları herkesindir. Satın alınanlar `player_items` tablosunda durur ve yalnızca sahibi giyebilir.
@@ -265,11 +272,12 @@ Sunucuda (`internal/store/wallet.go`):
 - `app/` bir Godot 4.7 projesidir, çizim için Compatibility (OpenGL) kullanır. Dikey ekran.
 - Bota karşı maç telefonda, internetsiz oynanır. Bu maçta hamle süresi yoktur. Kurallar bu yüzden `app/duel.gd` içinde de var; asıl kaynak `server/internal/duel`.
 - Online maçta kurallara yalnızca sunucu karar verir.
-- Modeller koddan üretilir: `app/tools/bake.gd`; sesler: `app/tools/sounds.py`.
+- Modeller koddan üretilir: `app/tools/bake.gd`; boss ve güçlerin küçük resimleri: `app/tools/portraits.gd`; sesler: `app/tools/sounds.py`.
+- Uygulama ikonu Beko'nun resmidir (`app/icon.png`, `app/launcher`). Android ikonu yuvarlak kestiği için resim orada biraz küçüktür, kanatlar ve isim kesilmez.
 
 ### Google ve Apple ile giriş
 
-- **Google, Android:** Google'ın kendi penceresi açılır (Credential Manager). Kodu `app/addons/google_sign_in` içindedir, her dışa aktarmada Android sürümüne eklenir. Yeni oyuncu ardından tavuğunun adını ve profil ismini seçer.
+- **Google, Android:** Google'ın kendi penceresi açılır (Credential Manager). Kodu `app/addons/google_sign_in` içindedir, her dışa aktarmada Android sürümüne eklenir. Yeni oyuncu ardından tavuğunun adını seçer.
 - Google Cloud'da iki kimlik gerekir:
   - **Android:** paket adı `com.berkanyldrim.noobducky` ve imzanın SHA-1'i. Kodda yazmaz. Play Store imzası için ikinci bir tane açılır.
   - **Web application:** kimliği `noobducky/google_client_id` ayarına ve sunucuda `ORDEK_GOOGLE_CLIENT_IDS` değişkenine yazılır. Gizli anahtarı (client secret) kullanılmaz.
@@ -288,7 +296,7 @@ Sunucuda (`internal/store/wallet.go`):
 7. ~~Uygulamada Google ve Apple düğmeleri, Android'de Google girişi~~; ~~iPhone'da Google girişi~~, Google ve Apple kimlikleri, Apple girişi, iPhone'da davet linki
 8. ~~İfadeler, maç sohbeti, engelleme ve şikâyet, uygulama içinden hesap silme~~; Google Play bir de hesap silme isteği için web sayfası ister, alan adıyla birlikte yapılacak
 9. ~~Cüzdan, Ekmek kırıntısı, mağaza ekranı~~
-10. ~~Tahta arena, boss, kazanma sahnesi, ördek yerine tavuk~~; ibik çeşitleri, oyunun yeni adı
+10. ~~Tahta arena, boss, kazanma sahnesi, ördek yerine tavuk~~, ~~oyunun yeni adı, ikonu ve arayüzü~~; ibik çeşitleri
 11. ~~Reklamlar, iOS derlemesi ve sunucu kurulumunun hazırlığı~~; İnci satışı ve reklamsız paket (bkz. Gelir), reklam kimlikleri, sunucunun yayına alınması ([DEPLOY.md](DEPLOY.md)), yayın
 
 İlk sürümde yok: maç dışı sohbet, klan, bölümler, özel güçler.

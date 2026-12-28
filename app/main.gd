@@ -6,10 +6,12 @@ const WINS := 2
 const BOT := {"color": "brown", "hat": "straw", "neck": "scarf_red"} # as on the server
 const MAX_WIDTH := 480.0
 const TAKEN := { # what an item does, for the player and for the rival
-	"wings": ["Altın kanat! Bir kez her yöne 3 kareye kadar uçarsın", "%s altın kanat aldı: her yöne 3 kare uçabilir"],
-	"shield": ["Kalkan! İlk tehlikede seni bir el korur", "%s kalkan aldı: ilk tehlikede bir el korunur"],
-	"corn": ["Mısır! Bir hamle daha yap", "%s mısır yedi, bir daha oynuyor"],
+	"wings": ["Her yöne 3 kare uç!", "%s altın kanat aldı"],
+	"shield": ["İlk tehlikede korunursun", "%s kalkan aldı"],
+	"corn": ["Bir hamle daha yap!", "%s bir daha oynuyor"],
 }
+const TURN_MS := 10_000.0 ## for a move, as on the server
+const LESSONS := 3 ## so many matches show how to move
 const MENU_CELL := 20 ## where the player's chicken stands behind the menu
 
 var mode := "" ## "" in the menu, "bot", or a mode of the server
@@ -27,8 +29,10 @@ var latest := {} ## the server's newest state of an online match
 var shown_round := 0
 var sent_seq := 0 ## the state our last move answered; anything up to it is old news
 var turn_ends := 0
-var leaving_until := 0 ## a second tap on Back before this gives up the match
 var _rest := Transform3D() ## the camera when nothing shakes it
+var _aim := Transform3D() ## where it glides to in the menu
+var _guide := false ## the key to the marks is shown
+var _climbed := 0 ## the round after which the league bar moved
 var _you := Label3D.new() ## a sign over the player's chicken
 var _slow := 0 ## how many effects are off, because the phone could not keep up
 var _frames := 0
@@ -36,6 +40,7 @@ var _took := 0.0
 var _still := false ## the phone asks for less motion
 var _alike := false ## the two chickens have one colour
 var _note := "" ## what the last move picked up
+var _got := "" ## and its kind
 var _party := 0 ## the round whose end is celebrated
 
 @onready var board: Board = $Board
@@ -68,9 +73,17 @@ func _ready() -> void:
 	_you.outline_modulate = Color("12444b")
 	_you.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(_you)
-	for b: Button in %Levels.get_children():
-		b.pressed.connect(start_match.bind(b.name.to_lower()))
 	%Next.pressed.connect(_on_next)
+	%Again.pressed.connect(_on_next)
+	%ToMenu.pressed.connect(_on_back)
+	%Help.pressed.connect(func() -> void:
+		_guide = not _guide
+		show_state())
+	%Stay.pressed.connect(func() -> void: %Leave.hide())
+	%Quit.pressed.connect(_quit_match)
+	%Join.pressed.connect(func() -> void:
+		show_menu()
+		menu.sign_in_first(Callable()))
 	%Back.pressed.connect(_on_back)
 	talk.chickens = chickens
 	talk.use(%EmoteButton, %ChatButton)
@@ -81,7 +94,13 @@ func _ready() -> void:
 			talk.refused(line, Menu.PROBLEMS.get(wrong, Menu.PROBLEMS.offline)))
 	talk.block.connect(func() -> void: _shun(["block"]))
 	talk.report.connect(func() -> void: _shun(["report", "block"]))
-	menu.play_bot.connect(func() -> void: start_match(level))
+	menu.play_bot.connect(start_match)
+	menu.arranged.connect(fit)
+	menu.petted.connect(_on_petted)
+	menu.spun.connect(func(by: float) -> void: chickens[0].facing += by)
+	menu.released.connect(func() -> void:
+		if not menu.dressing():
+			chickens[0].facing = 0)
 	menu.look_changed.connect(wear)
 	menu.preview.connect(func(loadout: Dictionary) -> void: versus.open_briefly(loadout, BOT))
 	Online.profile_changed.connect(func() -> void: # the server may know a newer look
@@ -106,10 +125,9 @@ func wear(loadout: Dictionary) -> void:
 	if Look.of(loadout) != Look.current:
 		Look.paint(Look.of(loadout))
 		Look.dress(self)
-		_you.font = top.get_theme_default_font()
+		_you.font = Look.loud()
 		boss.use_font(_you.font)
 		stage.use_font(_you.font)
-		menu.build_home()
 
 
 func show_menu() -> void:
@@ -126,9 +144,16 @@ func show_menu() -> void:
 	chickens[1].hide()
 	_you.hide()
 	versus.hide()
+	%Leave.hide()
 	$Panels.hide()
 	menu.open()
 	fit()
+	_rest = _aim
+
+
+func _on_petted() -> void:
+	if chickens[0].happy():
+		Sound.play("cluck%d" % randi_range(1, 3), .1)
 
 
 func show_sound() -> void:
@@ -151,6 +176,9 @@ func enter_match(kind: String, called: Array[String], looks: Array) -> void:
 	%Rival.get_node("Row/Box/Name").text = names[1]
 	menu.close()
 	talk.begin(kind == "bot")
+	_guide = Online.matches < LESSONS
+	Online.count_match()
+	%Leave.hide()
 	$Panels.show()
 	fit()
 
@@ -165,20 +193,17 @@ func clear_round() -> void:
 
 
 func start_match(with: String) -> void:
-	var from_menu := not mode
 	level = with
 	score = [0, 0]
 	first = randi() % 2
 	straw = Duel.new_bales()
 	enter_match("bot", ["Sen", "Bot"], [Online.profile.loadout, BOT])
-	if from_menu:
-		place(Duel.new(first, straw))
-		var id := game
-		versus.open_briefly(Online.profile.loadout, BOT)
-		await versus.hidden
-		if id != game: # left meanwhile
-			return
-	start_round()
+	place(Duel.new(first, straw))
+	var id := game
+	versus.open_briefly(Online.profile.loadout, BOT)
+	await versus.hidden
+	if id == game: # not left meanwhile
+		start_round()
 
 
 func start_round() -> void:
@@ -255,12 +280,20 @@ func _notification(what: int) -> void:
 
 
 func _on_back() -> void:
-	if talk.back():
+	if %Leave.visible:
+		%Leave.hide()
+	elif talk.back():
 		return
-	if online() and latest.phase != "finished" and Time.get_ticks_msec() > leaving_until:
-		leaving_until = Time.get_ticks_msec() + 3000
-		%Message.text = "Çıkarsan maçı kaybedersin. Çıkmak için bir daha dokun."
-		return
+	elif online() and latest.phase != "finished":
+		%Leave.show()
+		if not _still:
+			%Sheet.pivot_offset = %Sheet.size / 2
+			create_tween().tween_property(%Sheet, "scale", Vector2.ONE, .25).from(Vector2.ONE * .8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	else:
+		_quit_match()
+
+
+func _quit_match() -> void:
 	if await ad_break():
 		return
 	if online():
@@ -322,7 +355,6 @@ func _on_snapshot(s: Dictionary) -> void:
 	if not online():
 		shown_round = 0
 		sent_seq = 0
-		leaving_until = 0
 		enter_match(s.mode, [players[0].name, players[1].name], players.map(func(p: Dictionary) -> Dictionary: return p.loadout))
 		place(Duel.from_server(s.blocked, [8, 27] as Array[int], 0, {}, [], [0, 0], [false, false], s.bales)) # until the first round, which never comes if the rival leaves
 	take_talk()
@@ -419,6 +451,7 @@ func play(to: int) -> void:
 		return
 	busy = true
 	_note = ""
+	_got = ""
 	show_state()
 	var chicken := chickens[me]
 	var a := Board.at(from)
@@ -458,6 +491,7 @@ func play(to: int) -> void:
 	if got:
 		board.take(to)
 		Sound.play(got)
+		_got = got
 		_note = TAKEN[got][0] if me == 0 else TAKEN[got][1] % names[1]
 	show_gear()
 	if duel.reason == "hit":
@@ -617,8 +651,11 @@ func set_stage(on: bool) -> void:
 		n.visible = not on
 	$Shafts.visible = not on and _slow < 1
 	_you.visible = _alike and not on
-	low.get_node("Key").visible = not on
-	%Picker.visible = mode == "bot" and not on
+	for panel: Control in [%Ribbon, %Help, %Card, %Talks]:
+		panel.visible = not on
+	%Gap.visible = on
+	%Outcome.visible = on
+	%EndCard.visible = on
 	if on:
 		boss.hide()
 	elif stage.visible:
@@ -633,74 +670,155 @@ func show_state() -> void:
 	var mine := duel.moves(0) if my_turn() else PackedInt32Array()
 	board.mark(duel.pos[0], duel.pos[1], mine, duel.danger)
 	%Score.text = "%d – %d" % score
-	%Title.text = "Raunt %d" % maxi(1, shown_round if online() else score[0] + score[1] + int(not over))
+	%Title.text = Boss.WORDS[duel.boss].name if duel.boss else ""
+	%Title.text = "Raunt %d" % maxi(1, shown_round if online() else score[0] + score[1] + int(not over)) + ("\n" + %Title.text if duel.boss else "")
+	%Boss.visible = duel.boss != ""
 	if duel.boss:
-		%Title.text += ": " + Boss.WORDS[duel.boss].name
+		%Boss.texture = load("res://icons/boss_%s.png" % duel.boss)
 	for i in 2:
 		var panel: PanelContainer = [%Me, %Rival][i]
 		Look.light_up(panel, not duel.reason and duel.turn == i)
-		panel.get_node("Row/Box/Moves").text = "%d hamle" % duel.moves(i).size()
+		var line: Node = panel.get_node("Row/Box/Line")
+		line.get_node("Moves").text = str(duel.moves(i).size())
+		line.get_node("Moves").accessibility_name = "%d hamle" % duel.moves(i).size()
+		for n in WINS:
+			line.get_node("Egg%d" % (n + 1)).self_modulate = Color.WHITE if score[i] > n else Color(1, 1, 1, .3)
 	if over and score.max() == WINS:
 		celebrate()
-		if stage.visible:
-			%Title.text = "Kazandın!" if duel.winner == 0 else "Kaybettin"
+		show_outcome()
 	show_clock()
-	%Next.visible = over and (mode == "bot" or latest.phase == "finished")
-	%Next.text = "Menüye dön" if mode == "friend" else "Tekrar oyna" if online() else "Yeni maç" if score.max() == WINS else "Sonraki raunt"
+	%Key.visible = _guide and not stage.visible
+	%Next.visible = over and not stage.visible and mode == "bot" and score.max() < WINS
+	var icon: Texture2D
+	var alarm := false
 	if over:
-		%Message.text = ending()
+		say(ending())
 	elif online() and Online.cut:
-		%Message.text = "Bağlantın koptu, yeniden bağlanıyor…"
+		say("Bağlantın koptu, yeniden bağlanıyor…")
 	elif my_turn():
-		%Message.text = "Rakibe dokun: GÜM!" if mine.has(duel.pos[1]) else _note if _note == TAKEN.corn[0] else Boss.WORDS[duel.boss].warn if duel.danger else _note if _note else "Altın kanadın var: her yöne 3 kareye kadar uçabilirsin" if duel.wings[0] else "Sıra sende: ışıklı bir kareye dokun"
+		if mine.has(duel.pos[1]):
+			say("Rakibe dokun: GÜM!")
+			icon = preload("res://icons/hit.svg")
+		elif _got == "corn" and _note:
+			say(_note)
+		elif duel.danger:
+			say("%s\n%d hamle kaldı" % [Boss.WORDS[duel.boss].warn, duel.boss_wait])
+			icon = %Boss.texture
+			alarm = true
+		elif _note:
+			say(_note)
+		elif duel.wings[0]:
+			say(TAKEN.wings[0])
+			icon = preload("res://icons/item_wings.png")
+		else:
+			say("Sıra sende!")
 	elif duel.reason:
-		%Message.text = "GÜM!" if duel.reason == "hit" else Boss.WORDS[duel.boss].now if duel.reason == "boss" else ""
+		say("GÜM!" if duel.reason == "hit" else Boss.WORDS[duel.boss].now if duel.reason == "boss" else "")
 	elif duel.turn == 1:
-		%Message.text = _note if _note else "%s düşünüyor…" % names[1]
+		say(_note if _note else "%s düşünüyor…" % names[1])
+	if _got and %Message.text == _note:
+		icon = load("res://icons/item_%s.png" % _got)
+	%MessageIcon.texture = icon
+	%MessageIcon.visible = icon != null
+	%Message.add_theme_font_size_override("font_size", 15 if alarm else 17)
+	%Pill.theme_type_variation = "Alarm" if alarm else "Pill"
+
+
+func say(text: String) -> void:
+	%Message.text = text
+
+
+## The end of a match: who won, what it did to the league, and what it paid.
+func show_outcome() -> void:
+	var won := duel.winner == 0
+	var finished: bool = online() and latest.phase == "finished"
+	%Verdict.text = "KAZANDIN!" if won else "KAYBETTİN"
+	%Final.text = "%d – %d" % score
+	%Why.text = why()
+	%Again.text = "Menüye dön" if mode == "friend" else "Tekrar oyna"
+	%ToMenu.visible = mode != "friend"
+	%Join.visible = won and mode == "bot" and not Online.token and Online.url != ""
+	var earned: int = in_seats(latest.result.earned)[0] if finished and latest.result.get("earned") else 0
+	var capped: bool = finished and latest.result.get("earned") and not earned and (won or duel.reason != "forfeit")
+	%Prize.visible = earned > 0 or capped
+	%Icon.visible = earned > 0
+	%PrizeText.text = "+%d" % earned if earned else "Bugünkü kırıntı sınırına ulaştın"
+	%PrizeText.accessibility_name = "+%d Ekmek kırıntısı" % earned if earned else %PrizeText.text
+	%PrizeText.add_theme_font_size_override("font_size", 26 if earned else 16)
+	%Ladder.visible = finished and mode == "ranked"
+	%Up.hide()
+	if not %Ladder.visible:
+		return
+	var was: Dictionary = in_seats(latest.players)[0].rank
+	if not latest.result.get("ranks"):
+		%League.text = "Lig puanın hesaplanıyor…"
+		%LeagueBadge.texture = Online.league_badge(was)
+		%Gain.text = ""
+		Online.fill(%ClimbBar, was)
+		return
+	var now: Dictionary = in_seats(latest.result.ranks)[0]
+	var moved: bool = now.league != was.league
+	%Gain.text = "" if moved else "%+d" % (now.points - was.points)
+	%Gain.add_theme_color_override("font_color", Look.color("good") if won else Color("d63a40"))
+	%UpText.text = "%s ligine %s" % [Online.league_name(now), "çıktın!" if won else "düştün"]
+	if not stage.visible or _climbed == game:
+		return
+	_climbed = game
+	var show_now := func() -> void:
+		%League.text = "%s · %d puan" % [Online.league_name(now), now.points]
+		%LeagueBadge.texture = Online.league_badge(now)
+		Online.fill(%ClimbBar, now)
+		%Up.visible = moved
+	show_now.call()
+	if _still or not was.has("goal"):
+		return
+	%Up.hide()
+	%LeagueBadge.texture = Online.league_badge(was)
+	Online.fill(%ClimbBar, was)
+	var id := game
+	var t := create_tween()
+	t.tween_property(%ClimbBar, "value", now.points if not moved else was.goal if won else 0, .8).set_delay(.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.tween_callback(func() -> void:
+		if id == game:
+			show_now.call()
+			%LeagueBadge.pivot_offset = %LeagueBadge.size / 2)
+	t.tween_property(%LeagueBadge, "scale", Vector2.ONE, .35).from(Vector2.ONE * 1.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func ending() -> String:
+	return "%s %s" % [why(), "Raunt senin!" if duel.winner == 0 else "Raunt rakibin."]
+
+
+func why() -> String:
 	var won := duel.winner == 0
-	var why: String
 	match duel.reason:
 		"hit":
-			why = "Rakibini tahtadan düşürdün." if won else "Rakibin üstüne kondu."
+			return "Rakibini tahtadan düşürdün." if won else "Rakibin üstüne kondu."
 		"stuck":
-			why = "Rakibinin gidecek karesi kalmadı." if won else "Gidecek karen kalmadı."
+			return "Rakibinin gidecek karesi kalmadı." if won else "Gidecek karen kalmadı."
 		"boss":
-			why = Boss.WORDS[duel.boss]["won" if won else "lost"]
+			return Boss.WORDS[duel.boss]["won" if won else "lost"]
 		"forfeit":
-			why = "Rakibin maçı bıraktı." if won else "Üç kez süren doldu."
-	var text := "%s %s %s" % [why, "Maçı" if score.max() == WINS else "Raundu", "kazandın!" if won else "kaybettin."]
-	if mode == "ranked" and latest.phase == "finished":
-		text += "\n" + ladder()
-	if online() and latest.phase == "finished" and latest.result.get("earned"):
-		var earned: int = in_seats(latest.result.earned)[0]
-		if earned:
-			text += "\n+%d Ekmek kırıntısı" % earned
-		elif won or duel.reason != "forfeit":
-			text += "\nBugünkü Ekmek kırıntısı sınırına ulaştın."
-	return text
+			return "Rakibin maçı bıraktı." if won else "Üç kez süren doldu."
+	return ""
 
 
-## What the match did to the player's place in the league.
-func ladder() -> String:
-	if not latest.result.get("ranks"):
-		return "Lig puanın hesaplanıyor…"
-	var was: Dictionary = in_seats(latest.players)[0].rank
-	var now: Dictionary = in_seats(latest.result.ranks)[0]
-	if now.league != was.league:
-		return ("%s ligine çıktın! Puanın %d." if duel.winner == 0 else "%s ligine düştün. Puanın %d.") % [Online.league_name(now), now.points]
-	return "%s: %d puan (%+d)" % [Online.league_name(now), now.points, now.points - was.points]
-
-
-## Online every move has a time limit; it runs on the seat whose turn it is.
+## Online every move has a time limit; it runs around the picture of whoever is
+## to move, whose picture is larger too.
 func show_clock() -> void:
-	if not online() or busy or duel.reason:
-		return
-	var left := maxi(0, ceili((turn_ends - Time.get_ticks_msec()) / 1000.0))
-	var label: Label = [%Me, %Rival][duel.turn].get_node("Row/Box/Moves")
-	label.text = "%d hamle · %d sn" % [duel.moves(duel.turn).size(), left]
+	var runs := online() and not busy and not duel.reason and not versus.visible
+	var left := maxf(0, turn_ends - Time.get_ticks_msec())
+	for i in 2:
+		var face: Face = [%MyFace, %RivalFace][i]
+		var on: bool = duel.turn == i and not duel.reason
+		face.left = clampf(left / TURN_MS, 0, 1) if runs and on else -1.0
+		face.pivot_offset = face.size / 2
+		var size_ := 1.12 if on else 1.0
+		if face.left >= 0 and left < 3000 and not _still:
+			size_ += .05 * absf(sin(left * .006))
+		face.scale = Vector2.ONE * size_ # the row sets it back whenever it is laid out
+	if runs and duel.turn == 0 and left < 3000 and my_turn():
+		say("Acele et! %d" % ceili(left / 1000))
 
 
 func my_turn() -> bool:
@@ -764,6 +882,8 @@ func _process(dt: float) -> void:
 	_you.position = chickens[0].position + Vector3.UP * 1.5
 	show_clock()
 	shake = maxf(0, shake - dt * .3)
+	if not mode:
+		_rest = _aim if _still else _rest.interpolate_with(_aim, 1 - exp(-9 * dt))
 	camera.transform = _rest.translated(Vector3(randf_range(-shake, shake), randf_range(-shake, shake), 0))
 
 
@@ -784,10 +904,16 @@ func fit() -> void:
 		panel.offset_right = half
 	talk.fit(half, low.offset_bottom, low.position.y - view.y)
 
-	if not mode: # the player's chicken above the menu
+	if not mode: # the player's chicken, whole, in the space that the menu leaves
+		var room := menu.free_space()
+		if room.size.y < 60:
+			return # the ranking fills the screen
 		camera.fov = 42
-		var look := Board.at(MENU_CELL) + Vector3(0, .3, 0)
-		_rest = Transform3D(Basis.looking_at(Vector3(0, -1.7, -5.2)), look + Vector3(0, 1.7, 5.2) * maxf(1, 480 / view.y))
+		var unit := 2 * tan(deg_to_rad(21)) / view.y # at a distance of 1
+		var away := maxf(1.64 / (unit * room.size.y), 1.75 / (unit * view.x))
+		var from := Vector3(0, 1.7, 5.2).normalized()
+		_aim = Transform3D(Basis.looking_at(-from), Board.at(MENU_CELL) + Vector3(0, .72, 0) + from * away)
+		_aim.origin += _aim.basis.y * (room.get_center().y - view.y / 2) * unit * away
 		return
 	if stage.visible: # both stands, with the arch behind them
 		camera.fov = 42
@@ -795,7 +921,7 @@ func fit() -> void:
 		_rest = Transform3D(Basis.looking_at(-away), Vector3(.12, 1.1, 0) + away)
 		return
 	var upper := top.position.y + top.size.y
-	var lower := view.y - 190 + low.offset_bottom
+	var lower := view.y - 118 + low.offset_bottom
 	camera.fov = 42 if view.x < view.y else 34
 	var dist := 6.0
 	while dist < 32:

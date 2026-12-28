@@ -42,17 +42,19 @@ func open(players: Array, ranked: bool, ms: int) -> void:
 	for i in 2:
 		var box: Control = [$Me, $Rival][i]
 		var p: Dictionary = players[i]
-		var item := Look.versus(p.loadout)
-		Look.backdrop([$Slope/Mine, $Theirs][i], item, i == 1)
-		for l in ["Name", "Place", "Rank"]:
-			box.get_node(l).add_theme_color_override("font_color", Color(item.ink))
-			box.get_node(l).add_theme_color_override("font_outline_color", Color(0, 0, 0, .45) if Color(item.ink).v > .9 else Color(1, 1, 1, .6))
+		Look.backdrop([$Slope/Mine, $Theirs][i], Look.versus(p.loadout), i == 1)
 		box.get_node("Face").draw_chicken(p.loadout)
-		box.get_node("Name").text = p.name
-		box.get_node("Place").text = "Dünya sıralaması: %d." % p.place if p.has("place") else ""
-		box.get_node("Rank").visible = ranked and p.has("rank")
+		box.get_node("Card/Box/Name").text = p.name
+		var known: PackedStringArray = []
+		if ranked and p.has("rank"):
+			known.append("%s %d" % [Online.league_name(p.rank), p.rank.points])
+		if p.get("place"):
+			known.append("Dünya %d." % p.place)
+		box.get_node("Card/Box/Rank").visible = not known.is_empty()
+		box.get_node("Card/Box/Rank/Text").text = " · ".join(known)
+		box.get_node("Card/Box/Rank/Badge").visible = p.has("rank")
 		if p.has("rank"):
-			box.get_node("Rank").text = "%s · %d puan" % [Online.league_name(p.rank), p.rank.points]
+			box.get_node("Card/Box/Rank/Badge").texture = Online.league_badge(p.rank)
 	_shown = -1
 	show()
 
@@ -69,8 +71,8 @@ func _process(_dt: float) -> void:
 	if left == _shown:
 		return
 	_shown = left
-	var count: Label = $Count
-	count.text = str(left)
+	var count: Panel = $Count
+	$Count/Text.text = str(left)
 	if DisplayServer.accessibility_should_reduce_animation() != 1:
 		count.pivot_offset = count.size / 2
 		count.scale = Vector2.ONE * 1.5
