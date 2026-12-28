@@ -5,8 +5,10 @@ extends Node
 signal profile_changed
 signal snapshot(s: Dictionary) ## every state of the match being watched
 signal room_closed ## the watched match is gone
+signal cut_off ## `cut` changed
 
 const ACCOUNT := "user://account.json"
+const SILENCE_MS := 7_000 ## the server says something every 3 s; a phone that changes networks is told nothing
 const NOBODY := {"username": "", "name": "Tavuk", "loadout": {}, "owned": [], "rank": {"league": "bronze", "points": 0, "goal": 100}, "played": 0, "won": 0, "place": 0, "crumbs": 0, "pearls": 0}
 const LEAGUES := {
 	"bronze": ["Bronz", Color("c98a4b")],
@@ -24,10 +26,13 @@ var unsent := false ## the player changed the profile and the server does not kn
 var connected := false ## the last call reached the server
 var room := "" ## the match being watched
 
+var cut := false ## the watched match cannot be reached; it is tried again and again
+
 var _opened := "" ## the last invite link taken
 var _http := HTTPClient.new()
 var _step := 0 ## 0 waits to connect, 1 connects, 2 asks, 3 reads
 var _retry_at := 0
+var _heard := 0 ## when the stream last said something
 var _buf := PackedByteArray()
 
 
@@ -297,7 +302,11 @@ func enter(path: String, body: Dictionary) -> String:
 
 
 func move(seq: int, to: int) -> bool:
-	return (await ask(HTTPClient.METHOD_POST, "/v1/rooms/%s/moves" % room, {"seq": seq, "to": to})).status == 204
+	var here := room
+	var res := await ask(HTTPClient.METHOD_POST, "/v1/rooms/%s/moves" % here, {"seq": seq, "to": to})
+	if res.status == 0 and room == here:
+		_again() # the stream is no better off, it just does not know yet
+	return res.status == 204
 
 
 ## Says, blocks or reports something in the match. Returns "" or what went wrong.
@@ -324,6 +333,7 @@ func watch(code: String) -> void:
 
 func unwatch() -> void:
 	room = ""
+	cut = false
 	_http.close()
 	_step = 0
 	_retry_at = 0
@@ -335,6 +345,9 @@ func _process(_dt: float) -> void:
 	if _step == 0:
 		if Time.get_ticks_msec() >= _retry_at:
 			_connect()
+		return
+	if Time.get_ticks_msec() - _heard > SILENCE_MS:
+		_again()
 		return
 	_http.poll()
 	var status := _http.get_status()
@@ -359,6 +372,9 @@ func _process(_dt: float) -> void:
 		3:
 			if status == HTTPClient.STATUS_BODY:
 				var chunk := _http.read_response_body_chunk()
+				if chunk.size():
+					_heard = Time.get_ticks_msec()
+					_set_cut(false)
 				while chunk.size():
 					_buf.append_array(chunk)
 					chunk = _http.read_response_body_chunk()
@@ -373,6 +389,7 @@ func _connect() -> void:
 	var port := int(host.get_slice(":", 1)) if ":" in host else -1
 	_buf.clear()
 	_step = 1
+	_heard = Time.get_ticks_msec()
 	if _http.connect_to_host(host.get_slice(":", 0), port, TLSOptions.client() if tls else null) != OK:
 		_again()
 
@@ -381,7 +398,14 @@ func _again() -> int:
 	_http.close()
 	_step = 0
 	_retry_at = Time.get_ticks_msec() + 1000
+	_set_cut(true)
 	return 0
+
+
+func _set_cut(now: bool) -> void:
+	if cut != now:
+		cut = now
+		cut_off.emit()
 
 
 ## Takes every whole event; the newest state is enough.

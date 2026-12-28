@@ -39,6 +39,9 @@
 - Whoever stands on a tile that a boss passes over loses the round: the frog king's long jump now counts the tiles under it, and the bull its whole line.
 - Four straw bales stand somewhere else in every match, the same for both players; the corners are ordinary tiles. A match has a new field `bales`, and a boss that is not on the board has `at` -1.
 - App: a knight's shield from KayKit (CC0) and an energy dome by nojoule (MIT) replace the wooden shield and its bubble.
+- Server, after attacking it: one player can no longer fill it with rooms, a slow or half-sent request no longer holds a connection, a flood of sign-ins no longer piles up, all mails together have a limit, and an error in one match closes only that match.
+- Accounts: a stranger who knows an e-mail address can no longer keep its owner from signing in or setting a new password.
+- App: a match notices within 7 seconds that the connection died, for example when the phone leaves Wi-Fi, says so and reconnects. It used to wait silently until the match was lost.
 - Ads through AdMob, with Google's test IDs until the game has its own: a full-screen ad after every fifth match, over the menu, and videos in the shop that pay 25 Ekmek kırıntısı, five a day. The server pays only on Google's signed call (`GET /admob/ssv`) and serves `/app-ads.txt`. The profile has a new field `ads`.
 - iPhone: an export preset, a workflow that builds and uploads to TestFlight without a Mac, and Google sign-in through the phone's sign-in window. Needs iOS 17. Apple sign-in waits for a release of its plugin.
 - Server setup for the Oracle machine next to Pirateria (`deploy/`): Docker Compose, daily backup, Caddy site. Not deployed.

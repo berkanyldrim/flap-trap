@@ -189,7 +189,7 @@ Sunucuda (`internal/store/wallet.go`):
 - **Erken kontrol:** oyunun kalanı yapılmadan önce ikisi gerçek bir Android telefonda ve iPhone'da test ürünü ve test reklamıyla denenir. Takılırsa motor kararı o noktada yeniden konuşulur.
 
 **Canlı bağlantı**
-- **HTTP yayını (SSE) + POST (seçildi):** sunucu her değişiklikte maçın tam halini gönderir. Kopan oyuncu yeniden bağlanınca kaldığı yerden görür. Go'nun standart kütüphanesi yeter.
+- **HTTP yayını (SSE) + POST (seçildi):** sunucu her değişiklikte maçın tam halini gönderir. Kopan oyuncu yeniden bağlanınca kaldığı yerden görür. Sunucu 3 saniyede bir ses verir; uygulama 7 saniye bir şey duymazsa bağlantıyı ölü sayıp yeniden kurar, çünkü Wi-Fi'dan mobil veriye geçen telefona koptuğu haber verilmez. Go'nun standart kütüphanesi yeter.
 - WebSocket: sıra tabanlı oyunda ek fayda getirmiyor, bir bağımlılık ekliyor.
 
 ## Sunucu
@@ -243,12 +243,22 @@ Sunucuda (`internal/store/wallet.go`):
 ## Hesap güvenliği
 
 - E-postayla kayıtta önce adrese 8 haneli kod gider, hesap ancak kodla açılır. Doğrulanmamış adresle hesap yoktur.
-- Kod 30 dakika, 5 deneme ve tek kullanımlıktır; aynı adrese dakikada en çok bir, günde en çok beş kod gider.
+- Kod 30 dakika, 50 deneme ve tek kullanımlıktır; aynı adrese dakikada en çok bir, günde en çok on kod gider. Tek bir IP bunların çok azını kullanabilir (10 deneme, sonra dakikada 1; 4 kod, sonra 3 saatte 1), yoksa e-postanı bilen biri kodlarını boşa harcatıp seni dışarıda bırakırdı.
 - Sunucu bir adresin kayıtlı olup olmadığını söylemez; bunu yalnızca adrese giden mail söyler.
 - Şifreler Argon2id ile, kodlar ve oturum anahtarları özet olarak saklanır. Oturum 60 gün kullanılmazsa kapanır.
 - Yeni şifre bütün oturumları kapatır ve sahibine mail gider.
 - Google ve Apple belgesinin imzası, kime verildiği, süresi ve tek seferlik sayısı (nonce) denetlenir. Doğrulanmış aynı adres var olan hesaba bağlanır.
-- Kayıt, giriş ve kod denemeleri IP başına, şifre denemeleri ayrıca hesap başına sınırlıdır (`internal/api/auth.go`).
+- Kayıt, giriş ve kod denemeleri IP başına, şifre ve kod denemeleri ayrıca hesap başına sınırlıdır (`internal/api/auth.go`). Hesabın sınırı bir IP'ninkinden çok yüksektir: tek başına kimse sahibini kilitleyemez.
+
+### Saldırıya karşı
+
+- **SQL injection:** bütün sorgular parametrelidir, oyuncunun yazdığı hiçbir şey sorgu metnine girmez.
+- **Yavaş bağlantı:** istek 10, cevap 30 saniyede bitmelidir; canlı maç yayını kendi süresini tutar.
+- **Oda doldurma:** bir oyuncu art arda 10 oda açar ya da girer, sonra 3 saniyede bir.
+- **Giriş seli:** şifre hesabı aynı anda çekirdek başına 2 tanedir; 5 saniyede sıra gelmezse sunucu "doluyum" der, bellek dolmaz.
+- **E-posta seli:** sunucu toplamda saniyede bir kod maili gönderir (100 tanelik pay ile). Şikâyet maili oyuncu başına 10 dakikada birdir (5 tanelik pay ile).
+- Bir maçta beklenmeyen hata olursa yalnızca o maç kapanır.
+- **Yayına alırken:** dışarıya yalnızca HTTPS vekili açılmalı. Sunucu, yerel ağdan gelen isteğin `X-Forwarded-For` başlığına güvenir; kendi kapısı dışarı açılırsa IP sınırları aşılabilir. Hattı dolduran büyük bir DDoS'u kod durduramaz, bunun için öne Cloudflare gibi bir koruma konur; o zaman vekil gerçek oyuncu adresini başlığın sonuna yazmalıdır.
 
 ## Uygulama
 

@@ -250,3 +250,22 @@ func TestOnlineSeekGetsBot(t *testing.T) {
 func (s Snapshot) blocks(cells []int) bool {
 	return !slices.ContainsFunc(cells, func(c int) bool { return !slices.Contains(s.Blocked, c) })
 }
+
+// A fault in one match closes it and leaves the server up.
+func TestBrokenMatchCloses(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := newHub()
+		r, err := h.Open(Player{ID: "a"}, duel.Easy)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.mu.Lock()
+		r.changed(time.Second, func() { panic("broken") })
+		r.mu.Unlock()
+		time.Sleep(2 * time.Second)
+		synctest.Wait()
+		if _, err := h.Room(r.Code()); err != ErrNoRoom {
+			t.Fatal(err)
+		}
+	})
+}

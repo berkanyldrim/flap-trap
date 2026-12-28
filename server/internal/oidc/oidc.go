@@ -233,7 +233,7 @@ func (p *Provider) key(ctx context.Context, id string) (*rsa.PublicKey, error) {
 	p.tried = now
 	p.mu.Unlock()
 
-	keys, err := p.fetch(ctx)
+	keys, err := p.fetch(context.WithoutCancel(ctx)) // it is for everybody: one caller hanging up must not fail it
 	if err != nil {
 		if known {
 			return k, nil

@@ -9,7 +9,6 @@ import (
 	netmail "net/mail"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -32,18 +31,40 @@ type Verifier interface {
 // they are generous for people.
 type limits struct {
 	any, send, enter *ratelimit.Limiter // by address
-	guess            *ratelimit.Limiter // passwords for one account, from anywhere
-	talk             *ratelimit.Limiter // chat and emotes of one player
+	// For one account. An address runs out long before the account does, so that
+	// a stranger who knows an e-mail cannot keep its owner out.
+	guess, guesses *ratelimit.Limiter // passwords and codes: from one address, from anywhere
+	codes          *ratelimit.Limiter // asked for from one address
+	mails          *ratelimit.Limiter // that the server sends, all together
+	// By player.
+	talk  *ratelimit.Limiter // chat and emotes
+	seats *ratelimit.Limiter // rooms opened and joined: each lives on for a while
+	tell  *ratelimit.Limiter // reports, which are mailed to a person
 }
 
 func newLimits() limits {
 	return limits{
-		any:   ratelimit.New(ratelimit.Rule{Every: 20 * time.Millisecond, Burst: 200}),
-		send:  ratelimit.New(ratelimit.Rule{Every: 30 * time.Second, Burst: 10}),
-		enter: ratelimit.New(ratelimit.Rule{Every: 6 * time.Second, Burst: 10}),
-		guess: ratelimit.New(ratelimit.Rule{Every: time.Minute, Burst: 10}),
-		talk:  ratelimit.New(ratelimit.Rule{Every: 1500 * time.Millisecond, Burst: 4}),
+		any:     ratelimit.New(ratelimit.Rule{Every: 20 * time.Millisecond, Burst: 200}),
+		send:    ratelimit.New(ratelimit.Rule{Every: 30 * time.Second, Burst: 10}),
+		enter:   ratelimit.New(ratelimit.Rule{Every: 6 * time.Second, Burst: 10}),
+		guess:   ratelimit.New(ratelimit.Rule{Every: time.Minute, Burst: 10}),
+		guesses: ratelimit.New(ratelimit.Rule{Every: 20 * time.Second, Burst: 100}),
+		codes:   ratelimit.New(ratelimit.Rule{Every: 3 * time.Hour, Burst: 4}),
+		mails:   ratelimit.New(ratelimit.Rule{Every: time.Second, Burst: 100}),
+		talk:    ratelimit.New(ratelimit.Rule{Every: 1500 * time.Millisecond, Burst: 4}),
+		seats:   ratelimit.New(ratelimit.Rule{Every: 3 * time.Second, Burst: 10}),
+		tell:    ratelimit.New(ratelimit.Rule{Every: 10 * time.Minute, Burst: 5}),
 	}
+}
+
+// from is the key of an account as asked for from one address.
+func from(r *http.Request, email string) string {
+	return email + " " + ratelimit.Key(ratelimit.ClientIP(r))
+}
+
+// mayGuess takes a try at an account's password or code.
+func (s *server) mayGuess(w http.ResponseWriter, r *http.Request, email string) bool {
+	return allow(w, s.guess, from(r, email)) && allow(w, s.guesses, email)
 }
 
 func slow(l *ratelimit.Limiter, next http.HandlerFunc) http.HandlerFunc {
@@ -133,6 +154,9 @@ func (s *server) code(w http.ResponseWriter, r *http.Request) {
 		reply(w, 422, failure{Error: "bad_request"})
 		return
 	}
+	if !allow(w, s.codes, from(r, email)) || !allow(w, s.mails, "") {
+		return
+	}
 	_, name, _, err := s.players.Account(r.Context(), email)
 	known := err == nil
 	if err != nil && !errors.Is(err, store.ErrNoPlayer) {
@@ -173,7 +197,11 @@ func (s *server) register(w http.ResponseWriter, r *http.Request) {
 	case !goodPassword(q.Password):
 		reply(w, 422, failure{Error: "bad_password"})
 	default:
-		token, err := s.players.Register(r.Context(), cleanEmail(q.Email), digits(q.Code), q.Password, n)
+		email := cleanEmail(q.Email)
+		if !s.mayGuess(w, r, email) {
+			return
+		}
+		token, err := s.players.Register(r.Context(), email, digits(q.Code), q.Password, n)
 		signedIn(w, token, err)
 	}
 }
@@ -188,6 +216,9 @@ func (s *server) reset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	email := cleanEmail(q.Email)
+	if !s.mayGuess(w, r, email) {
+		return
+	}
 	token, err := s.players.ResetPassword(r.Context(), email, digits(q.Code), q.Password)
 	if err == nil && s.Mail != nil {
 		if _, name, _, err := s.players.Account(r.Context(), email); err == nil {
@@ -196,9 +227,6 @@ func (s *server) reset(w http.ResponseWriter, r *http.Request) {
 	}
 	signedIn(w, token, err)
 }
-
-// nobody is checked when there is no such account, so that it takes as long.
-var nobody = sync.OnceValues(func() (string, error) { return auth.HashPassword("nobody") })
 
 func (s *server) login(w http.ResponseWriter, r *http.Request) {
 	var q struct{ Email, Password string }
@@ -210,7 +238,7 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 		reply(w, 401, failure{Error: "bad_login"})
 		return
 	}
-	if !allow(w, s.guess, email) {
+	if !s.mayGuess(w, r, email) {
 		return
 	}
 	id, _, hash, err := s.players.Account(r.Context(), email)
@@ -220,10 +248,7 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 	}
 	real := hash != "" // else unknown, or it signs in with Google or Apple
 	if !real {
-		if hash, err = nobody(); err != nil {
-			fail(w, err, nil)
-			return
-		}
+		hash = s.nobody
 	}
 	ok, err := auth.VerifyPassword(hash, q.Password)
 	if err != nil {

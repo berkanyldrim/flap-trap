@@ -12,6 +12,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/berkanyldrim/noobducky/server/internal/auth"
 	"github.com/berkanyldrim/noobducky/server/internal/cosmetics"
 	"github.com/berkanyldrim/noobducky/server/internal/duel"
 	"github.com/berkanyldrim/noobducky/server/internal/league"
@@ -23,9 +24,8 @@ import (
 )
 
 const (
-	heartbeat  = 15 * time.Second
+	heartbeat  = 3 * time.Second // the app takes 7 s of silence for a dead connection
 	writeLimit = 10 * time.Second
-	readLimit  = 10 * time.Second
 	maxName    = 16
 	topCount   = 100
 )
@@ -35,6 +35,7 @@ type server struct {
 	hub     *match.Hub
 	looks   *cosmetics.Catalog
 	players *store.Store
+	nobody  string // a password hash to check when there is no such account, so that it takes as long
 	limits
 }
 
@@ -49,7 +50,11 @@ type Config struct {
 
 // New builds the handler.
 func New(hub *match.Hub, looks *cosmetics.Catalog, players *store.Store, c Config) http.Handler {
-	s := &server{c, hub, looks, players, newLimits()}
+	nobody, err := auth.HashPassword("nobody")
+	if err != nil {
+		panic(err) // at the start, with nothing else to hash
+	}
+	s := &server{c, hub, looks, players, nobody, newLimits()}
 	m := http.NewServeMux()
 	m.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
 	m.HandleFunc("GET /v1/cosmetics", func(w http.ResponseWriter, _ *http.Request) { reply(w, 200, s.looks.Raw) })
@@ -105,7 +110,7 @@ func fail(w http.ResponseWriter, err error, room *match.Room) {
 		{match.ErrNoRoom, 404, "no_room"}, {match.ErrNotHere, 403, "not_in_room"}, {match.ErrFull, 409, "room_full"},
 		{match.ErrBusy, 409, "in_match"}, {match.ErrStale, 409, "stale"}, {match.ErrIllegal, 422, "illegal_move"},
 		{match.ErrText, 422, "bad_text"}, {match.ErrQuiet, 403, "no_chat"}, {store.ErrMismatch, 422, "wrong_name"},
-		{match.ErrCrowd, 503, "server_full"}, {cosmetics.ErrLoadout, 422, "bad_loadout"},
+		{match.ErrCrowd, 503, "server_full"}, {auth.ErrBusy, 503, "server_full"}, {cosmetics.ErrLoadout, 422, "bad_loadout"},
 		{cosmetics.ErrNotForSale, 422, "not_for_sale"}, {store.ErrPoor, 409, "poor"},
 		{store.ErrNoPlayer, 401, "signed_out"}, {store.ErrCode, 422, "bad_code"}, {store.ErrUsername, 422, "bad_username"},
 		{store.ErrTaken, 409, "username_taken"}, {store.ErrSignUp, 404, "sign_up_needed"}, {oidc.ErrInvalid, 401, "bad_sign_in"},
@@ -124,7 +129,6 @@ func fail(w http.ResponseWriter, err error, room *match.Room) {
 }
 
 func read(w http.ResponseWriter, r *http.Request, v any) bool {
-	http.NewResponseController(w).SetReadDeadline(time.Now().Add(readLimit))
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(v); err != nil {
 		reply(w, 400, failure{Error: "bad_request"})
 		return false
@@ -280,6 +284,9 @@ func (s *server) open(w http.ResponseWriter, r *http.Request, id string) {
 		reply(w, 422, failure{Error: "bad_bot"})
 		return
 	}
+	if !allow(w, s.seats, id) {
+		return
+	}
 	p, ok := s.seat(w, r, id)
 	if !ok {
 		return
@@ -307,6 +314,9 @@ func (s *server) leave(w http.ResponseWriter, r *http.Request, id string) {
 }
 
 func (s *server) join(w http.ResponseWriter, r *http.Request, id string) {
+	if !allow(w, s.seats, id) {
+		return
+	}
 	p, ok := s.seat(w, r, id)
 	if !ok {
 		return
@@ -361,6 +371,7 @@ func (s *server) stream(w http.ResponseWriter, r *http.Request, id string) {
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-store")
 	out := http.NewResponseController(w)
+	out.SetReadDeadline(time.Time{}) // the server's would end the stream
 	send := func(b []byte) bool {
 		out.SetWriteDeadline(time.Now().Add(writeLimit)) // a dead phone must not hold the stream
 		_, err := w.Write(b)

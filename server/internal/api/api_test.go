@@ -165,12 +165,20 @@ func TestAccounts(t *testing.T) {
 	storetest.Exec(t, db, `UPDATE email_codes SET sent_at = now() - interval '2 minutes'`)
 	eve.call(204, "/v1/auth/code", obj{"email": "eve@example.com", "purpose": "reset"})
 	m = <-box
-	for i := range 5 {
-		phone(fmt.Sprint("10.0.1.", i)).call(422, "/v1/auth/reset", obj{"email": "eve@example.com", "code": "00000000x", "password": "new password"})
+	guess := obj{"email": "eve@example.com", "code": "00000000x", "password": "new password"}
+	for range 10 {
+		phone("10.0.1.1").call(422, "/v1/auth/reset", guess)
 	}
-	eve.call(422, "/v1/auth/reset", obj{"email": "eve@example.com", "code": m.Code, "password": "new password"})
+	phone("10.0.1.1").call(429, "/v1/auth/reset", guess)
+	phone("10.0.1.2").call(200, "/v1/auth/reset", obj{"email": "eve@example.com", "code": m.Code, "password": "new password"}) // which leaves the owner alone
+	<-box
+	storetest.Exec(t, db, `UPDATE email_codes SET sent_at = now() - interval '2 minutes'`)
+	phone("10.0.1.3").call(204, "/v1/auth/code", obj{"email": "eve@example.com", "purpose": "reset"})
+	m = <-box
+	storetest.Exec(t, db, `UPDATE email_codes SET tries = 50`)
+	phone("10.0.1.3").call(422, "/v1/auth/reset", obj{"email": "eve@example.com", "code": m.Code, "password": "new password"})
 	last := obj{}
-	for i := range 11 {
+	for i := range 100 {
 		res := phone(fmt.Sprint("10.0.2.", i)).do("POST", "/v1/auth/login", obj{"email": "eve@example.com", "password": "guess"})
 		json.NewDecoder(res.Body).Decode(&last)
 	}
@@ -253,6 +261,19 @@ func TestInvitePage(t *testing.T) {
 	}
 	get(200, "/.well-known/apple-app-site-association")
 	get(404, "/.well-known/security.txt")
+}
+
+// One player must not fill the server with rooms.
+func TestRoomsAreLimited(t *testing.T) {
+	box := make(inbox, 10)
+	srv, _ := serve(t, Config{Mail: box})
+	ann := signUp(t, srv.URL, box, "Ann")
+	for range 10 {
+		code := ann.call(200, "/v1/rooms", obj{"mode": "bot", "bot": "easy"})["code"].(string)
+		ann.call(204, "/v1/rooms/"+code+"/leave", nil)
+	}
+	ann.call(429, "/v1/rooms", obj{"mode": "bot", "bot": "easy"})
+	ann.call(429, "/v1/rooms/ABCDEF/join", nil)
 }
 
 func TestMatchOverHTTP(t *testing.T) {
