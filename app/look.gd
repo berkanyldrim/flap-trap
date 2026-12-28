@@ -163,11 +163,12 @@ static func _grow(garden: Node3D, t: Dictionary) -> void:
 		if not garden.has_node(part):
 			continue
 		var c: String = "leaves" if part == "crowns" else part
-		var many: MultiMesh = garden.get_node(part).multimesh
-		for i in many.instance_count:
-			many.set_instance_color(i, Color(t[c][i % t[c].size()]))
-		if c in ["leaves", "grass"]: # light shines through them in their own colour
-			many.mesh.surface_get_material(0).backlight = Color(t[c][0]).darkened(.75)
+		for patch: MultiMeshInstance3D in garden.get_node(part).get_children():
+			var ids: PackedInt32Array = patch.get_meta("ids")
+			for i in ids.size():
+				patch.multimesh.set_instance_color(i, Color(t[c][ids[i] % t[c].size()]))
+			if c in ["leaves", "grass"]: # light shines through them in their own colour
+				patch.multimesh.mesh.surface_get_material(0).backlight = Color(t[c][0]).darkened(.75)
 	for m: MeshInstance3D in garden.find_children("*", "MeshInstance3D", true, false):
 		var paint_: Material = m.mesh.surface_get_material(0)
 		if paint_ is ShaderMaterial:

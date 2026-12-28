@@ -225,6 +225,8 @@ func _settle(tile: Tile, dt: float) -> void:
 			n.rotation = Vector3.ZERO
 			n.scale = Vector3.ONE * .6
 		return
+	if absf(n.position.y) < .0004 and absf(tile.speed) < .004 and n.scale.x > .999:
+		return # at rest: 36 tiles need no new place in every frame
 	dt = minf(dt, .03) # a long frame would throw the spring out of control
 	tile.speed += (-n.position.y * 160 - tile.speed * 11) * dt
 	n.position.y += tile.speed * dt

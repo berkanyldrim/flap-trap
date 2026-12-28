@@ -141,7 +141,14 @@ Uygulama Compatibility (OpenGL) ile çizer. [Godot'nun listesine](https://github
 | Volumetric fog | Yerine saydam ışık huzmeleri (`shafts.gdshader`) ve uzaklık sisi |
 | Emissive bloom | `Environment` parlaması; 1'den parlak renkler parlar: kurbağanın atlayış yolu, fenerler |
 
-120 karenin ortalaması saniyede 40 karenin altında kalırsa `main.gd` sırayla SSAO, parlama ve huzmeleri, sonra çözünürlüğü azaltır.
+120 karenin ortalaması saniyede 40 karenin altında kalırsa `main.gd` sırayla SSAO, parlama ve huzmeleri, sonra çözünürlüğü azaltır. Bulduğu seviyeyi bir hafta hatırlar, böylece yavaş bir telefon her açılışta yeniden takılmaz.
+
+**Eski telefonlar için** (28 Aralık 2026):
+
+- `bake.gd` her modeli kaydederken `lighten` ile hafifletir: aynı malzemeli hareketsiz parçalar birleşir ve her ağın daha az üçgenli halleri eklenir. Godot, fark 2 pikselin altındaysa sadesini çizer (`mesh_lod/lod_change/threshold_pixels`).
+- Ot, çiçek, çalı ve ağaçlar çimin 7 birimlik parçalarına bölünür (`patches`); ekranın dışındaki parça çizilmez.
+- VS ekranı açıkken arkasındaki dünya çizilmez. İlk maçtan önce, o ekranın arkasında bütün efektler bir kez gösterilir; telefon onları hamlenin ortasında hazırlamak zorunda kalmaz.
+- Yuvarlak tavuk resimleri kare başına bir tane çizilir, sonra durur.
 
 **Tavuklar uygulama ikonundaki tavuğa benzer** (Beko, 28 Aralık 2026). Stüdyoların boyalı görünüm için kullandığı yöntemlerden telefona uyanlar:
 

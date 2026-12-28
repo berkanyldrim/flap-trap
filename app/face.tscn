@@ -11,6 +11,18 @@ ambient_light_source = 2
 ambient_light_color = Color(0.85, 0.93, 1, 1)
 ambient_light_energy = 0.9
 
+[sub_resource type="Shader" id="round"]
+code = "shader_type canvas_item;
+// Cuts the picture round. clip_children would do it too, but a phone pays for it with a copy of the screen.
+void fragment() {
+	float d = length(UV - 0.5) - 0.5;
+	COLOR.a *= clamp(0.5 - d / fwidth(d), 0.0, 1.0);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="cut"]
+shader = SubResource("round")
+
 [node name="Face" type="Panel"]
 custom_minimum_size = Vector2(42, 42)
 size_flags_vertical = 4
@@ -19,7 +31,6 @@ theme_type_variation = &"Ring"
 script = ExtResource("face")
 
 [node name="Disc" type="Panel" parent="."]
-clip_children = 2
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -32,6 +43,7 @@ mouse_filter = 2
 theme_type_variation = &"Disc"
 
 [node name="Picture" type="TextureRect" parent="Disc"]
+material = SubResource("cut")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

@@ -273,6 +273,11 @@ func looks() -> void:
 			names[m.mesh.surface_get_material(0).resource_name] = true
 		check(names.has("body") and names.has("wing") and names.has("flight"), item.id + " needs materials body, wing and flight")
 		model.free()
+	for path in ["garden", "stage"]:
+		var place: Node = load("res://models/%s.scn" % path).instantiate()
+		var patches := place.find_children("*", "MultiMeshInstance3D", true, false)
+		check(patches and patches.all(func(p: Node) -> bool: return p.get_meta("ids", []).size() == p.multimesh.instance_count), path + ": every plant needs its number, or look.gd cannot colour it")
+		place.free()
 	finished += 1
 
 

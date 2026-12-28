@@ -168,12 +168,82 @@ func soft(m: StandardMaterial3D, through: String, rim := .0) -> StandardMaterial
 # ---- helpers ----
 
 func save_scene(root: Node3D, path: String) -> void:
+	lighten(root)
 	for n in root.find_children("*", "", true, false):
 		n.owner = root
 	var scene := PackedScene.new()
 	scene.pack(root)
 	store(scene, path + ".scn")
 	root.free()
+
+
+## Makes a model cheap for old phones without changing how it looks: still parts
+## of one material become one draw, and every mesh gets coarser versions of itself,
+## which Godot takes when the difference is under a pixel.
+func lighten(root: Node3D) -> void:
+	for n in root.find_children("*", "Node3D", true, false):
+		n.scene_file_path = "" # a model inside this one, such as the crown, becomes a part of it
+	for parent: Node in ([root] + root.find_children("*", "Node3D", true, false)).filter(func(n: Node) -> bool: return n.get_child_count() > 0):
+		var alike := {}
+		for m in parent.get_children():
+			# One with a name moves or is looked up. Triplanar paint depends on the place in the mesh.
+			if not m is MeshInstance3D or not m.name.begins_with("@") or m.get_child_count() or m.basis.determinant() < 0:
+				continue
+			var look: Material = m.mesh.surface_get_material(0)
+			if look is BaseMaterial3D and (look.uv1_triplanar or look.transparency):
+				continue
+			var a: Array = m.mesh.surface_get_arrays(0)
+			var key := [look, m.cast_shadow, a[Mesh.ARRAY_COLOR] != null, a[Mesh.ARRAY_TANGENT] != null]
+			alike.get_or_add(key, []).append(m)
+		for same: Array in alike.values():
+			if same.size() < 2:
+				continue
+			var st := SurfaceTool.new()
+			for m: MeshInstance3D in same:
+				st.append_from(settled(m), 0, Transform3D.IDENTITY)
+			var whole := MeshInstance3D.new()
+			whole.mesh = st.commit()
+			whole.mesh.surface_set_material(0, same[0].mesh.surface_get_material(0))
+			whole.cast_shadow = same[0].cast_shadow
+			for m: MeshInstance3D in same:
+				m.free()
+			parent.add_child(whole)
+	var done := {} # patches share a mesh
+	for n in root.find_children("*", "GeometryInstance3D", true, false):
+		var it: Object = n if n is MeshInstance3D else n.multimesh if n is MultiMeshInstance3D else null
+		if it:
+			if not done.has(it.mesh):
+				done[it.mesh] = with_lods(it.mesh)
+			it.mesh = done[it.mesh]
+
+
+## The mesh of a part, moved to where the part is. SurfaceTool alone would leave
+## wrong normals on a stretched one.
+func settled(m: MeshInstance3D) -> ArrayMesh:
+	var a := m.mesh.surface_get_arrays(0)
+	var stand := m.basis.inverse().transposed()
+	for i in a[Mesh.ARRAY_VERTEX].size():
+		a[Mesh.ARRAY_VERTEX][i] = m.transform * a[Mesh.ARRAY_VERTEX][i]
+		a[Mesh.ARRAY_NORMAL][i] = (stand * a[Mesh.ARRAY_NORMAL][i]).normalized()
+	if a[Mesh.ARRAY_TANGENT] != null:
+		for i in range(0, a[Mesh.ARRAY_TANGENT].size(), 4):
+			var t: Vector3 = (m.basis * Vector3(a[Mesh.ARRAY_TANGENT][i], a[Mesh.ARRAY_TANGENT][i + 1], a[Mesh.ARRAY_TANGENT][i + 2])).normalized()
+			for k in 3:
+				a[Mesh.ARRAY_TANGENT][i + k] = t[k]
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return out
+
+
+func with_lods(mesh: Mesh) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.create_from(mesh, 0)
+	st.index()
+	st.optimize_indices_for_cache()
+	var it := ImporterMesh.new()
+	it.add_surface(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays(), [], {}, mesh.surface_get_material(0))
+	it.generate_lods(60, 25, [])
+	return it.get_mesh()
 
 
 func store(res: Resource, path: String) -> void:
@@ -275,20 +345,33 @@ func merge(mesh: Mesh, spots: Array) -> ArrayMesh:
 func scatter(parent: Node3D, called: String, mesh: Mesh, mat_: Material, spots: Array, colors: Array, shadows := true) -> void:
 	mesh = mesh.duplicate()
 	mesh.surface_set_material(0, mat_)
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = mesh
-	mm.instance_count = spots.size()
+	patches(parent, called, mesh, spots, colors, shadows)
+
+
+## Many copies of a mesh, in patches of the lawn: a patch out of sight is not
+## drawn, and a far one takes a coarser mesh. `ids` tells look.gd which colour
+## each copy gets.
+func patches(parent: Node3D, called: String, mesh: Mesh, spots: Array, colors: Array, shadows: bool) -> void:
+	const ACROSS := 7.0
+	var cells := {}
 	for i in spots.size():
-		mm.set_instance_transform(i, spots[i])
-		mm.set_instance_color(i, Color(colors[i % colors.size()]))
-	var node := MultiMeshInstance3D.new()
-	node.name = called
-	node.multimesh = mm
-	if not shadows:
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(node)
+		cells.get_or_add(Vector2i((spots[i].origin / ACROSS).round().x, (spots[i].origin / ACROSS).round().z), []).append(i)
+	var all := group(parent, called)
+	for ids: Array in cells.values():
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = mesh
+		mm.instance_count = ids.size()
+		for i in ids.size():
+			mm.set_instance_transform(i, spots[ids[i]])
+			mm.set_instance_color(i, Color(colors[ids[i] % colors.size()]))
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = mm
+		node.set_meta("ids", PackedInt32Array(ids))
+		if not shadows:
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		all.add_child(node)
 
 
 ## Turns a profile (radius, height) from the bottom outside up round the Y axis.
@@ -1000,6 +1083,7 @@ func bake_board() -> void:
 	st.generate_tangents()
 	var tile := st.commit()
 	tile.surface_set_material(0, textured(mat("ffffff", .62), Vector2(.62, .62), "wood_n", 1.2, "wood"))
+	tile = with_lods(tile)
 	store(tile, "models/tile.res")
 
 	var root := group(null, "frame")
