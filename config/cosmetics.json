@@ -5,7 +5,7 @@
   "ads": {"every": 5, "reward": 25, "day": 5},
   "items": [
     {"id": "classic", "slot": "chicken", "starter": true, "name": {"tr": "Klasik Tavuk", "en": "Classic Chicken"}},
-    {"id": "white", "slot": "color", "starter": true, "name": {"tr": "Beyaz", "en": "White"}, "body": "#ffffff", "wing": "#e3edf2"},
+    {"id": "white", "slot": "color", "starter": true, "name": {"tr": "Beyaz", "en": "White"}, "body": "#fffaf0", "wing": "#fff6e6"},
     {"id": "yellow", "slot": "color", "starter": true, "name": {"tr": "Sarı", "en": "Yellow"}, "body": "#ffc91f", "wing": "#ffb300"},
     {"id": "brown", "slot": "color", "starter": true, "name": {"tr": "Kahverengi", "en": "Brown"}, "body": "#d08a4c", "wing": "#a9622f"},
     {"id": "pink", "slot": "color", "price": 300, "currency": "crumbs", "name": {"tr": "Pembe", "en": "Pink"}, "body": "#ff9ec4", "wing": "#f77fae"},

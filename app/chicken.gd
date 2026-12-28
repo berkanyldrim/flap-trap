@@ -5,6 +5,7 @@ extends Node3D
 ## catalog; docs/DESIGN.md lists what a chicken model must contain.
 
 const DOME := 1.3 ## across the raised shield
+const GOLD := Color("ffbe1e")
 const REST := .06 ## height on a leaf
 
 static var _catalog := {}
@@ -22,6 +23,8 @@ var _shield: Node3D ## at its side, until it is needed
 var _dome: MeshInstance3D ## around it, while the shield is raised
 var _glow: ShaderMaterial ## of the dome
 var _change: Tween ## the dome opens or closes
+var _flight: Array[ShaderMaterial] = [] ## of the long feathers of its wings
+var _wing := Color.WHITE ## their colour
 var _egg: Node3D ## the one that broke on its head
 
 
@@ -94,24 +97,35 @@ func wear(loadout: Dictionary) -> void:
 	for item in catalog().items:
 		if item.slot == "color" and item.id == on.color:
 			_tone = Color(item.body)
-			_paint(model, {"body": Color(item.body), "wing": Color(item.wing)})
+			_wing = Color(item.wing)
+			_paint(model, {"body": Color(item.body), "wing": Color(item.wing), "flight": Color(item.wing)})
 	stand(position - Vector3.UP * REST) # stays where it is
 
 
+## A chicken model wears shaders/plumage.gdshader; its outline follows the colour.
 func _paint(model: Node, colors: Dictionary) -> void:
+	_flight.clear()
 	for m: MeshInstance3D in model.find_children("*", "MeshInstance3D"):
-		for i in m.mesh.get_surface_count():
-			var mat := m.mesh.surface_get_material(i)
-			if mat and colors.has(mat.resource_name):
-				mat = mat.duplicate()
-				mat.albedo_color = colors[mat.resource_name]
-				mat.backlight = colors[mat.resource_name].darkened(.8)
-				m.set_surface_override_material(i, mat)
+		var skin := m.mesh.surface_get_material(0) as ShaderMaterial
+		if not skin or not colors.has(skin.resource_name):
+			continue
+		var called := skin.resource_name
+		skin = skin.duplicate()
+		skin.set_shader_parameter("tint", colors[called])
+		if skin.next_pass:
+			skin.next_pass = skin.next_pass.duplicate()
+			skin.next_pass.set_shader_parameter("tint", colors[called])
+		if called == "flight":
+			_flight.append(skin)
+		m.set_surface_override_material(0, skin)
 
 
 ## Shows the powers it has: wings, and a shield (as in Duel: 0, HELD or RAISED).
 func hold(wings: bool, shield: int) -> void:
 	_wings.visible = wings
+	for m in _flight: # its own long feathers turn golden
+		m.set_shader_parameter("tint", GOLD if wings else _wing)
+		m.set_shader_parameter("shine", .25 if wings else 0.0)
 	_shield.visible = shield == Duel.HELD
 	if (shield == Duel.RAISED) == _dome.visible:
 		return
@@ -237,7 +251,7 @@ func _clean() -> void:
 		_hat.position = Vector3.ZERO
 		_hat.scale = Vector3.ONE
 		_hat.show()
-	_comb.visible = _hat == null # a hat covers it
+	_comb.visible = _hat == null or _hat.has_meta("comb") # most hats cover it
 
 
 func new_splash() -> CPUParticles3D:

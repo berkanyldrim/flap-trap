@@ -99,8 +99,8 @@ Tavuk tek parça model değildir, yuvalardan oluşur:
 - Liste `config/cosmetics.json` içindedir. Yeni eşya veya yeni yuva (örneğin uçuş izi) oraya eklenir, sunucu kodu değişmez.
 - Sunucu seçimi listeden doğrular ve iki oyuncunun görünümünü maç bilgisiyle gönderir.
 - **Her tavuk modelinin uyması gereken şartlar:**
-  - Bağlantı noktaları: `socket_hat`, `socket_neck`. İbik `comb` adlı parçadır, şapka takılınca gizlenir.
-  - Malzeme adları: `body`, `wing` (renk bunlara uygulanır).
+  - Bağlantı noktaları: `socket_hat`, `socket_neck`. İbik `comb` adlı parçadır, şapka takılınca gizlenir. Şapkanın kökünde `comb` işareti (meta) varsa ibik önünde görünür: pervaneli şapka.
+  - Malzeme adları: `body`, `wing` (renk bunlara uygulanır) ve `flight` (uzun kanat tüyleri, altın kanat gücünde altın olur). Üçü de `shaders/plumage.gdshader` kullanır.
   - Animasyon adları: `idle`, `walk` (1 kare yürüme), `hop` (yandaki rakibin üstüne atlama), `fly`, `land`, `fall`, `wet`, `win`, `sad`. `wet` tahtadan düştükten sonraki halidir: tavuk baş aşağı, ayakları yukarıda; `fall` bu duruşta biter.
   - Bu şartları `app/tests/check.gd` denetler.
 - Uygulamada her eşya bir sahnedir: `app/cosmetics/<yuva>/<id>.scn`. Renk yalnızca listedeki iki değerdir.
@@ -137,12 +137,26 @@ Uygulama Compatibility (OpenGL) ile çizer. [Godot'nun listesine](https://github
 | Normal map | Bütün bu yüzeyler |
 | Subsurface scattering | Yerine `backlight` ve kenar ışığı: yaprak, tüy, kumaş |
 | Planar reflection, water caustics | Su kalkınca ikisi de kaldırıldı |
+| Tavuğun ışığı | Fizik yerine seçilmiş renkler (`shaders/plumage.gdshader`), aşağıda |
 | Volumetric fog | Yerine saydam ışık huzmeleri (`shafts.gdshader`) ve uzaklık sisi |
 | Emissive bloom | `Environment` parlaması; 1'den parlak renkler parlar: kurbağanın atlayış yolu, fenerler |
 
 120 karenin ortalaması saniyede 40 karenin altında kalırsa `main.gd` sırayla SSAO, parlama ve huzmeleri, sonra çözünürlüğü azaltır.
 
-**Hazır malzemeler** kalkan dışında [Poly Haven](https://polyhaven.com/license)'dan gelir ve CC0'dır: ticari kullanım serbesttir, isim yazmak gerekmez. Listesi `app/textures/LICENSE.txt` içindedir; `app/tools/assets.py` indirir ve telefona göre küçültür. Fıçı, kova, sepet, sandık, sulama kabı, merdiven, kütük ve elma da oradandır (`app/tools/props`). Tavuk, boss'lar, kümes ve ağaçlar bizimdir: tavuğun tüyleri tek tek dizilir (`coat`, `cover`). Kalkan modeli Kay Lousberg'in [KayKit Adventurers](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0) paketindendir (CC0; kırmızısını maviye çevirdik). Enerji kubbesi nojoule'ün [energy-shield](https://github.com/nojoule/energy-shield) gölgelendiricisidir (MIT, lisansı `app/addons/nojoule-energy-shield` içinde): ticari kullanım serbesttir, lisans metni oyunla birlikte durmalıdır.
+**Tavuklar uygulama ikonundaki tavuğa benzer** (Beko, 28 Aralık 2026). Stüdyoların boyalı görünüm için kullandığı yöntemlerden telefona uyanlar:
+
+| Yöntem | Örnek | Bizde |
+|---|---|---|
+| Işığı renk geçişiyle boyamak (half-Lambert, ramp) | [Team Fortress 2](https://www.cs.princeton.edu/courses/archive/fall07/cos597B/papers/mitchell-team-fortress.pdf), [VALORANT](https://www.riotgames.com/en/news/valorant-shaders-and-gameplay-clarity) | Sıcak gölge, yumuşak geçiş, üstten kenar ışığı. Renkler temadan gelir (`plumage`) |
+| Gölgeyi modele pişirmek | [80.lv, mobil oyunlar](https://80.lv/articles/001agt-004adk-modeling-texturing-tips-for-mobile-games) | Köşelerin karanlığı ve alttaki sıcak ton köşe renklerinde (`shade`) |
+| Fırça izi, az ve büyük ayrıntı | Team Fortress 2 | `strokes`, `marks`, `lock`, `feather` dokuları kodla boyanır |
+| Kenarı tutamlarla bozmak, ışığını gövdeden almak | [Airborn](https://80.lv/articles/airborn-creating-characters-for-a-stylized-3d-animation) | Yanakta, sırtta ve bacakta sivri tüy tutamları |
+| Ayrıntıyı yüze ayırmak | [Overwatch](https://80.lv/articles/overwatch-technical-overview) | Göz tek gölgelendiricidir (`eye.gdshader`); göz kapağı, kaş ve dilli gaga her harekette ruh halini gösterir (`brow`) |
+| Koyu dış çizgi | İkonun kendisi | `outline.gdshader`: siyah değil, parçanın kendi renginin koyusu |
+
+Bir tavuk (şapka ve fularla, çizgisi dahil) yaklaşık 42 bin üçgendir; yeni parça eklerken bunu aşma.
+
+**Hazır malzemeler** kalkan dışında [Poly Haven](https://polyhaven.com/license)'dan gelir ve CC0'dır: ticari kullanım serbesttir, isim yazmak gerekmez. Listesi `app/textures/LICENSE.txt` içindedir; `app/tools/assets.py` indirir ve telefona göre küçültür. Fıçı, kova, sepet, sandık, sulama kabı, merdiven, kütük ve elma da oradandır (`app/tools/props`). Tavuk, boss'lar, kümes ve ağaçlar bizimdir: tavuğun tüyleri tek tek dizilir (`feathers`, `cover`). Kalkan modeli Kay Lousberg'in [KayKit Adventurers](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0) paketindendir (CC0; kırmızısını maviye çevirdik). Enerji kubbesi nojoule'ün [energy-shield](https://github.com/nojoule/energy-shield) gölgelendiricisidir (MIT, lisansı `app/addons/nojoule-energy-shield` içinde): ticari kullanım serbesttir, lisans metni oyunla birlikte durmalıdır.
 
 ## İfadeler ve sohbet
 

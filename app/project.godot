@@ -61,3 +61,14 @@ lights_and_shadows/directional_shadow/size=2048
 lights_and_shadows/directional_shadow/size.mobile=2048
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=2
+
+[shader_globals]
+
+plumage_shade={
+"type": "color",
+"value": Color(0.984, 0.933, 0.886, 1)
+}
+plumage_lit={
+"type": "color",
+"value": Color(1, 1, 0.97, 1)
+}

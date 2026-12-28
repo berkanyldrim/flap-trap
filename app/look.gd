@@ -15,7 +15,7 @@ const THEMES := {
 		"title": ["ffffff", "163f56"], "swatch": ["8fd6f2", "ffc929", "fffdf7", "163f56"],
 		"tiles": ["93cfba", "438f80"], "sky": "79c3e6", "fog": "a9d6a4", "low": Vector3(.05, .17, .03), "high": Vector3(.14, .30, .05),
 		"leaves": ["7cc043", "4fa53c", "98cf4c"], "stones": ["cfc8b8", "bdbab2", "d8cdb4"], "flowers": ["ffffff", "ffd84a", "ff8fa8"], "grass": ["8fce4c", "7cc043"],
-		"wall": "f7ae4c", "roof": "e2442f", "sun": Color(1, .95, .84), "light": .33, "ambient": .15, "beams": ["fff0b8", .15],
+		"wall": "f7ae4c", "roof": "e2442f", "sun": Color(1, .95, .84), "light": .33, "ambient": .15, "beams": ["fff0b8", .15], "plumage": ["fbeee2", "fffff7"],
 	},
 	"night": {
 		"card": "232059", "raised": "2f2b73", "line": "4e48a3", "ink": "f4f2ff", "soft": "aea9db", "good": "34d399",
@@ -24,7 +24,7 @@ const THEMES := {
 		"title": ["f4f2ff", "1d1a52"], "swatch": ["1d1a52", "ffa73b", "2b2870", "ffb3e6"],
 		"tiles": ["7681dc", "363d8a"], "sky": "1d1a52", "fog": "2b2a70", "low": Vector3(.03, .10, .13), "high": Vector3(.04, .14, .17),
 		"leaves": ["2f5f86", "274b7a", "3b7390"], "stones": ["8f92c8"], "flowers": ["ffc6f0", "c7b6ff", "ffffff"], "grass": ["2f7a78", "2f5f86"],
-		"wall": "d9a87a", "roof": "b8456b", "sun": Color(.62, .68, 1), "light": .3, "ambient": .1, "beams": ["8fa8ff", .13],
+		"wall": "d9a87a", "roof": "b8456b", "sun": Color(.62, .68, 1), "light": .3, "ambient": .1, "beams": ["8fa8ff", .13], "plumage": ["d2d2f4", "eceeff"],
 		"extra": "res://models/lanterns.tscn",
 	},
 	"lotus": {
@@ -35,7 +35,7 @@ const THEMES := {
 		"leaf": true, ## one corner of every shape is pointed
 		"tiles": ["e6a5be", "b0628a"], "sky": "f3c3d4", "fog": "eec6d3", "low": Vector3(.17, .36, .15), "high": Vector3(.30, .50, .24),
 		"leaves": ["ff8db5", "f76f9f", "ffb0ca"], "stones": ["e2cdd2", "d5c4cc", "e8d8d2"], "flowers": ["ffffff", "ff9cbf", "fff1a8"], "grass": ["a8dca0", "bfe8b4"],
-		"wall": "fffaf2", "roof": "c94f7c", "sun": Color(1, .93, .90), "light": .32, "ambient": .15, "beams": ["ffd9b8", .12],
+		"wall": "fffaf2", "roof": "c94f7c", "sun": Color(1, .93, .90), "light": .32, "ambient": .15, "beams": ["ffd9b8", .12], "plumage": ["fbe8e3", "fffaf7"],
 	},
 }
 ## The panels: [fill, corners, border]. A border has the colour of the outlines.
@@ -145,6 +145,8 @@ static func dress(world: Node3D) -> void:
 	air.ambient_light_energy = t.ambient
 	air.sky.sky_material.ground_bottom_color = Color(t.sky) # what shows past the edge of the grass
 	air.sky.sky_material.ground_horizon_color = Color(t.sky)
+	for i in 2: # the light on the chickens: in the shade and in the sun
+		RenderingServer.global_shader_parameter_set(["plumage_shade", "plumage_lit"][i], Color(t.plumage[i]))
 	var sun: DirectionalLight3D = world.get_node("Sun")
 	sun.light_color = t.sun
 	sun.light_energy = t.light

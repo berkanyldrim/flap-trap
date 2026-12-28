@@ -2,6 +2,7 @@ extends SceneTree
 ## The source of every model in the game: builds them from code and saves them.
 ## godot --path app -s tools/bake.gd
 ## Not with --headless: without a renderer the MultiMeshes are saved empty.
+## With `-- chicken` at the end only the chicken and its clothes are built.
 
 const HALF := 3.45 ## half the board's width
 const FPS := 30.0
@@ -20,8 +21,11 @@ func _init() -> void:
 	ball = sphere(1, 24, 12)
 	bake_chicken()
 	bake_hats()
-	for s in [["scarf_blue", "2673d9"], ["scarf_red", "ee3f3f"]]:
+	for s in [["scarf_blue", "4a97f0"], ["scarf_red", "f2524a"]]:
 		bake_scarf(s[0], s[1])
+	if "chicken" in OS.get_cmdline_user_args():
+		quit()
+		return
 	bake_dust()
 	bake_stars()
 	bake_board()
@@ -54,9 +58,45 @@ func bake_textures() -> void:
 	keep("barbs_n", bumps(draw(func(x: int, y: int) -> float:
 		var u := absf(x - 128) / 128.0
 		return .5 + .22 * sin((y / 256.0 + u * .35) * TAU * 14) * smoothstep(.03, .2, u) + .28 * (1 - smoothstep(.0, .09, u))), 3))
+	paint_textures(fine)
 	for file in DirAccess.get_files_at("res://textures"):
 		if file.ends_with(".jpg"):
 			tex[file.get_basename()] = load("res://textures/" + file)
+
+
+## What is painted on the chickens; half grey changes nothing.
+func paint_textures(fine: Image) -> void:
+	# Brush strokes that run down.
+	var strokes := func(x: int, y: int) -> float:
+		return .5 + .3 * (fine.get_pixel(x * 2 % PIXELS, y / 6).r - .5) + .5 * (fine.get_pixel(x * 5 % PIXELS, 60 + y / 3).r - .5)
+	keep("strokes", draw(strokes))
+	# The same with the edges of single feathers here and there, on the lower half.
+	var marks := []
+	for row in 7:
+		for i in 8:
+			if randf() < .62:
+				marks.append(Vector3(16 + i * 32 + 16 * (row % 2) + randf_range(-5, 5), 118 + row * 15 + randf_range(-3, 3), randf_range(8, 12)))
+	keep("marks", draw(func(x: int, y: int) -> float:
+		var v: float = strokes.call(x, y)
+		for m: Vector3 in marks:
+			var u := absf(fposmod(x - m.x + 128, 256) - 128) / m.z
+			if u < 1:
+				var off := y - m.y - 9 * sqrt(1 - u * u) # below 0 is on the feather
+				v += (.2 * exp(off * .35) if off < 0 else -.55 * exp(-off * .55)) * (1 - u * u * u)
+		return clampf(v, 0, 1)))
+	# A feather of a wing: a dark edge, a shaft, slanted barbs, darker at the root.
+	keep("feather", draw(func(x: int, y: int) -> float:
+		var u := absf(x - 127.5) / 127.5
+		var v := y / 255.0
+		var barb: float = fine.get_pixel(int(v * 40 + u * 90) % PIXELS, int(u * 20)).r - .5
+		var tone := lerpf(.36, .56, smoothstep(0, .5, v)) + .18 * barb * smoothstep(.02, .2, u) + .08 * smoothstep(.6, 1, v)
+		tone -= .2 * (1 - smoothstep(.02, .07, u)) * (1 - smoothstep(.75, .92, v))
+		return lerpf(tone, .06, maxf(smoothstep(.8, .92, u), smoothstep(.94, .975, v)))))
+	# A lock of down: melts into the body at the root, a soft edge at the tip.
+	keep("lock", draw(func(x: int, y: int) -> float:
+		var u := absf(x - 127.5) / 127.5
+		var v := y / 255.0
+		return clampf(.5 + .5 * (fine.get_pixel(x, y / 6).r - .5) + .1 * smoothstep(.3, .8, v) - .3 * smoothstep(.35, .8, v) * smoothstep(.72, 1, u) - .3 * smoothstep(.93, 1, v), 0, 1)))
 
 
 func noise(type: FastNoiseLite.NoiseType, frequency: float, octaves: int) -> Image:
@@ -290,8 +330,26 @@ func cone(p: Vector3, a: Vector3, b: Vector3, r1: float, r2: float) -> float:
 	return (p - a - d * h).length() - lerpf(r1, r2, h)
 
 
+## The way out of a soft shape at a point of its surface.
+func outside(f: Callable, p: Vector3) -> Vector3:
+	var e := .003
+	return Vector3(
+		f.call(p + Vector3(e, 0, 0)) - f.call(p - Vector3(e, 0, 0)),
+		f.call(p + Vector3(0, e, 0)) - f.call(p - Vector3(0, e, 0)),
+		f.call(p + Vector3(0, 0, e)) - f.call(p - Vector3(0, 0, e))).normalized()
+
+
+## How open a point is, from 0 in a corner to 1: baked ambient occlusion.
+func openness(f: Callable, p: Vector3, n: Vector3) -> float:
+	var shut := 0.0
+	for i in [1, 2, 3, 4]:
+		shut += (i * .05 - f.call(p + n * i * .05)) * 5.0 / pow(2, i)
+	return clampf(1 - shut, 0, 1)
+
+
 ## Shoots rays out of the origin, so the shape must be star-shaped around it.
-func blob(f: Callable, seg := 48) -> ArrayMesh:
+## `paint` gives the colour at a point: (point, outside) -> Color.
+func blob(f: Callable, seg := 48, paint := Callable()) -> ArrayMesh:
 	var rings := int(seg * .7)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -302,18 +360,17 @@ func blob(f: Callable, seg := 48) -> ArrayMesh:
 			var dir := Vector3(cos(b) * sin(a), cos(a), sin(b) * sin(a))
 			var lo := 0.0
 			var hi := 1.4
-			for n in 22:
+			for i in 22:
 				var m := (lo + hi) / 2
 				if f.call(dir * m) < 0:
 					lo = m
 				else:
 					hi = m
 			var p := dir * lo
-			var e := .002
-			st.set_normal(Vector3(
-				f.call(p + Vector3(e, 0, 0)) - f.call(p - Vector3(e, 0, 0)),
-				f.call(p + Vector3(0, e, 0)) - f.call(p - Vector3(0, e, 0)),
-				f.call(p + Vector3(0, 0, e)) - f.call(p - Vector3(0, 0, e))).normalized())
+			var n := outside(f, p)
+			st.set_normal(n)
+			if paint:
+				st.set_color(paint.call(p, n))
 			st.set_uv(Vector2(float(s) / seg, float(r) / rings))
 			st.add_vertex(p)
 	grid(st, rings, seg)
@@ -382,133 +439,239 @@ func cover(f: Callable, count: int, flow: Callable, size: Callable, curl := .12)
 		var big: float = size.call(p)
 		if big <= 0:
 			continue
-		var e := .004
-		var out := Vector3(
-			f.call(p + Vector3(e, 0, 0)) - f.call(p - Vector3(e, 0, 0)),
-			f.call(p + Vector3(0, e, 0)) - f.call(p - Vector3(0, e, 0)),
-			f.call(p + Vector3(0, 0, e)) - f.call(p - Vector3(0, 0, e))).normalized()
+		var out := outside(f, p)
 		var way: Vector3 = flow.call(p) + Vector3(randf() - .5, randf() - .5, randf() - .5) * .3
 		big *= randf_range(.88, 1.12)
 		spots.append([p - out * .012, way, out, big, big * .85, curl, randf_range(.93, 1.02)])
 	return spots
 
 
-func bake_chicken() -> void:
-	var skin := soft(textured(mat("ffffff", .75, "body"), Vector2.ONE, "barbs_n", .5), "302a28", .15)
-	var wing_mat := soft(textured(mat("e3edf2", .7, "wing"), Vector2.ONE, "barbs_n", .7), "2a2a30", .15)
-	for m: StandardMaterial3D in [skin, wing_mat]:
-		m.vertex_color_use_as_albedo = true
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.metallic_specular = .25
-	var bare := skin.duplicate() # the same colour under the feathers
-	bare.vertex_color_use_as_albedo = false
-	bare.normal_enabled = false
-	var orange := soft(textured(mat("f7931e", .45), Vector2(2, 2), "rock_n", .25), "3a1002", .15)
-	var horn := mat("6b4a2c", .4)
-	var red := soft(textured(mat("dd2a2e", .42), Vector2(3, 3), "rock_n", .45), "5a0808", .3)
-	var pink := mat("ff8f8f", .8)
-	pink.albedo_color.a = .55
-	pink.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+## Lays down and wing feathers in one mesh. Each spot is [root, way it grows,
+## outside, long, wide, curl, colour]. `point` makes the tips sharp, as locks of down.
+func feathers(spots: Array, crisp := .3, point := false) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ts := [0, .3, .55, .78, 1] if point else [0, .25, .5, .7, .84, .94, 1]
+	var ks := [-1, 0, 1] if point else [-1, -.5, 0, .5, 1]
+	var n := 0
+	for s in spots:
+		var out: Vector3 = s[2]
+		var way: Vector3 = (s[1] - out * s[1].dot(out)).normalized()
+		var side := out.cross(way)
+		var base := Basis(side, out, way) * Basis(Vector3.RIGHT, -.1)
+		for t: float in ts:
+			var half: float = s[4] * .5 * lerpf(.5, 1.0, smoothstep(0, .5, t))
+			half *= pow(1 - clampf((t - .3) / .7, 0, 1), .8) if point else sqrt(maxf(.0, 1 - pow(clampf((t - .62) / .38, 0, 1), 2)))
+			for k: float in ks:
+				st.set_color(s[6])
+				st.set_uv(Vector2(k * .5 + .5, t))
+				st.set_normal((out + side * k * crisp + way * crisp * t).normalized())
+				st.add_vertex(s[0] + base * Vector3(k * half, .12 * s[4] * (1 - t) - s[5] * s[3] * t * t - k * k * half * .4, s[3] * t))
+		for r in ts.size() - 1:
+			for k in ks.size() - 1:
+				var q := n + r * ks.size() + k
+				for i in [q, q + 1, q + ks.size(), q + 1, q + ks.size() + 1, q + ks.size()]:
+					st.add_index(i)
+		n += ts.size() * ks.size()
+	return st.commit()
 
-	# Full in front, with a back that rises into the tail.
-	var body_shape := func(p: Vector3) -> float: return smin(
-		smin(ell(p, Vector3.ZERO, Vector3(.33, .285, .37)), ell(p, Vector3(0, .06, .15), Vector3(.3, .28, .27)), .15),
-		cone(p, Vector3(0, .06, -.2), Vector3(0, .25, -.38), .19, .1), .2)
-	var head_shape := func(p: Vector3) -> float: return smin(ell(p, Vector3(0, .02, 0), Vector3(.285, .285, .275)), ell(p, Vector3(0, -.09, .03), Vector3(.28, .2, .245)), .1)
-	var beak_mesh := blob(func(p: Vector3) -> float: return smin(ell(p, Vector3.ZERO, Vector3(.085, .055, .06)), cone(p, Vector3(0, .005, .02), Vector3(0, -.035, .145), .05, .01), .05), 32)
-	var comb_mesh := blob(func(p: Vector3) -> float:
-		var d := ell(p, Vector3(0, -.01, .02), Vector3(.032, .05, .17))
-		for c in [[.125, .055, .036], [.05, .115, .04], [-.045, .115, .038], [-.13, .06, .03]]:
-			d = smin(d, cone(p, Vector3(0, 0, c[0] * .75), Vector3(0, c[1], c[0]), c[2], c[2] * .72), .035)
-		return d, 40)
-	var wattle := blob(func(p: Vector3) -> float: return smin(ell(p, Vector3(0, -.03, 0), Vector3(.032, .05, .024)), ell(p, Vector3(0, .03, 0), Vector3(.02, .04, .018)), .04), 20)
+
+## The painted look of the chickens (shaders/plumage.gdshader). `line` draws a
+## dark outline, for closed shapes only.
+func painted(called := "", paint := "", depth := .0, line := false, shine := .0) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.resource_name = called
+	m.shader = load("res://shaders/plumage.gdshader")
+	if paint:
+		m.set_shader_parameter("paint", tex[paint])
+		m.set_shader_parameter("depth", depth)
+	if shine:
+		m.set_shader_parameter("shine", shine)
+	if line:
+		m.next_pass = ShaderMaterial.new()
+		m.next_pass.shader = load("res://shaders/outline.gdshader")
+	return m
+
+
+## A mesh in one colour. `gloss` is how much it shines; `low` colours its underside.
+func coloured(mesh: Mesh, color: String, gloss := .0, low := "") -> ArrayMesh:
+	var a := mesh.surface_get_arrays(0)
+	var colors := PackedColorArray()
+	for n: Vector3 in a[Mesh.ARRAY_NORMAL]:
+		var c := Color(low if low else color).lerp(Color(color), smoothstep(-.8, .5, n.y))
+		c.a = gloss
+		colors.append(c)
+	a[Mesh.ARRAY_COLOR] = colors
+	a[Mesh.ARRAY_TANGENT] = null
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return out
+
+
+## One mesh from [mesh, place] pairs that keep their own colours.
+func join(parts: Array) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	for p in parts:
+		st.append_from(p[0], 0, p[1])
+	return st.commit()
+
+
+# Full in front, with a back that rises into the tail.
+func body_shape(p: Vector3) -> float:
+	return smin(smin(ell(p, Vector3(0, -.02, .01), Vector3(.37, .29, .385)), ell(p, Vector3(0, .1, .1), Vector3(.29, .27, .25)), .18),
+		cone(p, Vector3(0, .04, -.2), Vector3(0, .24, -.39), .2, .1), .2)
+
+
+# Wide cheeks under a round forehead.
+func head_shape(p: Vector3) -> float:
+	return smin(ell(p, Vector3(0, .045, -.01), Vector3(.315, .285, .29)), ell(p, Vector3(0, -.09, .03), Vector3(.35, .205, .285)), .14)
+
+
+const HEAD := Vector3(0, .5, .13) ## where the head sits on the body
+
+
+## The colour that the light leaves on the feathers of the body, before any lamp:
+## dark and warm in the corners and underneath.
+func shade(p: Vector3, n: Vector3) -> Color:
+	var open := openness(func(q: Vector3) -> float: return minf(body_shape(q), head_shape(q - HEAD)), p, n)
+	var c := Color(.78, .63, .53).lerp(Color.WHITE, smoothstep(.1, .85, open))
+	c *= Color(.87, .78, .7).lerp(Color.WHITE, smoothstep(-.32, .0, p.y))
+	c.a = 0
+	return c
+
+
+func bake_chicken() -> void:
+	var skin := painted("body", "marks", .3, true)
+	var face := painted("body", "strokes", .16, true)
+	var down := painted("body", "lock", .3)
+	var wing_mat := painted("wing", "feather", .55)
+	var flight := painted("flight", "feather", .6) # these turn golden with the wings
+	var parts := painted("", "strokes", .12, true)
+	var head_shade := func(p: Vector3, n: Vector3) -> Color: return shade(p + HEAD, n)
 
 	var root := group(null, "classic")
 	root.scale = Vector3.ONE * 1.12
 	var body := group(root, "body", Vector3(0, .29, 0))
-	add(body, blob(body_shape, 32), bare, Vector3.ZERO, Vector3.ONE * .97)
-	add(body, coat(cover(body_shape, 420,
-		func(p: Vector3) -> Vector3: return Vector3(p.x * .4, -.75 if p.z > 0 else .15, -1 if p.z < .2 else -.45),
-		func(p: Vector3) -> float: return 0.0 if p.y > .22 and p.z > .1 else lerpf(.15, .115, smoothstep(-.3, .3, p.z)))), skin)
-	# Fluff at the top of the legs and under the tail.
-	var fluff := []
-	for i in 26:
-		var a := TAU * i / 13
-		var low := .03 * (i / 13)
-		fluff.append([Vector3(-.075 * sin(a), -.15 - low, .08 + .075 * cos(a)), Vector3(-sin(a) * .1, -1, cos(a) * .1), Vector3(-sin(a), .1, cos(a)).normalized(), .08, .075, .35, randf_range(.84, .93)])
+	add(body, blob(body_shape, 36, shade), skin)
+	# Locks of down break the outline: on the flanks, the back and under the tail.
+	var locks := []
+	for s in cover(body_shape, 260,
+		func(p: Vector3) -> Vector3: return Vector3(p.x * .4, -.9 if p.z > 0 else .1, -1 if p.z < .2 else -.3),
+		func(p: Vector3) -> float: return 0.0 if p.z > .16 and absf(p.x) < .27 or p.y > .2 and p.z > .0 or p.y < -.26 else .15, .0):
+		s[0] -= s[2] * .004
+		s[6] = shade(s[0], s[2])
+		locks.append(s)
+	# Trousers of fluff at the top of the legs.
 	for s: int in [-1, 1]:
-		add(body, coat(fluff), skin, Vector3(s * .13, 0, 0))
+		for i in 22:
+			var a := TAU * i / 11
+			var low := .035 * (i / 11)
+			var out := Vector3(sin(a), .1, cos(a)).normalized()
+			locks.append([Vector3(s * .15 + .085 * sin(a), -.14 - low, .1 + .085 * cos(a)), Vector3(sin(a) * .1, -1, cos(a) * .1), out, .13, .1, .3, Color(.93, .84, .75, 0)])
+	add(body, feathers(locks, .25, true), down).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	# The tail fans out behind; it lags behind the body when the chicken moves.
-	var tail := group(body, "tail", Vector3(0, .2, -.34))
-	for layer in [[7, .44, .17, .62, .3, .95], [6, .35, .165, .5, .1, 1.0], [5, .24, .15, .36, -.1, 1.03]]:
-		var fan := []
+	var tail := group(body, "tail", Vector3(0, .19, -.36))
+	var fan := []
+	for layer in [[7, .4, .17, .62, .3, .94], [6, .33, .165, .5, .1, .97], [5, .24, .15, .36, -.1, 1.0]]:
 		for i: int in layer[0]:
 			var k: float = 2.0 * i / (layer[0] - 1) - 1 # -1 to 1
 			var way := Vector3(k * .85, 1.15 - .45 * k * k - layer[4] * .3, -1 + layer[4]).normalized()
-			fan.append([Vector3(k * .05, -.02 + layer[4] * .12, .03 + layer[4] * .1), way, Vector3(k * .9, .5, .9).normalized(), layer[1] * (1 - .12 * k * k), layer[2], -.05 + .3 * absf(k), layer[5] * randf_range(.95, 1.02)])
-		add(tail, coat(fan, .6), wing_mat if layer[0] != 5 else skin)
+			var tone: float = layer[5] * randf_range(.97, 1.0)
+			fan.append([Vector3(k * .05, -.02 + layer[4] * .12, .03 + layer[4] * .1), way, Vector3(k * .9, .5, .9).normalized(), layer[1] * (1 - .12 * k * k), layer[2], -.05 + .3 * absf(k), Color(tone, tone * .985, tone * .96, 0)])
+	add(tail, feathers(fan, .5), wing_mat)
 
 	group(body, "socket_neck", Vector3(0, .255, .17))
-	var head := group(body, "head", Vector3(0, .5, .17))
-	add(head, blob(head_shape, 40), bare)
-	# Small feathers from the forehead back; the face stays smooth.
-	var down := cover(head_shape, 330,
-		func(p: Vector3) -> Vector3: return Vector3(p.x * .3, -.9 if p.y < .1 else -.35, -.75 if p.z < .15 else -.2),
-		func(p: Vector3) -> float: return 0.0 if p.z > .1 + .35 * maxf(0, .12 - p.y) and absf(p.x) < .235 or p.y < -.2 else lerpf(.085, .12, smoothstep(.2, -.2, p.z)), .03)
-	# The collar: long feathers that hang over the neck and hide where the head turns.
-	for ring in [[20, .2, -.08, .13, .1], [22, .225, -.035, .12, .1]]:
-		for i: int in ring[0]:
-			var a: float = TAU * (i + .5 * (ring[0] % 4) / 2) / ring[0]
-			var out := Vector3(sin(a), 0, cos(a) * .95)
-			down.append([out * ring[1] + Vector3(0, ring[2] - .08, -.01), out * .55 + Vector3.DOWN, (out + Vector3(0, .35, 0)).normalized(), ring[3] * (.85 if out.z > .5 else 1.0), ring[4], .1, randf_range(.92, 1.0)])
-	add(head, coat(down), skin)
-	add(head, beak_mesh, orange, Vector3(0, -.02, .285))
-	add(head, ball, mat("d9680c", .45), Vector3(0, -.068, .28), Vector3(.055, .022, .075), Vector3.ZERO, "jaw")
-	for s: int in [-1, 1]:
-		add(head, wattle, red, Vector3(s * .036, -.15, .265), Vector3.ONE * 1.12, Vector3(.15, 0, s * .15))
-	var comb := group(head, "comb", Vector3(0, .29, 0))
-	add(comb, comb_mesh, red, Vector3(0, .0, .015), Vector3.ONE * 1.15, Vector3(.12, 0, 0))
+	var head := group(body, "head", HEAD)
+	add(head, blob(head_shape, 44, head_shade), face)
+	# Tufts on the cheeks and the nape; the face stays smooth.
+	var tufts := []
+	for s in cover(head_shape, 210,
+		func(p: Vector3) -> Vector3: return Vector3(p.x * .9, -.9, -.75 if p.z < .1 else -.35),
+		func(p: Vector3) -> float: return 0.0 if p.z > .1 and absf(p.x) < .29 or p.y > .24 or p.z > .16 or p.y < -.22 else lerpf(.12, .15, smoothstep(.1, -.2, p.z)), -.02):
+		s[0] -= s[2] * .004
+		s[6] = head_shade.call(s[0], s[2])
+		tufts.append(s)
+	# A jagged edge all round where the head meets the scarf.
+	for i in 40:
+		var a := TAU * (i + .3 * (i % 3)) / 40
+		var out := Vector3(sin(a), -.25, cos(a) * .86).normalized()
+		var long := randf_range(.085, .15)
+		tufts.append([Vector3(sin(a) * .305, -.15, .02 + cos(a) * .255), Vector3(sin(a) * .35, -1, cos(a) * .3), out, long, .13, .15, Color(1, .97, .93, 0)])
+	add(head, feathers(tufts, .25, true), down).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	# The beak: a hooked upper half and a jaw that opens on a red mouth.
+	var beak := blob(func(p: Vector3) -> float: return smin(ell(p, Vector3(0, .0, -.01), Vector3(.115, .045, .08)), cone(p, Vector3(0, .024, .03), Vector3(0, -.05, .175), .048, .012), .06), 22)
+	var jaw_mesh := blob(func(p: Vector3) -> float: return maxf(smin(ell(p, Vector3(0, .01, .0), Vector3(.1, .045, .1)), cone(p, Vector3(0, .0, .03), Vector3(0, .012, .125), .05, .016), .05), p.y - .018), 18)
+	add(head, join([[coloured(beak, "ffa21c", .55, "e07508"), place(Vector3(0, -.045, .285))],
+		[coloured(sphere(.009, 8, 4), "8a3c06"), place(Vector3(-.026, -.008, .352))], [coloured(sphere(.009, 8, 4), "8a3c06"), place(Vector3(.026, -.008, .352))]]), parts)
+	add(head, coloured(sphere(1, 14, 7), "7a1210"), painted(), Vector3(0, -.095, .285), Vector3(.088, .05, .085)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var jaw := group(head, "jaw", Vector3(0, -.085, .28))
+	add(jaw, join([[coloured(jaw_mesh, "f58f14", .3, "cc6408"), place(Vector3(0, -.012, .0))], [coloured(sphere(1, 14, 7), "ff6f6a", .4), place(Vector3(0, .014, .04), Vector3.ZERO, Vector3(.052, .024, .066))]]), parts).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	# Red and glossy: the comb falls over the forehead, two lobes hang from the beak.
+	var red := ["f03a35", .8, "bd2028"]
+	var wattle := blob(func(p: Vector3) -> float: return smin(ell(p, Vector3(0, -.03, 0), Vector3(.044, .05, .032)), ell(p, Vector3(0, .025, 0), Vector3(.026, .04, .024)), .05), 14)
+	add(head, join([-1, 1].map(func(s: int) -> Array: return [coloured(wattle, red[0], red[1], red[2]), place(Vector3(s * .046, -.225, .285), Vector3(.12, 0, s * .16), Vector3.ONE * 1.12)])), parts).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var comb := group(head, "comb", Vector3(0, .3, .04))
+	add(comb, coloured(blob(func(p: Vector3) -> float:
+		var d := smin(ell(p, Vector3(0, .01, .03), Vector3(.05, .075, .17)), cone(p, Vector3(0, .0, .11), Vector3(0, -.045, .185), .045, .022), .05)
+		for c in [[.11, .1, .054, .045], [.0, .16, .062, -.05], [-.12, .1, .05, .04]]: # they lean to both sides
+			d = smin(d, cone(p, Vector3(0, .0, c[0] * .7), Vector3(c[3], c[1], c[0]), c[2] * .8, c[2]), .03)
+		return d, 38), red[0], red[1], red[2]), parts, Vector3.ZERO, Vector3.ONE * 1.06)
 	group(head, "socket_hat", Vector3(0, .24, 0))
 
-	var toe := cylinder(.013, .021, .115, 8)
-	var bead := sphere(1, 10, 5)
+	var toe := cylinder(.019, .03, .13, 8)
+	var bead := sphere(1, 8, 4)
 	for s: int in [-1, 1]:
 		var side := "l" if s < 0 else "r"
 		# Folded against the body: long flight feathers below, shorter rows over them.
-		var wing := group(body, "wing_" + side, Vector3(s * .315, .1, .08))
+		var wing := group(body, "wing_" + side, Vector3(s * .33, .1, .08))
 		var out := Vector3(s, .12, 0).normalized()
-		for row in [[8, .4, .12, -.1, .06, .9], [7, .27, .12, -.05, .12, .97], [6, .17, .115, .0, .17, 1.03]]:
-			var feathers := []
+		var covert := []
+		for row in [[8, .52, .14, -.1, .06, .96], [7, .34, .135, -.05, .12, .98], [6, .22, .12, .0, .17, 1.0], [5, .13, .11, .03, .2, 1.0]]:
+			var plumes := []
 			for i: int in row[0]:
 				var k: float = float(i) / (row[0] - 1)
-				feathers.append([Vector3(s * (.012 + row[4] * .32), lerpf(.1, -.13, k) * (1 - absf(row[3])), lerpf(-.02, .08, 1 - absf(k * 2 - 1)) - k * .02),
-					Vector3(0, lerpf(.1, -.62, k), -1), (out + Vector3(0, .35 - .8 * k, .1)).normalized(), row[1] * lerpf(1.05, .72, k), row[2], .16, row[5] * randf_range(.95, 1.03)])
-			add(wing, coat(feathers, .5), wing_mat)
-		add(wing, ball, wing_mat, Vector3(s * .02, .02, .02), Vector3(.035, .11, .1))
+				var tone: float = row[5] * randf_range(.97, 1.0)
+				plumes.append([Vector3(s * (.012 + row[4] * .32), lerpf(.1, -.13, k) * (1 - absf(row[3])), lerpf(-.02, .08, 1 - absf(k * 2 - 1)) - k * .02),
+					Vector3(0, lerpf(.14, -.72, k), -1), (out + Vector3(0, .35 - .8 * k, .1)).normalized(), row[1] * lerpf(1.05, .72, k), row[2], .16, Color(tone, tone * .985, tone * .96, .1)])
+			if row[0] == 8:
+				add(wing, feathers(plumes, .45), flight)
+			else:
+				covert += plumes
+		add(wing, feathers(covert, .45), wing_mat)
+		var arm := sphere(1, 12, 6)
+		add(wing, coloured(arm, "fff8f0"), painted("wing", "strokes", .16), Vector3(s * .02, .04, .02), Vector3(.045, .09, .08))
 		# Turns at the hip; the leg stays inside the body until a pose pushes it out.
-		var foot := group(body, "foot_" + side, Vector3(s * .13, HIP, .1))
-		var skinny := SurfaceTool.new() # toes, knuckles and shin in one mesh: one draw call
-		var claws := []
-		for t in [[-.55, .055, 1.0], [0, .065, 1.15], [.55, .055, 1.0], [PI, .032, .55]]:
+		var foot := group(body, "foot_" + side, Vector3(s * .15, HIP, .1))
+		var pieces := [] # toes, knuckles, claws and shin in one mesh: one draw call
+		for t in [[-.6, .065, 1.0], [0, .078, 1.15], [.6, .065, 1.0], [PI, .038, .55]]:
 			var way := Vector3(sin(t[0]), 0, cos(t[0]))
-			skinny.append_from(toe, 0, place(way * t[1] + Vector3(0, -.12, 0), Vector3(PI / 2, t[0], 0), Vector3(1, t[2], 1)))
-			skinny.append_from(bead, 0, place(way * (t[1] + .055 * t[2]) + Vector3(0, -.122, 0), Vector3.ZERO, Vector3.ONE * .018))
-			claws.append(place(way * (t[1] + .078 * t[2]) + Vector3(0, -.126, 0), Vector3(PI / 2 + .25, t[0], 0)))
-		skinny.append_from(cylinder(.02, .024, .16, 10), 0, place(Vector3(0, -.05, 0)))
-		skinny.append_from(bead, 0, place(Vector3(0, -.118, 0), Vector3.ZERO, Vector3.ONE * .03))
-		for i in 4: # scales on the shin
-			skinny.append_from(torus(.02, .006, 12, 6), 0, place(Vector3(0, -.105 + i * .027, 0)))
-		add(foot, skinny.commit(), orange)
-		add(foot, merge(cylinder(.002, .011, .035, 6), claws), horn).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var eye := group(head, "eye_" + side, Vector3(s * .15, .06, .232))
-		eye.rotation.y = s * .5
-		add(eye, ball, mat("4a2008", .2), Vector3(0, 0, -.002), Vector3(.072, .097, .035)) # a warm rim
-		add(eye, ball, mat("0c0f14", .06), Vector3(0, .002, .002), Vector3(.063, .088, .036))
-		add(eye, bead, flat("b0602a"), Vector3(0, -.047, .0205), Vector3(.034, .02, .012)) # light caught low in the eye
-		add(eye, ball, flat("ffffff"), Vector3(.02, .036, .031), Vector3.ONE * .023)
-		add(eye, bead, flat("ffffff"), Vector3(-.018, -.016, .0335), Vector3.ONE * .009)
-		add(head, ball, pink, Vector3(s * .222, -.055, .172), Vector3(.05, .032, .018), Vector3(0, s * .85, 0))
+			pieces.append([coloured(toe, "f59a1e", .15, "b85f0a"), place(way * t[1] + Vector3(0, -.114, 0), Vector3(PI / 2, t[0], 0), Vector3(1, t[2], 1))])
+			pieces.append([coloured(bead, "f59a1e", .15, "b85f0a"), place(way * (t[1] + .062 * t[2]) + Vector3(0, -.115, 0), Vector3.ZERO, Vector3.ONE * .026)])
+			pieces.append([coloured(cylinder(.003, .015, .05, 6), "e8d3b4", .3, "8a6a4c"), place(way * (t[1] + .092 * t[2]) + Vector3(0, -.12, 0), Vector3(PI / 2 + .25, t[0], 0))])
+		pieces.append([coloured(cylinder(.028, .032, .16, 10), "f59a1e", .1, "b85f0a"), place(Vector3(0, -.05, 0))])
+		pieces.append([coloured(bead, "f59a1e", .1, "b85f0a"), place(Vector3(0, -.108, 0), Vector3.ZERO, Vector3.ONE * .04)])
+		for i in 3: # scales on the shin
+			pieces.append([coloured(torus(.027, .007, 8, 4), "ffab35", .1, "b85f0a"), place(Vector3(0, -.095 + i * .03, 0))])
+		add(foot, join(pieces), parts)
+		# The eye is flat and lies in the face; the lid turns inside the same flat space.
+		var eye := group(head, "eye_" + side, Vector3(s * .142, .05, .243))
+		eye.rotation = Vector3(-.1, s * .4, 0)
+		var flat_ := group(eye, "flat")
+		flat_.scale = Vector3(.112, .13, .055)
+		var paint := ShaderMaterial.new()
+		paint.shader = load("res://shaders/eye.gdshader")
+		paint.set_shader_parameter("side", float(s))
+		add(flat_, sphere(1, 20, 10), paint).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var lid := group(flat_, "lid")
+		var dome := sphere(1.07, 20, 5)
+		dome.is_hemisphere = true
+		dome.height = 1.07
+		add(lid, coloured(dome, "fff4e8"), painted("body", "", 0, true, .1)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var brow := group(head, "brow_" + side, Vector3(s * .14, .2, .268))
+		add(brow, coloured(sphere(1, 12, 6), "4a2410"), painted(), Vector3.ZERO, Vector3(.082, .017, .02), Vector3(-.25, s * .42, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	var player := AnimationPlayer.new()
 	player.name = "AnimationPlayer"
@@ -528,7 +691,7 @@ func bake_chicken() -> void:
 			look += m[2] * on
 			lean += m[3] * on
 		var shake := bump(t, 6.45, 6.85) * sin(t * 60)
-		return {"q": .02 * b - .05 * peck, "tilt": Vector3(.38 * peck, .04 * look, .05 * shake), "wing": .03 * b + .3 * absf(shake), "eye": .08 if fmod(t + .6, 2.7) < .12 else 1.0,
+		return {"jaw": .55 + .05 * b, "q": .02 * b - .05 * peck, "tilt": Vector3(.38 * peck, .04 * look, .05 * shake), "wing": .03 * b + .3 * absf(shake), "eye": .08 if fmod(t + .6, 2.7) < .12 else 1.0,
 			"head": Vector3(-.2 + .55 * peck + .16 * peck * sin(t * 26), look, lean + .12 * shake), "reach": Vector3(0, -.13 * peck, .1 * peck),
 			"tail": Vector3(.05 * b - .25 * peck, .25 * shake, 0)}))
 	# Four quick steps: the body rolls over the foot that stands, the head stays
@@ -538,13 +701,13 @@ func bake_chicken() -> void:
 		var on := smoothstep(0, .15, k) * (1 - smoothstep(.9, 1, k))
 		var step := sin(k * TAU * 2)
 		var dart := fposmod(k * 4, 1)
-		return {"q": -.1 * sin(PI * t / .24) if t < .12 else -.1 * (1 - smoothstep(0, .2, k)) + .045 * absf(step) * on, "y": .035 * absf(step) * on,
+		return {"jaw": .45, "q": -.1 * sin(PI * t / .24) if t < .12 else -.1 * (1 - smoothstep(0, .2, k)) + .045 * absf(step) * on, "y": .035 * absf(step) * on,
 			"tilt": Vector3(.13 * on, .1 * step * on, -.13 * step * on), "head": Vector3(-.2 - .1 * on, -.1 * step * on, .1 * step * on),
 			"reach": Vector3(0, 0, (.075 * smoothstep(.0, .3, dart) - .1 * dart) * on), "wing": .16 * on, "kick": .85 * step * on,
 			"tail": Vector3(-.1 * on, -.22 * step * on, 0)}))
 	lib.add_animation("hop", animate(.54, false, func(t: float) -> Dictionary:
 		var k := maxf(0, (t - .12) / .42)
-		return {"q": -.24 * sin(PI * t / .24) if t < .12 else lerpf(-.24, .16, minf(1, k * 4)), "tilt": Vector3(-.2 * cos(k * PI) if k else .1 * t / .12, 0, .1 * sin(k * TAU)),
+		return {"jaw": .7, "brow": 1.0, "q": -.24 * sin(PI * t / .24) if t < .12 else lerpf(-.24, .16, minf(1, k * 4)), "tilt": Vector3(-.2 * cos(k * PI) if k else .1 * t / .12, 0, .1 * sin(k * TAU)),
 			"wing": 1.1 * sin(k * PI), "kick": .7 * sin(k * TAU * 1.5), "tail": Vector3(.35 * sin(k * TAU), 0, 0)}))
 	# Crouches with raised wings, beats them hard on the way up and softer after,
 	# then leans back with the feet first to land.
@@ -553,31 +716,28 @@ func bake_chicken() -> void:
 		var air := clampf((t - .1) * 10, 0, 1)
 		var brake := smoothstep(.68, .95, k)
 		var beat := sin(k * TAU * 5)
-		return {"q": -.28 * sin(PI * t / .24) if t < .12 else lerpf(-.28, .1, minf(1, k * 6)), "y": -.03 * beat * air * (1 - k),
+		return {"jaw": .75, "brow": 1.0, "q": -.28 * sin(PI * t / .24) if t < .12 else lerpf(-.28, .1, minf(1, k * 6)), "y": -.03 * beat * air * (1 - k),
 			"tilt": Vector3((lerpf(-.35, .3, smoothstep(0, .45, k)) - .75 * brake) * air, 0, .07 * sin(k * TAU)), "head": Vector3(-.2 - .1 * air + .4 * brake, 0, 0), "reach": Vector3(0, 0, .05 * air),
 			"wing": 1.2 * t / .12 if t < .12 else 1.2 + lerpf(1.0, .65, k) * beat, "sweep": .5 * air * maxf(0, cos(k * TAU * 5)), "feet": lerpf(1.1, -.6, brake) * air, "legs": .25 * brake,
 			"tail": Vector3(.3 * air - .7 * brake, 0, 0), "fan": 1 + .45 * brake * air}))
 	lib.add_animation("land", animate(.7, false, func(t: float) -> Dictionary:
 		var s := exp(-6 * t)
-		return {"q": -.34 * s * cos(15 * t), "wing": 1.2 * exp(-7 * t) + .25 * exp(-4 * t) * absf(sin(t * 22)), "tilt": Vector3(.18 * s * sin(12 * t), 0, 0), "head": Vector3(-.2 + .4 * s * sin(13 * t), 0, 0),
+		return {"jaw": .5, "q": -.34 * s * cos(15 * t), "wing": 1.2 * exp(-7 * t) + .25 * exp(-4 * t) * absf(sin(t * 22)), "tilt": Vector3(.18 * s * sin(12 * t), 0, 0), "head": Vector3(-.2 + .4 * s * sin(13 * t), 0, 0),
 			"tail": Vector3(-.6 * exp(-5 * t) * cos(13 * t), 0, 0), "fan": 1 + .4 * s}))
 	lib.add_animation("fall", animate(.95, false, func(t: float) -> Dictionary:
 		var k := t / .95
-		return {"tilt": Vector3(-k * UPSIDE_DOWN, 0, .5 * sin(k * PI)), "wing": 1.2 + .95 * sin(t * 34), "sweep": .4 * sin(t * 34 + 1), "jaw": .35 + .25 * sin(t * 18), "eye": 1.25, "feet": .9 * (1 - k), "legs": k,
+		return {"tilt": Vector3(-k * UPSIDE_DOWN, 0, .5 * sin(k * PI)), "wing": 1.2 + .95 * sin(t * 34), "sweep": .4 * sin(t * 34 + 1), "jaw": .5 + .2 * sin(t * 18), "brow": -.8, "eye": 1.25, "feet": .9 * (1 - k), "legs": k,
 			"head": Vector3(-.2 + .3 * sin(t * 15), .3 * sin(t * 11), 0), "tail": Vector3(.4 * sin(t * 19), 0, 0), "fan": 1.3}))
 	lib.add_animation("wet", animate(2, true, func(t: float) -> Dictionary:
-		return {"y": -.45 + .035 * sin(TAU * t), "tilt": Vector3(-UPSIDE_DOWN + .08 * sin(TAU * t / 2), 0, .12 * cos(TAU * t / 2)),
+		return {"jaw": .4, "brow": -.8, "y": -.45 + .035 * sin(TAU * t), "tilt": Vector3(-UPSIDE_DOWN + .08 * sin(TAU * t / 2), 0, .12 * cos(TAU * t / 2)),
 			"wing": 1.1 + .3 * sin(TAU * t * 3), "legs": 1.0, "kick": .6 * sin(TAU * t * 2), "tail": Vector3(.2 * sin(TAU * t * 2), 0, 0)}))
 	lib.add_animation("win", animate(1.2, true, func(t: float) -> Dictionary:
 		var up := absf(sin(TAU * t / 1.2))
-		return {"y": .27 * up, "q": .2 * up - .13, "wing": 1.15 + .9 * sin(TAU * t * 5), "sweep": .3 * cos(TAU * t * 5), "jaw": .35 + .25 * sin(TAU * t * 2.5), "feet": .6 * up,
+		return {"y": .27 * up, "q": .2 * up - .13, "wing": 1.15 + .9 * sin(TAU * t * 5), "sweep": .3 * cos(TAU * t * 5), "brow": 1.3, "jaw": .75 + .15 * sin(TAU * t * 2.5), "feet": .6 * up,
 			"tilt": Vector3(0, 0, .12 * sin(TAU * t / 1.2)), "head": Vector3(-.4 + .2 * up, 0, -.12 * sin(TAU * t / 1.2)), "tail": Vector3(.35 * cos(TAU * t / .6), 0, 0), "fan": 1.25}))
 	lib.add_animation("sad", animate(4, true, func(t: float) -> Dictionary:
 		var sigh := sin(TAU * t / 2)
-		return {"q": -.07 + .02 * sigh, "eye": .4, "head": Vector3(.38 + .04 * sigh, .14 * sin(TAU * t / 4), 0), "reach": Vector3(0, -.05, .03), "wing": .12, "tail": Vector3(-.55, 0, 0), "fan": .75}))
-	for m: MeshInstance3D in head.find_children("*", "MeshInstance3D", true, false):
-		if m.get_aabb().size.x * m.scale.x < .2 and m.mesh != comb.get_child(0).mesh: # eyes, beak and wattles are inside the shadow of the head
-			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		return {"q": -.07 + .02 * sigh, "eye": .72, "brow": -1.0, "head": Vector3(.38 + .04 * sigh, .14 * sin(TAU * t / 4), 0), "reach": Vector3(0, -.05, .03), "wing": .12, "tail": Vector3(-.55, 0, 0), "fan": .75}))
 	save_scene(root, "cosmetics/chicken/classic")
 
 
@@ -593,7 +753,16 @@ func spread(lift: float, sweep: float, s: int) -> Quaternion:
 	return Quaternion(Vector3.BACK, s * (lift - 1.2) * open) * Quaternion(Vector3.UP, -s * (1.2 * open + sweep)) * Quaternion(Vector3.BACK, s * lerpf(minf(lift, .3), PI / 2, open))
 
 
-## legs (0 to 1) pushes the feet out and makes them big, kick swings them in turn, q is squash and stretch,
+## The upper lid at `open` (0 is shut, 1 awake, more is startled), slanted by the mood.
+func lid(open: float, mood: float, s: int) -> Quaternion:
+	return Quaternion(Vector3.BACK, s * .3 * mood * minf(open, 1)) * Quaternion(Vector3.RIGHT, lerpf(PI / 2, -1.1 if open > 1 else -.85, clampf(open, 0, 1)))
+
+
+func brow(open: float, mood: float, s: int) -> Vector3:
+	return Vector3(s * .14, .2 + .03 * (open - 1) - .012 * mood, .268)
+
+
+## brow is the mood, from 1 (determined) to -1 (sad); legs (0 to 1) pushes the feet out and makes them big, kick swings them in turn, q is squash and stretch,
 ## reach moves the head, wing lifts the wings and sweep swings them forward, fan spreads the tail;
 ## the rest names a part and how far it has moved.
 func animate(length: float, loop: bool, pose: Callable) -> Animation:
@@ -604,17 +773,21 @@ func animate(length: float, loop: bool, pose: Callable) -> Animation:
 	var steps := roundi(length * FPS)
 	for i in steps + 1:
 		var t := length * i / steps
-		var p := {"q": 0.0, "y": 0.0, "tilt": Vector3.ZERO, "head": Vector3(-.2, 0, 0), "reach": Vector3.ZERO, "wing": 0.0, "sweep": 0.0, "eye": 1.0, "jaw": 0.0, "feet": 0.0, "legs": 0.0, "kick": 0.0, "tail": Vector3.ZERO, "fan": 1.0}
+		var p := {"q": 0.0, "y": 0.0, "tilt": Vector3.ZERO, "head": Vector3(-.2, 0, 0), "reach": Vector3.ZERO, "wing": 0.0, "sweep": 0.0, "eye": 1.0, "jaw": 0.0, "feet": 0.0, "legs": 0.0, "kick": 0.0, "tail": Vector3.ZERO, "fan": 1.0, "brow": .9}
 		p.merge(pose.call(t), true)
 		var values := {
 			"body:position": Vector3(0, .29 + p.y, 0), "body:rotation": p.tilt, "body:scale": Vector3(1 - p.q / 2, 1 + p.q, 1 - p.q / 2),
-			"body/head:rotation": p.head, "body/head:position": Vector3(0, .5, .17) + p.reach, "body/head/jaw:rotation": Vector3(p.jaw, 0, 0),
+			"body/head:rotation": p.head, "body/head:position": HEAD + p.reach, "body/head/jaw:rotation": Vector3(p.jaw, 0, 0),
 			"body/wing_l:quaternion": spread(p.wing, p.sweep, -1), "body/wing_r:quaternion": spread(p.wing, p.sweep, 1),
+			"body/wing_l:scale": Vector3.ONE * (1 + .3 * smoothstep(.2, 1.1, p.wing)), "body/wing_r:scale": Vector3.ONE * (1 + .3 * smoothstep(.2, 1.1, p.wing)),
 			"body/tail:rotation": p.tail, "body/tail:scale": Vector3(p.fan, 1, 1),
 			"body/foot_l:rotation": Vector3(p.feet + p.kick, 0, 0), "body/foot_r:rotation": Vector3(p.feet - p.kick, 0, 0),
-			"body/foot_l:position": Vector3(-.13, HIP - .2 * p.legs + .05 * maxf(0, p.kick), .1), "body/foot_r:position": Vector3(.13, HIP - .2 * p.legs + .05 * maxf(0, -p.kick), .1),
+			"body/foot_l:position": Vector3(-.15, HIP - .2 * p.legs + .05 * maxf(0, p.kick), .1), "body/foot_r:position": Vector3(.15, HIP - .2 * p.legs + .05 * maxf(0, -p.kick), .1),
 			"body/foot_l:scale": Vector3.ONE * (1 + .8 * p.legs), "body/foot_r:scale": Vector3.ONE * (1 + .8 * p.legs),
-			"body/head/eye_l:scale": Vector3(1, p.eye, 1), "body/head/eye_r:scale": Vector3(1, p.eye, 1),
+			"body/head/eye_l:scale": Vector3.ONE * maxf(1, p.eye), "body/head/eye_r:scale": Vector3.ONE * maxf(1, p.eye),
+			"body/head/eye_l/flat/lid:quaternion": lid(p.eye, p.brow, -1), "body/head/eye_r/flat/lid:quaternion": lid(p.eye, p.brow, 1),
+			"body/head/brow_l:rotation": Vector3(0, 0, -.5 * p.brow), "body/head/brow_r:rotation": Vector3(0, 0, .5 * p.brow),
+			"body/head/brow_l:position": brow(p.eye, p.brow, -1), "body/head/brow_r:position": brow(p.eye, p.brow, 1),
 		}
 		for path in values:
 			if not tracks.has(path):
@@ -627,40 +800,106 @@ func animate(length: float, loop: bool, pose: Callable) -> Animation:
 # ---- things to wear ----
 
 func bake_hats() -> void:
+	# A cap in six colours, worn backwards on the back of the head so that the comb shows.
 	var root := group(null, "propeller")
-	var dome := sphere(.235, 32, 12)
-	dome.is_hemisphere = true
-	dome.height = .235
-	add(root, dome, mat("2f7de0", .5), Vector3(0, -.03, 0), Vector3(1, .72, 1))
-	add(root, torus(.232, .024), mat("ffffff", .5), Vector3(0, -.025, 0))
-	add(root, cylinder(.014, .014, .1, 8), mat("ffffff"), Vector3(0, .17, 0))
-	var spin := group(root, "spin", Vector3(0, .22, 0))
-	add(spin, ball, mat("ff5147", .4), Vector3(.1, 0, 0), Vector3(.105, .012, .04), Vector3(.35, 0, 0))
-	add(spin, ball, mat("ffce2e", .4), Vector3(-.1, 0, 0), Vector3(.105, .012, .04), Vector3(-.35, 0, 0))
-	add(spin, ball, mat("ff5147", .4), Vector3.ZERO, Vector3.ONE * .03)
-	add_spin(root, "spin", 1.2)
+	root.set_meta("comb", true)
+	var cap := group(root, "cap", Vector3(0, -.05, -.115))
+	cap.rotation = Vector3(-.5, 0, .08)
+	var panels := []
+	var bead := sphere(1, 16, 8)
+	for i in 6:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for r in 10:
+			for c in 9:
+				var a := -TAU * (i + c / 8.0) / 6 # clockwise, so that the outside is in front
+				var b := PI / 2 * r / 9
+				var bulge := 1 + .035 * sin(PI * c / 8) * cos(b) # the seams lie deeper
+				var n := Vector3(cos(a) * cos(b), sin(b), sin(a) * cos(b))
+				st.set_normal((n + Vector3(sin(a), 0, -cos(a)) * (c / 4.0 - 1) * .3 * cos(b)).normalized())
+				st.set_uv(Vector2(c / 8.0, r / 9.0))
+				st.add_vertex(n * Vector3(.255, .215, .255) * bulge)
+		grid(st, 9, 8)
+		var hue: String = ["e8343c", "ffc527", "3c8fe6", "e8343c", "ffc527", "3c8fe6"][i]
+		panels.append([coloured(st.commit(), hue, .3, Color(hue).darkened(.35).to_html(false)), Transform3D.IDENTITY])
+	panels.append([coloured(torus(.252, .014, 28, 6), "3aa655", .2, "1f6b36"), place(Vector3(0, .004, 0))])
+	var brim := blob(func(p: Vector3) -> float: return ell(p, Vector3.ZERO, Vector3(.2, .016, .15)), 18)
+	panels.append([coloured(brim, "3fb45c", .3, "1f6b36"), place(Vector3(0, -.012, -.27), Vector3(-.25, 0, 0))])
+	panels.append([coloured(bead, "f07a1c", .7, "a84808"), place(Vector3(0, .215, 0), Vector3.ZERO, Vector3(.035, .02, .035))])
+	panels.append([coloured(cylinder(.014, .018, .09, 10), "c9d0d8", .8, "7c8794"), place(Vector3(0, .26, 0))])
+	add(cap, join(panels), painted("", "strokes", .1, true))
+	var spin := group(cap, "spin", Vector3(0, .315, 0))
+	var blades := []
+	for s: int in [-1, 1]:
+		blades.append([coloured(bead, "d5dbe2", .8, "8a95a3"), place(Vector3(s * .15, 0, 0), Vector3(s * .45, 0, 0), Vector3(.15, .01, .045))])
+	blades.append([coloured(bead, "f07a1c", .7, "a84808"), place(Vector3(0, .012, 0), Vector3.ZERO, Vector3.ONE * .032)])
+	add(spin, join(blades), painted("", "", 0, true))
+	add_spin(root, "cap/spin", 1.2)
 	save_scene(root, "cosmetics/hat/propeller")
 
 	root = group(null, "straw")
 	var hat := group(root, "hat", Vector3(0, 0, -.05))
 	hat.rotation_order = EULER_ORDER_XYZ
 	hat.rotation = Vector3(-.3, 0, .1)
-	hat.scale = Vector3.ONE * .88
-	var straw := soft(mat("f0c766", .85), "6a4a10")
-	straw.cull_mode = BaseMaterial3D.CULL_DISABLED
-	add(hat, lathe([[.0, .2], [.09, .2], [.15, .17], [.175, .08], [.18, 0], [.27, -.02], [.36, .015], [.36, 0], [.27, -.045], [.17, -.03]].map(
-		func(p: Array) -> Vector2: return Vector2(p[0], p[1]))), straw)
-	add(hat, cylinder(.183, .189, .05, 36), mat("ee3f3f", .6), Vector3(0, .03, 0))
+	var straw := lathe([[.0, .2], [.09, .2], [.15, .17], [.175, .08], [.18, 0], [.27, -.02], [.36, .015], [.365, .006], [.36, -.004], [.27, -.045], [.17, -.03]].map(
+		func(p: Array) -> Vector2: return Vector2(p[0], p[1])))
+	var weave := []
+	for i in range(0, 9, 2): # rings of plaited straw
+		weave.append([coloured(torus(.19 + i * .02, .01, 32, 4), "ffdd88" if i % 4 else "efc264", .1, "c08a3a"), place(Vector3(0, -.006 - .012 * sin(i * .42) + maxf(0, i - 5) * .009, 0))])
+	add(hat, join([[coloured(straw, "fbd47c", .05, "c08a3a"), Transform3D.IDENTITY], [coloured(cylinder(.183, .19, .055, 36), "e23434", .2, "8e1420"), place(Vector3(0, .03, 0))]] + weave), painted("", "strokes", .3, true))
 	save_scene(root, "cosmetics/hat/straw")
 
 
+## A neckerchief: a band round the neck that hangs down to a point in front, with
+## a knot and two loose ends behind the left cheek.
 func bake_scarf(id: String, color: String) -> void:
-	var cloth := soft(textured(mat(color, .8), Vector2(5, 1), "rock_n", .5), Color(color).darkened(.6).to_html(false), .3)
 	var root := group(null, id)
-	add(root, torus(.25, .066), cloth, Vector3(0, .0, -.005), Vector3.ONE, Vector3(-.18 + .36, 0, 0))
-	add(root, ball, cloth, Vector3(.19, -.12, .26), Vector3(.055, .11, .035), Vector3(0, 0, .35))
-	add(root, ball, cloth, Vector3(.1, -.135, .3), Vector3(.05, .1, .035))
+	var at := Vector3(0, .255, .17) # of the socket in the body
+	var cloth := Color(color)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cols := 72
+	var vs := [0, .06, .14, .24, .36, .5, .64, .78, .9, .955, .955, 1]
+	for row in vs.size():
+		var v: float = vs[row]
+		for c in cols + 1:
+			var a := TAU * c / cols - PI # 0 is in front
+			var drop := .115 + .27 * maxf(0, 1 - absf(a) / 1.05)
+			var h := .275 + .045 * smoothstep(1.8, 2.8, absf(a)) - drop * v # above the tail
+			var fold := sin((v * 3.2 + absf(a) * .55) * TAU) * (1 - smoothstep(.55, 1, v))
+			var p := on_body(a, h, .022 + .02 * sin(PI * minf(v * 2.2, 1)) + .009 * fold)
+			var tone := lerpf(.55, 1.0, smoothstep(0, .3, v)) * (1 + .14 * fold) * (.42 if row > 9 else 1.0)
+			st.set_color(Color(cloth.r * tone, cloth.g * tone, cloth.b * tone, .12))
+			st.set_uv(Vector2(3.0 * c / cols, v))
+			st.add_vertex(p - at)
+	grid(st, vs.size() - 1, cols)
+	st.generate_normals()
+	var wrap := st.commit()
+	var knot := on_body(-2.15, .2, .05) - at
+	var out := Vector3(sin(-2.15), 0, cos(-2.15))
+	var side := Vector3(out.z, 0, -out.x)
+	var light := Color(cloth.r, cloth.g, cloth.b, .12)
+	var ends := feathers([[knot, out * .55 + Vector3.UP * .9 - side * .35, (out * .2 - side).normalized(), .27, .17, -.12, light], [knot, out + Vector3.UP * .1 - side * .2, (Vector3.UP + out * .2).normalized(), .23, .14, .2, light.darkened(.12)]], .5, true)
+	add(root, wrap, painted("", "strokes", .22))
+	add(root, ends, painted("", "lock", .5))
+	add(root, coloured(ball, color, .15, cloth.darkened(.45).to_html(false)), painted("", "strokes", .2, true), knot, Vector3(.05, .055, .05))
 	save_scene(root, "cosmetics/neck/" + id)
+
+
+## A point around the classic chicken: at the angle `a` (0 is in front) and the height
+## `h`, `off` away from the feathers.
+func on_body(a: float, h: float, off: float) -> Vector3:
+	var axis := Vector3(0, h, .06)
+	var way := Vector3(sin(a), 0, cos(a))
+	var lo := 0.0
+	var hi := .7
+	for i in 20:
+		var m := (lo + hi) / 2
+		if body_shape(axis + way * m) < 0:
+			lo = m
+		else:
+			hi = m
+	return axis + way * (lo + off)
 
 
 func add_spin(root: Node3D, path: String, time: float) -> void:

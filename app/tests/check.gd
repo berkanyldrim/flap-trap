@@ -37,6 +37,15 @@ func clothes() -> void:
 	check(chicken.position.is_equal_approx(at), "a change of clothes does not move the chicken")
 	chicken.wear({"duck": "classic", "splash": "water", "hat": "straw"})
 	check(chicken.new_splash() != null and Chicken.outfit({"splash": "water", "hat": "straw"}).hat == "straw", "a save from the days of the duck still works")
+	chicken.wear({"color": "sky", "hat": "propeller"})
+	check(chicken._comb.visible, "the comb shows in front of the propeller cap")
+	chicken.wear({"color": "sky", "hat": "straw"})
+	check(not chicken._comb.visible, "a straw hat covers the comb")
+	check(not chicken._flight.is_empty(), "the wings have feathers that can turn golden")
+	for wings: bool in [true, false]:
+		chicken.hold(wings, 0)
+		for m in chicken._flight:
+			check(m.get_shader_parameter("tint") == (Chicken.GOLD if wings else chicken._wing), "the long feathers are golden only with the wings")
 	chicken.free()
 	finished += 1
 
@@ -262,7 +271,7 @@ func looks() -> void:
 		var names := {}
 		for m: MeshInstance3D in model.find_children("*", "MeshInstance3D"):
 			names[m.mesh.surface_get_material(0).resource_name] = true
-		check(names.has("body") and names.has("wing"), item.id + " needs materials body and wing")
+		check(names.has("body") and names.has("wing") and names.has("flight"), item.id + " needs materials body, wing and flight")
 		model.free()
 	finished += 1
 
