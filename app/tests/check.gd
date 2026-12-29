@@ -41,6 +41,11 @@ func clothes() -> void:
 	check(chicken._comb.visible, "the comb shows in front of the propeller cap")
 	chicken.wear({"color": "sky", "hat": "straw"})
 	check(not chicken._comb.visible, "a straw hat covers the comb")
+	chicken.wear({"chicken": "silkie"})
+	check(chicken._comb.visible, "the silkie shows its pompom")
+	chicken.wear({"chicken": "silkie", "hat": "propeller"})
+	check(not chicken._comb.visible, "any hat presses the pompom down")
+	chicken.wear({"color": "sky"})
 	check(not chicken._flight.is_empty(), "the wings have feathers that can turn golden")
 	for wings: bool in [true, false]:
 		chicken.hold(wings, 0)

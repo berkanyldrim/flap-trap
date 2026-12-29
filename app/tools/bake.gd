@@ -23,6 +23,13 @@ func _init() -> void:
 	bake_hats()
 	for s in [["scarf_blue", "4a97f0"], ["scarf_red", "f2524a"]]:
 		bake_scarf(s[0], s[1])
+	bake_cloths()
+	for s in [["dots", "f2f0ea"], ["plaid", "b3202a"], ["rainbow", "8a4fd8"], ["stars", "ffc83a"]]:
+		bake_scarf(s[0], s[1], "cloth_" + s[0])
+	bake_bowtie()
+	bake_shop_hats()
+	for kind in ["rooster", "silkie", "chick"]:
+		bake_chicken(kind)
 	if "chicken" in OS.get_cmdline_user_args():
 		quit()
 		return
@@ -461,7 +468,7 @@ func blob(f: Callable, seg := 48, paint := Callable()) -> ArrayMesh:
 	return st.commit()
 
 
-# ---- the classic chicken ----
+# ---- the chickens ----
 
 ## A single feather that grows along +Z from the origin, with its back up (+Y).
 ## `curl` bends the tip down (or up, below 0). Dark at the root.
@@ -623,7 +630,12 @@ func shade(p: Vector3, n: Vector3) -> Color:
 	return c
 
 
-func bake_chicken() -> void:
+## The breeds share the body, the poses and the sockets, so everything to wear fits
+## them all; they differ in feathers, comb, tail and size.
+func bake_chicken(kind := "classic") -> void:
+	var rooster := kind == "rooster"
+	var silkie := kind == "silkie"
+	var chick := kind == "chick"
 	var skin := painted("body", "marks", .3, true)
 	var face := painted("body", "strokes", .16, true)
 	var down := painted("body", "lock", .3)
@@ -632,15 +644,15 @@ func bake_chicken() -> void:
 	var parts := painted("", "strokes", .12, true)
 	var head_shade := func(p: Vector3, n: Vector3) -> Color: return shade(p + HEAD, n)
 
-	var root := group(null, "classic")
-	root.scale = Vector3.ONE * 1.12
+	var root := group(null, kind)
+	root.scale = Vector3.ONE * (1.0 if chick else 1.12)
 	var body := group(root, "body", Vector3(0, .29, 0))
 	add(body, blob(body_shape, 36, shade), skin)
 	# Locks of down break the outline: on the flanks, the back and under the tail.
 	var locks := []
 	for s in cover(body_shape, 260,
 		func(p: Vector3) -> Vector3: return Vector3(p.x * .4, -.9 if p.z > 0 else .1, -1 if p.z < .2 else -.3),
-		func(p: Vector3) -> float: return 0.0 if p.z > .16 and absf(p.x) < .27 or p.y > .2 and p.z > .0 or p.y < -.26 else .15, .0):
+		func(p: Vector3) -> float: return 0.0 if p.z > .16 and absf(p.x) < .27 or p.y > .2 and p.z > .0 or p.y < -.26 else .21 if silkie else .11 if chick else .15, -.12 if silkie else .0):
 		s[0] -= s[2] * .004
 		s[6] = shade(s[0], s[2])
 		locks.append(s)
@@ -650,28 +662,46 @@ func bake_chicken() -> void:
 			var a := TAU * i / 11
 			var low := .035 * (i / 11)
 			var out := Vector3(sin(a), .1, cos(a)).normalized()
-			locks.append([Vector3(s * .15 + .085 * sin(a), -.14 - low, .1 + .085 * cos(a)), Vector3(sin(a) * .1, -1, cos(a) * .1), out, .13, .1, .3, Color(.93, .84, .75, 0)])
+			locks.append([Vector3(s * .15 + .085 * sin(a), -.14 - low, .1 + .085 * cos(a)), Vector3(sin(a) * .1, -1, cos(a) * .1), out, .16 if silkie else .13, .1, .3, Color(.93, .84, .75, 0)])
 	add(body, feathers(locks, .25, true), down).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	# The tail fans out behind; it lags behind the body when the chicken moves.
 	var tail := group(body, "tail", Vector3(0, .19, -.36))
 	var fan := []
-	for layer in [[7, .4, .17, .62, .3, .94], [6, .33, .165, .5, .1, .97], [5, .24, .15, .36, -.1, 1.0]]:
+	var layers := [[7, .4, .17, .62, .3, .94], [6, .33, .165, .5, .1, .97], [5, .24, .15, .36, -.1, 1.0]]
+	if silkie:
+		layers = []
+	if chick:
+		layers = [[4, .17, .12, .4, .2, .97], [3, .12, .1, .3, .0, 1.0]]
+	for layer in layers:
 		for i: int in layer[0]:
 			var k: float = 2.0 * i / (layer[0] - 1) - 1 # -1 to 1
 			var way := Vector3(k * .85, 1.15 - .45 * k * k - layer[4] * .3, -1 + layer[4]).normalized()
 			var tone: float = layer[5] * randf_range(.97, 1.0)
 			fan.append([Vector3(k * .05, -.02 + layer[4] * .12, .03 + layer[4] * .1), way, Vector3(k * .9, .5, .9).normalized(), layer[1] * (1 - .12 * k * k), layer[2], -.05 + .3 * absf(k), Color(tone, tone * .985, tone * .96, 0)])
-	add(tail, feathers(fan, .5), wing_mat)
+	if silkie:
+		add(tail, puff(Vector3(0, .06, .0), .17, 170, .13), down).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		add(tail, feathers(fan, .5), wing_mat)
+	if rooster: # long sickles in bottle green arch over the fan and hang down
+		var sickles := []
+		for i in 11:
+			var k := i / 5.0 - 1
+			var hue := Color("0f5a4c").lerp(Color("1b3f7a"), absf(k)) if i % 2 else Color("12806a")
+			hue.a = .55
+			sickles.append([Vector3(k * .06, .05, .02), Vector3(k * .6, 1.6 - .3 * k * k, -.5), Vector3(k * .5, .4, .9).normalized(), .8 - .16 * absf(k), .14, .15, hue])
+		add(tail, bend(feathers(sickles, .5), func(p: Vector3) -> Vector3: return p + Vector3.DOWN * 1.9 * p.z * p.z * float(p.z < 0)), painted("", "feather", .5))
 
 	group(body, "socket_neck", Vector3(0, .255, .17))
 	var head := group(body, "head", HEAD)
+	if chick:
+		head.scale = Vector3.ONE * 1.1 # no pose changes it
 	add(head, blob(head_shape, 44, head_shade), face)
 	# Tufts on the cheeks and the nape; the face stays smooth.
 	var tufts := []
 	for s in cover(head_shape, 210,
 		func(p: Vector3) -> Vector3: return Vector3(p.x * .9, -.9, -.75 if p.z < .1 else -.35),
-		func(p: Vector3) -> float: return 0.0 if p.z > .1 and absf(p.x) < .29 or p.y > .24 or p.z > .16 or p.y < -.22 else lerpf(.12, .15, smoothstep(.1, -.2, p.z)), -.02):
+		func(p: Vector3) -> float: return 0.0 if p.z > .1 and absf(p.x) < .29 or p.y > .24 or p.z > .16 or p.y < -.22 else lerpf(.12, .15, smoothstep(.1, -.2, p.z)) * (1.45 if silkie else .8 if chick else 1.0), -.12 if silkie else -.02):
 		s[0] -= s[2] * .004
 		s[6] = head_shade.call(s[0], s[2])
 		tufts.append(s)
@@ -693,15 +723,29 @@ func bake_chicken() -> void:
 	add(jaw, join([[coloured(jaw_mesh, "f58f14", .3, "cc6408"), place(Vector3(0, -.012, .0))], [coloured(sphere(1, 14, 7), "ff6f6a", .4), place(Vector3(0, .014, .04), Vector3.ZERO, Vector3(.052, .024, .066))]]), parts).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	# Red and glossy: the comb falls over the forehead, two lobes hang from the beak.
-	var red := ["f03a35", .8, "bd2028"]
+	var red := ["8e3558", .6, "5a1c38"] if silkie else ["f03a35", .8, "bd2028"]
 	var wattle := blob(func(p: Vector3) -> float: return smin(ell(p, Vector3(0, -.03, 0), Vector3(.044, .05, .032)), ell(p, Vector3(0, .025, 0), Vector3(.026, .04, .024)), .05), 14)
-	add(head, join([-1, 1].map(func(s: int) -> Array: return [coloured(wattle, red[0], red[1], red[2]), place(Vector3(s * .046, -.225, .285), Vector3(.12, 0, s * .16), Vector3.ONE * 1.12)])), parts).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not chick:
+		add(head, join([-1, 1].map(func(s: int) -> Array: return [coloured(wattle, red[0], red[1], red[2]), place(Vector3(s * .046, -.225, .285), Vector3(.12, 0, s * .16), Vector3(1.12, 1.5, 1.12) if rooster else Vector3.ONE * 1.12)])), parts).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var comb := group(head, "comb", Vector3(0, .3, .04))
-	add(comb, coloured(blob(func(p: Vector3) -> float:
-		var d := smin(ell(p, Vector3(0, .01, .03), Vector3(.05, .075, .17)), cone(p, Vector3(0, .0, .11), Vector3(0, -.045, .185), .045, .022), .05)
-		for c in [[.11, .1, .054, .045], [.0, .16, .062, -.05], [-.12, .1, .05, .04]]: # they lean to both sides
-			d = smin(d, cone(p, Vector3(0, .0, c[0] * .7), Vector3(c[3], c[1], c[0]), c[2] * .8, c[2]), .03)
-		return d, 38), red[0], red[1], red[2]), parts, Vector3.ZERO, Vector3.ONE * 1.06)
+	if silkie or chick:
+		comb.set_meta("soft", true)
+	if silkie: # a pompom hangs over the brows
+		add(comb, puff(Vector3(0, .05, -.03), .17, 210, .13), down, Vector3.ZERO, Vector3(1.3, .9, 1.25)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	elif chick: # three loose hairs
+		var hairs := []
+		for i: int in [-1, 0, 1]:
+			hairs.append([Vector3(i * .012, .01, -.02), Vector3(i * .45, 1, .15 - .2 * absf(i)), Vector3(0, .1, 1), .17 - .04 * absf(i), .06, .25, Color(1, .97, .93, 0)])
+		add(comb, feathers(hairs, .3, true), down)
+	else:
+		var teeth := [[.11, .1, .054, .045], [.0, .16, .062, -.05], [-.12, .1, .05, .04]]
+		if rooster:
+			teeth = [[.15, .1, .045, .03], [.07, .16, .05, -.03], [-.02, .19, .054, .03], [-.11, .16, .05, -.03], [-.19, .1, .045, .02]]
+		add(comb, coloured(blob(func(p: Vector3) -> float:
+			var d := smin(ell(p, Vector3(0, .01, .03), Vector3(.05, .075, .17)), cone(p, Vector3(0, .0, .11), Vector3(0, -.045, .185), .045, .022), .05)
+			for c in teeth: # they lean to both sides
+				d = smin(d, cone(p, Vector3(0, .0, c[0] * .7), Vector3(c[3], c[1], c[0]), c[2] * .8, c[2]), .03)
+			return d, 38), red[0], red[1], red[2]), parts, Vector3.ZERO, Vector3(1, 1.25, 1.15) if rooster else Vector3.ONE * 1.06)
 	group(head, "socket_hat", Vector3(0, .24, 0))
 
 	var toe := cylinder(.019, .03, .13, 8)
@@ -713,6 +757,8 @@ func bake_chicken() -> void:
 		var out := Vector3(s, .12, 0).normalized()
 		var covert := []
 		for row in [[8, .52, .14, -.1, .06, .96], [7, .34, .135, -.05, .12, .98], [6, .22, .12, .0, .17, 1.0], [5, .13, .11, .03, .2, 1.0]]:
+			if chick:
+				row[1] *= .6
 			var plumes := []
 			for i: int in row[0]:
 				var k: float = float(i) / (row[0] - 1)
@@ -821,7 +867,22 @@ func bake_chicken() -> void:
 	lib.add_animation("sad", animate(4, true, func(t: float) -> Dictionary:
 		var sigh := sin(TAU * t / 2)
 		return {"q": -.07 + .02 * sigh, "eye": .72, "brow": -1.0, "head": Vector3(.38 + .04 * sigh, .14 * sin(TAU * t / 4), 0), "reach": Vector3(0, -.05, .03), "wing": .12, "tail": Vector3(-.55, 0, 0), "fan": .75}))
-	save_scene(root, "cosmetics/chicken/classic")
+	save_scene(root, "cosmetics/chicken/" + kind)
+
+
+## A ball of down: locks that stand off a small sphere on all sides.
+func puff(at: Vector3, r: float, count: int, long: float) -> ArrayMesh:
+	var locks := []
+	for i in count:
+		var y := 1 - 2 * (i + .5) / count
+		var out := Vector3(cos(i * 2.39996) * sqrt(1 - y * y), y, sin(i * 2.39996) * sqrt(1 - y * y))
+		var tone := lerpf(.86, 1.0, smoothstep(-.8, .5, y)) * randf_range(.95, 1.0)
+		locks.append([at + out * r, Vector3(out.x * y, y * y - 1, out.z * y), out, long, long * .9, .3 - .2 * randf(), Color(tone, tone * .97, tone * .93, 0)])
+	var core := coloured(sphere(1, 14, 7), "f4e9df").surface_get_arrays(0) # closes the gaps between them
+	core[Mesh.ARRAY_TEX_UV].fill(Vector2(.5, .6)) # the middle of a lock
+	var filled := ArrayMesh.new()
+	filled.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, core)
+	return join([[feathers(locks, .25, true), Transform3D.IDENTITY], [filled, place(at, Vector3.ZERO, Vector3.ONE * r)]])
 
 
 ## Rises from 0 at `a` to 1 and is back at `b`.
@@ -934,11 +995,13 @@ func bake_hats() -> void:
 
 
 ## A neckerchief: a band round the neck that hangs down to a point in front, with
-## a knot and two loose ends behind the left cheek.
-func bake_scarf(id: String, color: String) -> void:
+## a knot and two loose ends behind the left cheek. `cloth_` names a printed cloth
+## from bake_cloths; `color` is then only the colour of the knot.
+func bake_scarf(id: String, color: String, print_ := "") -> void:
 	var root := group(null, id)
 	var at := Vector3(0, .255, .17) # of the socket in the body
-	var cloth := Color(color)
+	var cloth := Color.WHITE if print_ else Color(color)
+	var stuff := painted("", print_, 1.0) if print_ else painted("", "strokes", .22)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var cols := 72
@@ -953,7 +1016,8 @@ func bake_scarf(id: String, color: String) -> void:
 			var p := on_body(a, h, .022 + .02 * sin(PI * minf(v * 2.2, 1)) + .009 * fold)
 			var tone := lerpf(.55, 1.0, smoothstep(0, .3, v)) * (1 + .14 * fold) * (.42 if row > 9 else 1.0)
 			st.set_color(Color(cloth.r * tone, cloth.g * tone, cloth.b * tone, .12))
-			st.set_uv(Vector2(3.0 * c / cols, v))
+			# A print keeps its size where the cloth is long; the rainbow follows the edge.
+			st.set_uv(Vector2(3.0 * c / cols, drop * v * 1.45 if print_ and id != "rainbow" else v))
 			st.add_vertex(p - at)
 	grid(st, vs.size() - 1, cols)
 	st.generate_normals()
@@ -963,10 +1027,216 @@ func bake_scarf(id: String, color: String) -> void:
 	var side := Vector3(out.z, 0, -out.x)
 	var light := Color(cloth.r, cloth.g, cloth.b, .12)
 	var ends := feathers([[knot, out * .55 + Vector3.UP * .9 - side * .35, (out * .2 - side).normalized(), .27, .17, -.12, light], [knot, out + Vector3.UP * .1 - side * .2, (Vector3.UP + out * .2).normalized(), .23, .14, .2, light.darkened(.12)]], .5, true)
-	add(root, wrap, painted("", "strokes", .22))
-	add(root, ends, painted("", "lock", .5))
-	add(root, coloured(ball, color, .15, cloth.darkened(.45).to_html(false)), painted("", "strokes", .2, true), knot, Vector3(.05, .055, .05))
+	add(root, wrap, stuff)
+	add(root, ends, stuff if print_ else painted("", "lock", .5))
+	add(root, coloured(ball, color, .15, Color(color).darkened(.45).to_html(false)), painted("", "strokes", .2, true), knot, Vector3(.05, .055, .05))
 	save_scene(root, "cosmetics/neck/" + id)
+
+
+## Printed cloths. The plumage shader multiplies by twice the paint, which is linear.
+func bake_cloths() -> void:
+	var size := 256
+	var bands := ["e8343c", "ff8a1f", "ffd02e", "3fb45c", "2f86e8", "8a4fd8"]
+	var cloths := {
+		"dots": func(u: float, v: float) -> Color: # rows are shifted by half
+			var q := Vector2(u * 4, v * 4)
+			q.x += .5 * (floori(q.y) % 2)
+			return Color("fff6ea").lerp(Color("ef5f97"), smoothstep(.25, .29, Vector2(fposmod(q.x, 1) - .5, fposmod(q.y, 1) - .5).length())),
+		"plaid": func(u: float, v: float) -> Color:
+			var across := int(fposmod(u * 3, 1) < .5) + int(fposmod(v * 3, 1) < .5)
+			var thin := absf(fposmod(u * 3, 1) - .25) < .025 or absf(fposmod(v * 3, 1) - .25) < .025
+			return Color("f4c069") if thin else [Color("f0444a"), Color("b32632"), Color("54242e")][across],
+		"rainbow": func(_u: float, v: float) -> Color: return Color(bands[clampi(int(v * 6), 0, 5)]),
+		"stars": func(u: float, v: float) -> Color:
+			var q := Vector2(u * 3, v * 3)
+			q.x += .5 * (floori(q.y) % 2)
+			q = Vector2(fposmod(q.x, 1) - .5, fposmod(q.y, 1) - .5)
+			var a := absf(fposmod(atan2(q.x, -q.y), TAU / 5) - TAU / 10) / (TAU / 10) # 0 between two tips, 1 at a tip
+			return Color("ffd257") if q.length() < lerpf(.13, .34, a * a) else Color("4457c8"),
+	}
+	for called: String in cloths:
+		var image := Image.create(size, size, false, Image.FORMAT_RGB8)
+		for y in size:
+			for x in size:
+				var c: Color = cloths[called].call(float(x) / size, float(y) / size)
+				c = c.srgb_to_linear()
+				image.set_pixel(x, y, Color(c.r / 2, c.g / 2, c.b / 2))
+		keep("cloth_" + called, image)
+
+
+## A satin bow under the beak on a narrow band.
+func bake_bowtie() -> void:
+	var root := group(null, "bowtie")
+	var at := Vector3(0, .255, .17) # of the socket in the body
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for row in 5:
+		for c in 49:
+			var a := TAU * c / 48 - PI
+			var h := lerpf(.15, .27, smoothstep(.4, 2.6, absf(a))) - .055 * row / 4
+			st.add_vertex(on_body(a, h, .018 + .016 * sin(PI * row / 4)) - at)
+	grid(st, 4, 48)
+	st.generate_normals()
+	var dark := "5560b0"
+	var wing := blob(func(p: Vector3) -> float: return smin(cone(p, Vector3(-.07, 0, 0), Vector3(.05, .045, 0), .035, .055), cone(p, Vector3(-.07, 0, 0), Vector3(.05, -.045, 0), .035, .055), .05), 24)
+	var spot := on_body(0, .125, .05) - at
+	var parts := [[coloured(st.commit(), dark, .3), Transform3D.IDENTITY]]
+	for s: int in [-1, 1]:
+		parts.append([coloured(wing, dark, .6, "262b58"), place(spot + Vector3(s * .1, 0, .0), Vector3(-.15, -PI / 2 * (1 - s) + s * .25, 0), Vector3(1.15, 1.15, .6))])
+	parts.append([coloured(ball, "ffe678", .8, "f2b440"), place(spot + Vector3(0, 0, .02), Vector3.ZERO, Vector3(.04, .052, .045))])
+	add(root, join(parts), painted("", "strokes", .12, true))
+	save_scene(root, "cosmetics/neck/bowtie")
+
+
+## Moves every point of a mesh and works out the normals again.
+func bend(mesh: Mesh, move: Callable) -> ArrayMesh:
+	var a := mesh.surface_get_arrays(0)
+	for i in a[Mesh.ARRAY_VERTEX].size():
+		a[Mesh.ARRAY_VERTEX][i] = move.call(a[Mesh.ARRAY_VERTEX][i])
+	var st := SurfaceTool.new()
+	st.create_from_arrays(a)
+	st.generate_normals()
+	return st.commit()
+
+
+## A puffy five-pointed star that looks along +Z.
+func star(r: float, thick: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side: int in [1, -1]:
+		for i in 10:
+			var rim := []
+			for k in 2:
+				var a := TAU * (i + k) / 10
+				rim.append(Vector3(sin(a), cos(a), 0) * r * (.5 if (i + k) % 2 else 1.0))
+			for p: Vector3 in [Vector3(0, 0, thick * side), rim[0 if side > 0 else 1], rim[1 if side > 0 else 0]]:
+				st.set_smooth_group(-1)
+				st.add_vertex(p)
+	st.generate_normals()
+	st.index() # or it is lost among parts that have an index
+	return st.commit()
+
+
+func turned(points: Array) -> ArrayMesh:
+	return lathe(points.map(func(p: Array) -> Vector2: return Vector2(p[0], p[1])))
+
+
+## A rounded cord through the points.
+func cord(points: Array, r: float, color: String, gloss: float) -> Array:
+	var parts := []
+	var pipe := cylinder(r, r, 1, 6)
+	pipe.rings = 0
+	for i in points.size() - 1:
+		var way: Vector3 = points[i + 1] - points[i]
+		var stand := Basis(Quaternion(Vector3.UP, way.normalized())) * Basis.from_scale(Vector3(1, way.length(), 1))
+		parts.append([coloured(pipe, color, gloss), Transform3D(stand, (points[i] + points[i + 1]) / 2)])
+	for p: Vector3 in points:
+		parts.append([coloured(sphere(1, 6, 3), color, gloss), place(p, Vector3.ZERO, Vector3.ONE * r)])
+	return parts
+
+
+## The hats that are sold. They sit like the straw hat, except where told.
+func bake_shop_hats() -> void:
+	var gold := ["ffe678", .8, "f2b440"]
+	var worn := func(id: String, parts: Array, at := Vector3(0, .04, -.045), turn := Vector3(-.2, 0, .1), shine := .0) -> void:
+		var root := group(null, id)
+		if id == "flowers":
+			root.set_meta("comb", true)
+		var hat := group(root, "hat", at)
+		hat.rotation = turn
+		add(hat, join(parts), painted("", "strokes", .1, true, shine))
+		save_scene(root, "cosmetics/hat/" + id)
+
+	# Cowboy: a pinched crown and a brim that curls up at the sides.
+	var felt := bend(turned([[.0, .32], [.07, .325], [.13, .31], [.165, .26], [.185, .1], [.195, 0], [.28, -.012], [.37, .0], [.395, .01], [.395, -.008], [.37, -.02], [.28, -.035], [.18, -.03]]), func(p: Vector3) -> Vector3:
+		var out := maxf(0, Vector2(p.x, p.z).length() - .2)
+		p.y += 4.2 * out * out * pow(absf(p.x) / (out + .2), 2) - .5 * out * out
+		if p.y > .18 and out == 0:
+			p.y -= .08 * exp(-pow(p.x / .055, 2)) * smoothstep(.18, .3, p.y)
+			p.x *= 1 - .22 * smoothstep(-.05, .16, p.z)
+		return Vector3(p.x, p.y, p.z * 1.08))
+	worn.call("cowboy", [[coloured(felt, "dc9a5e", .06, "9a5f34"), Transform3D.IDENTITY],
+		[coloured(cylinder(.193, .2, .045, 36), "7a3b20", .3, "4b2413"), place(Vector3(0, .03, 0), Vector3.ZERO, Vector3(1, 1, 1.08))],
+		[coloured(star(.055, .02), gold[0], gold[1]), place(Vector3(0, .15, .192), Vector3(-.12, 0, 0))]])
+
+	# Chef: a tall band and a cloud on top.
+	var cloud := blob(func(p: Vector3) -> float: return ell(p, Vector3(0, .02, 0), Vector3(.275, .15, .275)) + .016 * cos(9 * atan2(p.x, p.z)) * smoothstep(.02, .16, Vector2(p.x, p.z).length()), 54)
+	worn.call("chef", [[coloured(cylinder(.2, .195, .17, 36), "ffffff", .05, "e0d3c8"), place(Vector3(0, .05, 0))],
+		[coloured(torus(.198, .012, 36, 6), "e8ded2", .05, "b5a699"), place(Vector3(0, -.03, 0))],
+		[coloured(cloud, "ffffff", .05, "e0d3c8"), place(Vector3(0, .21, 0))]], Vector3(0, .01, -.06), Vector3(-.22, 0, .12))
+
+	# Wizard: the tip has fallen over backwards.
+	var lean := func(p: Vector3) -> Vector3:
+		var k := maxf(0, p.y - .16)
+		return p + Vector3(.5 * k * k, -.55 * k * k, -1.5 * k * k)
+	var cone_ := bend(turned([[.0, .56], [.016, .55], [.045, .46], [.075, .36], [.115, .24], [.155, .12], [.195, .0], [.3, -.018], [.385, .0], [.392, -.01], [.385, -.02], [.3, -.04], [.18, -.03]]), lean)
+	var magic := [[coloured(cone_, "8062f5", .12, "4c33b8"), Transform3D.IDENTITY], [coloured(cylinder(.182, .198, .05, 36), gold[0], .5, gold[2]), place(Vector3(0, .028, 0))]]
+	for t in [[.35, .13, .04], [-.5, .2, .032], [1.6, .16, .036], [-1.7, .13, .04], [.15, .29, .026], [2.7, .2, .036]]: # angle, height, size
+		var r := lerpf(.197, .052, t[1] / .43)
+		magic.append([coloured(star(t[2], .012), "ffe07a", .6), place(lean.call(Vector3(sin(t[0]) * r, t[1], cos(t[0]) * r)), Vector3.ZERO) * Transform3D(Basis(Vector3.UP, t[0]) * Basis(Vector3.RIGHT, -.35), Vector3.ZERO)])
+	worn.call("wizard", magic)
+
+	# Pirate: the brim stands up in front and behind, with a gold edge and a skull.
+	var sail := func(u: float, v: float, s: int) -> Vector3:
+		return Vector3(.37 * u, -.03 + (.3 * pow(maxf(0, cos(u * PI / 2)), .8) + .045) * v + .05 * u * u, s * (.215 * (1 - u * u) + .012 + .035 * v))
+	var pirate := [[coloured(blob(func(p: Vector3) -> float: return ell(p, Vector3.ZERO, Vector3(.2, .17, .2)), 24), "3a4270", .1), place(Vector3(0, .02, 0))]]
+	for s: int in [1, -1]:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for r in 5:
+			for c in 25:
+				st.add_vertex(sail.call((c / 12.0 - 1) * -s, 1 - r / 4.0, s))
+		grid(st, 4, 24)
+		st.generate_normals()
+		pirate.append([coloured(st.commit(), "46508a", .12, "2b3160"), Transform3D.IDENTITY])
+		pirate += cord(range(17).map(func(c: int) -> Vector3: return sail.call(c / 8.0 - 1, 1, s)), .013, gold[0], .6)
+	var bone := "fff6e2"
+	pirate.append([coloured(ball, bone, .2, "c9b594"), place(Vector3(0, .155, .25), Vector3.ZERO, Vector3(.062, .054, .03))])
+	pirate.append([coloured(ball, bone, .2, "c9b594"), place(Vector3(0, .108, .248), Vector3.ZERO, Vector3(.036, .03, .024))])
+	for s: int in [-1, 1]:
+		pirate.append([coloured(ball, "20243c"), place(Vector3(s * .025, .15, .272), Vector3.ZERO, Vector3(.017, .02, .012))])
+		pirate += cord([Vector3(-s * .085, .065, .245), Vector3(s * .085, .125, .237)], .011, bone, .2)
+	worn.call("pirate", pirate, Vector3(0, .02, -.03), Vector3(-.22, 0, .07))
+
+	# Flowers on a green wreath; the comb stands in the middle.
+	var wreath := [[coloured(torus(.245, .02, 40, 6), "4f9a3c", .1, "2a5a22"), Transform3D.IDENTITY]]
+	var petal := sphere(1, 7, 3)
+	for i in 22:
+		var a := TAU * i / 22
+		wreath.append([coloured(petal, "66b848" if i % 2 else "3f8a35", .15, "2a5a22"), place(Vector3(sin(a) * .25, .012 - .024 * (i % 2), cos(a) * .25), Vector3(0, a + (.7 if i % 2 else -.7), 0), Vector3(.02, .012, .055))])
+	for i in 9:
+		var a := TAU * (i + .5) / 9 # none in the middle in front, where the comb hangs
+		var big := 1.0 if i % 2 else .8
+		var hue: String = ["ff7fb0", "fff4e2", "ffb52e", "a98bff", "ff6a5e"][i % 5]
+		var stand := Transform3D(Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, -.5), Vector3(sin(a) * .262, .022, cos(a) * .262))
+		for k in 5:
+			var b := TAU * k / 5
+			wreath.append([coloured(petal, hue, .1, Color(hue).darkened(.2).to_html(false)), stand * place(Vector3(sin(b), cos(b), 0) * .036 * big, Vector3.ZERO, Vector3(.029, .029, .014) * big)])
+		wreath.append([coloured(petal, "ffd84a" if i % 5 != 2 else "8a4a1c", .2), stand * place(Vector3(0, 0, .012), Vector3.ZERO, Vector3.ONE * .02 * big)])
+	worn.call("flowers", wreath, Vector3(0, -.01, -.02), Vector3(-.3, 0, 0))
+
+	# The king's crown: points with pearls, a jewelled band, red velvet inside.
+	var crown := [[coloured(blob(func(p: Vector3) -> float: return ell(p, Vector3.ZERO, Vector3(.165, .15, .165)), 24), "c81e3c", .15, "6d0c20"), place(Vector3(0, .05, 0))]]
+	var ring := SurfaceTool.new()
+	ring.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for r in 5:
+		for c in 57:
+			var k := absf(fposmod(c / 8.0, 1) * 2 - 1)
+			var h := lerpf(.1 + .13 * pow(k, 1.4), -.03, r / 4.0)
+			var wide := .185 + .16 * maxf(0, h) * k
+			ring.add_vertex(Vector3(cos(TAU * c / 56) * wide, h, sin(TAU * c / 56) * wide))
+	grid(ring, 4, 56)
+	ring.generate_normals()
+	crown.append([coloured(ring.commit(), gold[0], .7, gold[2]), Transform3D.IDENTITY])
+	for h: float in [-.025, .045]:
+		crown.append([coloured(torus(.19, .012, 40, 6), "fff0b0", .8, gold[2]), place(Vector3(0, h, 0))])
+	for i in 7:
+		var a := PI / 2 - TAU * i / 7
+		var tip := Vector3(sin(a) * .222, .24, cos(a) * .222)
+		crown.append([coloured(petal, "fff3dc", .8, "cdb48c"), place(tip, Vector3.ZERO, Vector3.ONE * .024)])
+		a += TAU / 14
+		crown.append([coloured(petal, ["e8284a", "2f86e8", "2fb56a"][i % 3], .9), place(Vector3(sin(a) * .194, .01, cos(a) * .194), Vector3(0, a, 0), Vector3(.022, .026, .012))])
+	worn.call("crown", crown, Vector3(0, .035, -.04), Vector3(-.2, 0, .14), .1)
 
 
 ## A point around the classic chicken: at the angle `a` (0 is in front) and the height

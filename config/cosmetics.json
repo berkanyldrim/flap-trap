@@ -5,6 +5,9 @@
   "ads": {"every": 5, "reward": 25, "day": 5},
   "items": [
     {"id": "classic", "slot": "chicken", "starter": true, "name": {"tr": "Klasik Tavuk", "en": "Classic Chicken"}},
+    {"id": "chick", "slot": "chicken", "price": 200, "currency": "pearls", "name": {"tr": "Civciv", "en": "Chick"}},
+    {"id": "silkie", "slot": "chicken", "price": 250, "currency": "pearls", "name": {"tr": "İpek Tavuk", "en": "Silkie"}},
+    {"id": "rooster", "slot": "chicken", "price": 300, "currency": "pearls", "name": {"tr": "Horoz", "en": "Rooster"}},
     {"id": "white", "slot": "color", "starter": true, "name": {"tr": "Beyaz", "en": "White"}, "body": "#fffaf0", "wing": "#fff6e6"},
     {"id": "yellow", "slot": "color", "starter": true, "name": {"tr": "Sarı", "en": "Yellow"}, "body": "#ffc91f", "wing": "#ffb300"},
     {"id": "brown", "slot": "color", "starter": true, "name": {"tr": "Kahverengi", "en": "Brown"}, "body": "#d08a4c", "wing": "#a9622f"},
@@ -15,8 +18,19 @@
     {"id": "none", "slot": "hat", "starter": true, "name": {"tr": "Şapkasız", "en": "No Hat"}},
     {"id": "propeller", "slot": "hat", "starter": true, "name": {"tr": "Pervaneli Şapka", "en": "Propeller Cap"}},
     {"id": "straw", "slot": "hat", "starter": true, "name": {"tr": "Hasır Şapka", "en": "Straw Hat"}},
+    {"id": "flowers", "slot": "hat", "price": 60, "currency": "pearls", "name": {"tr": "Çiçek Tacı", "en": "Flower Crown"}},
+    {"id": "chef", "slot": "hat", "price": 80, "currency": "pearls", "name": {"tr": "Aşçı Şapkası", "en": "Chef Hat"}},
+    {"id": "cowboy", "slot": "hat", "price": 100, "currency": "pearls", "name": {"tr": "Kovboy Şapkası", "en": "Cowboy Hat"}},
+    {"id": "pirate", "slot": "hat", "price": 120, "currency": "pearls", "name": {"tr": "Korsan Şapkası", "en": "Pirate Hat"}},
+    {"id": "wizard", "slot": "hat", "price": 150, "currency": "pearls", "name": {"tr": "Büyücü Şapkası", "en": "Wizard Hat"}},
+    {"id": "crown", "slot": "hat", "price": 200, "currency": "pearls", "name": {"tr": "Kral Tacı", "en": "King's Crown"}},
     {"id": "scarf_blue", "slot": "neck", "starter": true, "name": {"tr": "Mavi Fular", "en": "Blue Scarf"}},
     {"id": "scarf_red", "slot": "neck", "starter": true, "name": {"tr": "Kırmızı Fular", "en": "Red Scarf"}},
+    {"id": "dots", "slot": "neck", "price": 40, "currency": "pearls", "name": {"tr": "Puantiyeli Fular", "en": "Polka Dot Scarf"}},
+    {"id": "plaid", "slot": "neck", "price": 40, "currency": "pearls", "name": {"tr": "Ekose Fular", "en": "Plaid Scarf"}},
+    {"id": "stars", "slot": "neck", "price": 60, "currency": "pearls", "name": {"tr": "Yıldızlı Fular", "en": "Starry Scarf"}},
+    {"id": "rainbow", "slot": "neck", "price": 80, "currency": "pearls", "name": {"tr": "Gökkuşağı Fular", "en": "Rainbow Scarf"}},
+    {"id": "bowtie", "slot": "neck", "price": 80, "currency": "pearls", "name": {"tr": "Papyon", "en": "Bow Tie"}},
     {"id": "dust", "slot": "splash", "starter": true, "name": {"tr": "Toz Bulutu", "en": "Dust Cloud"}},
     {"id": "sun", "slot": "theme", "starter": true, "name": {"tr": "Güneşli Bahçe", "en": "Sunny Garden"}},
     {"id": "night", "slot": "theme", "starter": true, "name": {"tr": "Fener Gecesi", "en": "Lantern Night"}},
@@ -26,6 +40,10 @@
     {"id": "lanterns", "slot": "versus", "price": 80, "currency": "pearls", "name": {"tr": "Uçan Fenerler", "en": "Sky Lanterns"}},
     {"id": "blossom", "slot": "versus", "price": 80, "currency": "pearls", "name": {"tr": "Çiçek Yağmuru", "en": "Blossom Rain"}},
     {"id": "aurora", "slot": "versus", "price": 120, "currency": "pearls", "name": {"tr": "Kuzey Işıkları", "en": "Northern Lights"}},
-    {"id": "royal", "slot": "versus", "price": 150, "currency": "pearls", "name": {"tr": "Kraliyet", "en": "Royal"}}
+    {"id": "royal", "slot": "versus", "price": 150, "currency": "pearls", "name": {"tr": "Kraliyet", "en": "Royal"}},
+    {"id": "sunset", "slot": "versus", "price": 100, "currency": "pearls", "name": {"tr": "Çiftlikte Akşam", "en": "Farm Sunset"}},
+    {"id": "candy", "slot": "versus", "price": 100, "currency": "pearls", "name": {"tr": "Şeker Diyarı", "en": "Candy Land"}},
+    {"id": "storm", "slot": "versus", "price": 150, "currency": "pearls", "name": {"tr": "Fırtına", "en": "Storm"}},
+    {"id": "lava", "slot": "versus", "price": 150, "currency": "pearls", "name": {"tr": "Lav", "en": "Lava"}}
   ]
 }

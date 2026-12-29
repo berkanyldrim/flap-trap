@@ -8,10 +8,10 @@
 
 [sub_resource type="StyleBoxFlat" id="shade"]
 bg_color = Color(0, 0, 0, 0.55)
-corner_radius_top_left = 16
-corner_radius_top_right = 16
-corner_radius_bottom_right = 16
-corner_radius_bottom_left = 16
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
 
 [node name="Tile" type="Button"]
 custom_minimum_size = Vector2(0, 108)
@@ -71,15 +71,13 @@ stretch_mode = 5
 
 [node name="Lock" type="Panel" parent="Box/Picture"]
 visible = false
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -16.0
-offset_top = -16.0
-offset_right = 16.0
-offset_bottom = 16.0
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -25.0
+offset_top = 1.0
+offset_right = -1.0
+offset_bottom = 25.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("shade")
 
@@ -87,10 +85,10 @@ theme_override_styles/panel = SubResource("shade")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 6.0
-offset_top = 6.0
-offset_right = -6.0
-offset_bottom = -6.0
+offset_left = 5.0
+offset_top = 5.0
+offset_right = -5.0
+offset_bottom = -5.0
 mouse_filter = 2
 texture = ExtResource("lock")
 expand_mode = 1

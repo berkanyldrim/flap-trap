@@ -75,7 +75,7 @@ rotation_degrees = Vector3(-40, -10, 0)
 light_energy = 0.9
 
 [node name="Camera" type="Camera3D" parent="View"]
-position = Vector3(0, 1.17, 2.75)
+position = Vector3(0, 1.2, 2.9)
 rotation_degrees = Vector3(-3, 0, 0)
 fov = 25.0
 current = true

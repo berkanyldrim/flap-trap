@@ -12,8 +12,8 @@ signal spun(by: float) ## a finger turns the chicken, in radians
 signal released
 signal arranged ## the free space for the chicken changed
 
-const SLOTS := {"chicken": "Tavuk", "color": "Renk", "hat": "Şapka", "neck": "Boyun", "splash": "GÜM!", "theme": "Tema", "versus": "VS"} ## the tabs of the wardrobe
-const SHELVES := {"Tümü": [], "Renkler": ["color"], "Aksesuar": ["chicken", "hat", "neck", "splash"], "VS": ["versus"]} ## the tabs of the shop, and the slots in each
+const SLOTS := {"chicken": "Tavuk", "color": "Renk", "hat": "Şapka", "neck": "Fular", "splash": "GÜM!", "theme": "Tema", "versus": "VS"} ## the tabs of the wardrobe
+const SHELVES := {"Tümü": [], "Tavuk": ["chicken"], "Renk": ["color"], "Şapka": ["hat"], "Fular": ["neck"], "VS": ["versus"]} ## the tabs of the shop, and the slots in each
 const MODES := {
 	"ranked": "Boss yok, lig puanı var. Elmas lige tırman!",
 	"online": "Hemen bir rakip bul, boss'a dikkat et.",
@@ -472,6 +472,11 @@ func _try_on(item: Dictionary) -> void:
 	look_changed.emit(_wearing)
 
 
+## The player's own chicken with the item on. A hat would hide what tells chickens apart.
+func _shown(item: Dictionary) -> Dictionary:
+	return Online.profile.loadout.merged({"chicken": {"chicken": item.id, "hat": "none"}}.get(item.slot, {item.slot: item.id}), true)
+
+
 ## Shows an item on a tile. Returns the label with its name.
 func _picture(tile: Button, item: Dictionary) -> Label:
 	var called: Label = tile.get_node("Box/Name")
@@ -483,7 +488,8 @@ func _picture(tile: Button, item: Dictionary) -> Label:
 		tile.get_node("Box/Picture").color = Color.TRANSPARENT
 		var face: Face = tile.get_node("Box/Picture/Face")
 		face.show()
-		face.draw_chicken(Online.profile.loadout.merged({item.slot: item.id}, true))
+		face.aim(item.slot)
+		face.draw_chicken(_shown(item))
 	return called
 
 
@@ -606,7 +612,7 @@ func _watched() -> void:
 
 func _choose(item: Dictionary) -> void:
 	_offer = item
-	look_changed.emit(Online.profile.loadout.merged({item.slot: item.id}, true))
+	look_changed.emit(_shown(item))
 	_draw_offer()
 	_preview(item)
 

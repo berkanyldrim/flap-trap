@@ -5,6 +5,8 @@ extends Panel
 
 @export var yaw := .3
 @export var across := 42 ## its size
+## Where the camera stands to show an item: its height and distance. Others show the head.
+const VIEWS := {"chicken": Vector2(.92, 4.2), "hat": Vector2(1.24, 3.2), "neck": Vector2(.78, 2.7)}
 static var _next := 0 ## the frame that the newest face waits for
 var left := -1.0: ## of the time for a move, from 1 to 0; below 0 no clock runs
 	set(value):
@@ -22,6 +24,14 @@ func _ready() -> void:
 		$Disc.offset_top = 5
 		$Disc.offset_right = -5
 		$Disc.offset_bottom = -5
+
+
+## Turns and frames the picture so that an item of this slot can be seen well.
+func aim(slot: String) -> void:
+	if VIEWS.has(slot):
+		$View/Camera.position = Vector3(0, VIEWS[slot].x, VIEWS[slot].y)
+	if slot == "chicken":
+		yaw = .75 # the tail shows
 
 
 ## One face a frame: a whole ranking at once would stop the game for a moment.

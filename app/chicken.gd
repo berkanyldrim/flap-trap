@@ -251,7 +251,7 @@ func _clean() -> void:
 		_hat.position = Vector3.ZERO
 		_hat.scale = Vector3.ONE
 		_hat.show()
-	_comb.visible = _hat == null or _hat.has_meta("comb") # most hats cover it
+	_comb.visible = _hat == null or _hat.has_meta("comb") and not _comb.has_meta("soft") # most hats cover it, and all press down fluff
 
 
 func new_splash() -> CPUParticles3D:
