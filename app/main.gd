@@ -161,21 +161,46 @@ func show_menu() -> void:
 	_rest = _aim
 
 
-## Nothing of the world shows behind the VS screen, so it is not drawn. Before
-## the first match it is drawn for a moment, with everything that can turn up
-## later: a phone prepares each effect the first time it sees it, and that must
-## not happen in the middle of a move.
+## Nothing of the world shows behind the VS screen, so it is not drawn.
 func _on_versus() -> void:
 	get_viewport().disable_3d = versus.visible and not _kept.is_empty()
-	if not versus.visible or not mode or _kept:
-		return
+
+
+## Draws everything that can turn up in a match, while boot.gd covers the screen:
+## a phone prepares each effect the first time it sees it, and that must not
+## happen on a tap or in the middle of a move. One kind of paint a frame, so that
+## the bar on the cover moves: `done` is called after each kind, and twice more.
+func prepare(done: Callable) -> void:
+	const SCRAPS := 1 << 19 # a layer that nothing else is on
+	var seen := camera.cull_mask
+	var casting: int = $Sun.shadow_caster_mask
+	camera.cull_mask = SCRAPS
+	$Sun.shadow_caster_mask = SCRAPS
+	await get_tree().process_frame # the menu, the sky and the glow
+	await get_tree().process_frame
+	done.call()
+	for i in Paints.KINDS.size():
+		var scrap := Paints.scrap(i)
+		for n: GeometryInstance3D in scrap.get_children():
+			n.layers = SCRAPS
+		add_child(scrap)
+		scrap.global_transform = camera.global_transform.translated_local(Vector3(0, 0, -8))
+		await get_tree().process_frame
+		await get_tree().process_frame # drawn by now
+		scrap.queue_free()
+		done.call()
+	camera.cull_mask = seen
+	$Sun.shadow_caster_mask = casting
 	var all := Node3D.new()
+	var kept: Array[PackedScene] = []
 	for path in ["models/wings", "models/shield", "models/corn", "models/splat", "models/stars", "models/egg", "models/bale", "models/stone", "models/dust", "models/plumes"] + Duel.BOSSES.map(func(b: String) -> String: return "models/" + b):
-		_kept.append(load("res://%s.scn" % path))
-		all.add_child(_kept[-1].instantiate())
-	var dome: MeshInstance3D = chickens[0]._dome.duplicate()
-	dome.show()
-	all.add_child(dome)
+		kept.append(load("res://%s.scn" % path))
+		all.add_child(kept[-1].instantiate())
+	for other: Node3D in [chickens[0]._dome, _you, boss._counts[0], board._target]:
+		all.add_child(other.duplicate())
+		all.get_child(-1).show()
+		if other is Label3D:
+			all.get_child(-1).text = "1"
 	for look in Mark.LOOKS.size():
 		all.add_child(Mark.new())
 		all.get_child(-1).put(0, look)
@@ -188,7 +213,9 @@ func _on_versus() -> void:
 		await get_tree().process_frame
 	all.queue_free()
 	stage.close()
-	get_viewport().disable_3d = versus.visible
+	_kept = kept
+	_on_versus()
+	done.call()
 
 
 func _on_petted() -> void:
@@ -904,11 +931,11 @@ func send(seq: int, to: int) -> void:
 ## Turns effects off while the picture stays under 55 frames a second, and draws
 ## fewer pixels under 40. Twice in a row, so that one hiccup does not count.
 func keep_up(dt: float) -> void:
-	if _slow == 2 or dt > .15 or versus.visible: # a scene being loaded says nothing, nor does a world that is not drawn
+	if _slow == 2 or dt > .5 or versus.visible or not _kept: # a scene being loaded says nothing, nor does a world that is not drawn
 		return
 	_frames += 1
 	_took += dt
-	if _frames < 120:
+	if _frames < 120 and _took < 3: # a very slow phone need not wait for 120 frames
 		return
 	_late = _late + 1 if _took / _frames > 1 / [55.0, 40.0][_slow] else 0
 	if _late == 2:

@@ -149,11 +149,14 @@ Uygulama Compatibility (OpenGL) ile çizer. [Godot'nun listesine](https://github
 
 120 karenin ortalaması art arda iki kez saniyede 55 karenin altında kalırsa `main.gd` SSAO, parlama ve huzmeleri kapatır; 40'ın altında kalırsa çözünürlüğü de azaltır. Bulduğu seviyeyi bir hafta hatırlar, böylece yavaş bir telefon her açılışta yeniden takılmaz.
 
-**Eski telefonlar için** (28 Aralık 2026):
+**Eski telefonlar için** (28-29 Aralık 2026):
 
 - `bake.gd` her modeli kaydederken `lighten` ile hafifletir: aynı malzemeli hareketsiz parçalar birleşir ve her ağın daha az üçgenli halleri eklenir. Godot, fark 2 pikselin altındaysa sadesini çizer (`mesh_lod/lod_change/threshold_pixels`).
 - Ot, çiçek, çalı ve ağaçlar çimin 7 birimlik parçalarına bölünür (`patches`); ekranın dışındaki parça çizilmez.
-- VS ekranı açıkken arkasındaki dünya çizilmez. İlk maçtan önce, o ekranın arkasında bütün efektler bir kez gösterilir; telefon onları hamlenin ortasında hazırlamak zorunda kalmaz.
+- VS ekranı açıkken arkasındaki dünya çizilmez.
+- **Açılış** (Galaxy A07'de ilk açılışta 30, ilk maçta 25-30 saniye donma görüldü, 29 Aralık 2026): telefon her malzeme türünün gölgelendiricisini ilk gördüğünde derler ve bu sırada durur. Bu yüzden oyun `boot.tscn` ile açılır: oyunun adı ve bir çubuk görünürken bütün türler tek tek hazırlanır (`main.gd` içinde `prepare`), "oyna"ya veya hamleye iş kalmaz. Telefon sonucu saklar; uzun bekleme yalnızca kurulumdan ve güncellemeden sonradır.
+- 3D her şey `paints.gd` içindeki 16 malzeme türünden birini kullanır (`Paints.KINDS`). Yeni bir özellik karışımı yeni bir tür demektir ve eski telefonda saniyeler sürer; `bake.gd` malzemeleri türlerine uydurur, `tests/check.gd` yabancı tür bulursa hata verir.
+- Yavaş telefonda önce efektler, sonra çözünürlük kısılır (`keep_up`); çok yavaş olan bunu en geç 6 saniyede yapar.
 - Yuvarlak tavuk resimleri kare başına bir tane çizilir, sonra durur.
 
 **Tavuklar uygulama ikonundaki tavuğa benzer** (Beko, 28 Aralık 2026). Stüdyoların boyalı görünüm için kullandığı yöntemlerden telefona uyanlar:

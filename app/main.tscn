@@ -61,6 +61,8 @@ glow_hdr_threshold = 0.92
 
 [sub_resource type="StandardMaterial3D" id="mote_look"]
 shading_mode = 0
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
 albedo_color = Color(1, 0.97, 0.8, 1)
 
 [sub_resource type="SphereMesh" id="mote"]

@@ -50,6 +50,7 @@ func _ready() -> void:
 	var paint := StandardMaterial3D.new()
 	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	paint.albedo_color = DANGER
+	Paints.settle(paint)
 	var dart := PrismMesh.new() # points the way it flies
 	dart.size = Vector3(.2, .2, .05)
 	for i in 6:

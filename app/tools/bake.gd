@@ -250,6 +250,8 @@ func settled(m: MeshInstance3D) -> ArrayMesh:
 
 
 func with_lods(mesh: Mesh) -> ArrayMesh:
+	if mesh.surface_get_material(0) is BaseMaterial3D:
+		Paints.settle(mesh.surface_get_material(0))
 	var st := SurfaceTool.new()
 	st.create_from(mesh, 0)
 	st.index()
