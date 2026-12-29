@@ -18,8 +18,8 @@ func TestCatalog(t *testing.T) {
 	if err != nil || got["hat"] != "straw" || got["chicken"] != c.Default["chicken"] || c.Default["hat"] == "straw" {
 		t.Fatalf("%v %v", got, err)
 	}
-	for _, bad := range []Loadout{{"hat": "crown"}, {"neck": "straw"}, {"cape": "none"}} {
-		if _, err := c.Dress(bad, []Ref{{"hat", "crown"}}); err == nil {
+	for _, bad := range []Loadout{{"hat": "halo"}, {"neck": "straw"}, {"cape": "none"}} {
+		if _, err := c.Dress(bad, []Ref{{"hat", "halo"}}); err == nil {
 			t.Errorf("%v was allowed", bad)
 		}
 	}
@@ -32,6 +32,9 @@ func TestCatalog(t *testing.T) {
 	if _, err := c.Dress(Loadout{"versus": "aurora", "theme": "night"}, []Ref{{"versus", "aurora"}}); err != nil {
 		t.Error(err)
 	}
+	if it, err := c.ForSale(Ref{"chicken", "rooster"}); err != nil || it.Currency != Pearls || it.Price <= 0 {
+		t.Error(it, err)
+	}
 	if it, err := c.ForSale(Ref{"color", "pink"}); err != nil || it.Currency != Crumbs || it.Price <= 0 {
 		t.Error(it, err)
 	}
@@ -40,11 +43,11 @@ func TestCatalog(t *testing.T) {
 			t.Error(ref, "is for sale")
 		}
 	}
-	c.Items = append(c.Items, Item{Ref: Ref{"hat", "crown"}})
-	if _, err := c.Dress(Loadout{"hat": "crown"}, nil); err == nil {
+	c.Items = append(c.Items, Item{Ref: Ref{"hat", "halo"}})
+	if _, err := c.Dress(Loadout{"hat": "halo"}, nil); err == nil {
 		t.Error("wore an item without owning it")
 	}
-	if _, err := c.Dress(Loadout{"hat": "crown"}, []Ref{{"hat", "crown"}}); err != nil {
+	if _, err := c.Dress(Loadout{"hat": "halo"}, []Ref{{"hat", "halo"}}); err != nil {
 		t.Error(err)
 	}
 }
