@@ -156,7 +156,7 @@ Uygulama Compatibility (OpenGL) ile çizer. [Godot'nun listesine](https://github
 - VS ekranı açıkken arkasındaki dünya çizilmez.
 - **Açılış** (Galaxy A07'de ilk açılışta 30, ilk maçta 25-30 saniye donma görüldü, 29 Aralık 2026): telefon her malzeme türünün gölgelendiricisini ilk gördüğünde derler ve bu sırada durur. Bu yüzden oyun `boot.tscn` ile açılır: oyunun adı ve bir çubuk görünürken bütün türler tek tek hazırlanır (`main.gd` içinde `prepare`), "oyna"ya veya hamleye iş kalmaz. Telefon sonucu saklar; uzun bekleme yalnızca kurulumdan ve güncellemeden sonradır.
 - 3D her şey `paints.gd` içindeki 16 malzeme türünden birini kullanır (`Paints.KINDS`). Yeni bir özellik karışımı yeni bir tür demektir ve eski telefonda saniyeler sürer; `bake.gd` malzemeleri türlerine uydurur, `tests/check.gd` yabancı tür bulursa hata verir.
-- Yavaş telefonda önce efektler, sonra çözünürlük kısılır (`keep_up`); çok yavaş olan bunu en geç 6 saniyede yapar.
+- Yavaş telefonda önce efektler, sonra çözünürlük kısılır (`keep_up`); çok yavaş olanda her basamak yaklaşık 6 saniye sürer.
 - Yuvarlak tavuk resimleri kare başına bir tane çizilir, sonra durur.
 
 **Tavuklar uygulama ikonundaki tavuğa benzer** (Beko, 28 Aralık 2026). Stüdyoların boyalı görünüm için kullandığı yöntemlerden telefona uyanlar:
