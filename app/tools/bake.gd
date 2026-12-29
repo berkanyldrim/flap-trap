@@ -24,7 +24,9 @@ func _init() -> void:
 	for s in [["scarf_blue", "4a97f0"], ["scarf_red", "f2524a"]]:
 		bake_scarf(s[0], s[1])
 	bake_cloths()
-	for s in [["dots", "f2f0ea"], ["plaid", "b3202a"], ["rainbow", "8a4fd8"], ["stars", "ffc83a"]]:
+	for s in [["dots", "f2f0ea"], ["plaid", "b3202a"], ["stars", "ffc83a"],
+			["flag_tr", "e30a17"], ["flag_az", "00a3d9"], ["flag_de", "ffce00"], ["flag_fr", "1c3f9e"], ["flag_it", "0a9a4c"],
+			["flag_es", "c8102e"], ["flag_gb", "c8102e"], ["flag_br", "0a9a4c"], ["flag_ar", "75b5e6"], ["flag_jp", "d0183c"]]:
 		bake_scarf(s[0], s[1], "cloth_" + s[0])
 	bake_bowtie()
 	bake_shop_hats()
@@ -1016,8 +1018,10 @@ func bake_scarf(id: String, color: String, print_ := "") -> void:
 			var p := on_body(a, h, .022 + .02 * sin(PI * minf(v * 2.2, 1)) + .009 * fold)
 			var tone := lerpf(.55, 1.0, smoothstep(0, .3, v)) * (1 + .14 * fold) * (.42 if row > 9 else 1.0)
 			st.set_color(Color(cloth.r * tone, cloth.g * tone, cloth.b * tone, .12))
-			# A print keeps its size where the cloth is long; the rainbow follows the edge.
-			st.set_uv(Vector2(3.0 * c / cols, drop * v * 1.45 if print_ and id != "rainbow" else v))
+			if id.begins_with("flag_"): # one flag across the front; its stripes follow the edge
+				st.set_uv(Vector2(clampf(a / 2.1 + .5, .01, .99), lerpf(.01, .99, v)))
+			else: # a print keeps its size where the cloth is long
+				st.set_uv(Vector2(3.0 * c / cols, drop * v * 1.45 if print_ else v))
 			st.add_vertex(p - at)
 	grid(st, vs.size() - 1, cols)
 	st.generate_normals()
@@ -1036,7 +1040,6 @@ func bake_scarf(id: String, color: String, print_ := "") -> void:
 ## Printed cloths. The plumage shader multiplies by twice the paint, which is linear.
 func bake_cloths() -> void:
 	var size := 256
-	var bands := ["e8343c", "ff8a1f", "ffd02e", "3fb45c", "2f86e8", "8a4fd8"]
 	var cloths := {
 		"dots": func(u: float, v: float) -> Color: # rows are shifted by half
 			var q := Vector2(u * 4, v * 4)
@@ -1046,7 +1049,6 @@ func bake_cloths() -> void:
 			var across := int(fposmod(u * 3, 1) < .5) + int(fposmod(v * 3, 1) < .5)
 			var thin := absf(fposmod(u * 3, 1) - .25) < .025 or absf(fposmod(v * 3, 1) - .25) < .025
 			return Color("f4c069") if thin else [Color("f0444a"), Color("b32632"), Color("54242e")][across],
-		"rainbow": func(_u: float, v: float) -> Color: return Color(bands[clampi(int(v * 6), 0, 5)]),
 		"stars": func(u: float, v: float) -> Color:
 			var q := Vector2(u * 3, v * 3)
 			q.x += .5 * (floori(q.y) % 2)
@@ -1054,6 +1056,8 @@ func bake_cloths() -> void:
 			var a := absf(fposmod(atan2(q.x, -q.y), TAU / 5) - TAU / 10) / (TAU / 10) # 0 between two tips, 1 at a tip
 			return Color("ffd257") if q.length() < lerpf(.13, .34, a * a) else Color("4457c8"),
 	}
+	for land: String in ["tr", "az", "de", "fr", "it", "es", "gb", "br", "ar", "jp"]:
+		cloths["flag_" + land] = flag.bind(land)
 	for called: String in cloths:
 		var image := Image.create(size, size, false, Image.FORMAT_RGB8)
 		for y in size:
@@ -1062,6 +1066,53 @@ func bake_cloths() -> void:
 				c = c.srgb_to_linear()
 				image.set_pixel(x, y, Color(c.r / 2, c.g / 2, c.b / 2))
 		keep("cloth_" + called, image)
+
+
+## The colour of a country's flag at a place on the cloth. Emblems sit a little
+## low, because the wattles hang over the middle of the upper edge.
+func flag(u: float, v: float, land: String) -> Color:
+	var drop := 1 - 1.4 * absf(u - .5) # the cloth is shorter at the sides; emblems must not bend with it
+	var p := Vector2((u - .5) * 1.95, v * drop - .55) # in heights of the cloth
+	var row := clampi(int(v * 3), 0, 2)
+	var column := 0 if u < .36 else 1 if u < .64 else 2
+	match land:
+		"tr", "az":
+			var big := 1.0 if land == "tr" else .56
+			var q := (p + Vector2(.0, .0 if land == "tr" else .05)) / big
+			var moon := (q + Vector2(.07, 0)).length() < .2 and (q + Vector2(.02, 0)).length() > .16
+			if moon or in_star(q - Vector2(.15, 0), .1, 5 if land == "tr" else 8):
+				return Color("ffffff")
+			return Color("e30a17") if land == "tr" else [Color("00a3d9"), Color("e4002b"), Color("12a14b")][row]
+		"de":
+			return [Color("26262b"), Color("e01a1a"), Color("ffce00")][row]
+		"fr":
+			return [Color("1c3f9e"), Color("ffffff"), Color("ef4135")][column]
+		"it":
+			return [Color("0a9a4c"), Color("ffffff"), Color("d9303a")][column]
+		"es":
+			return Color("ffc72c") if v > .27 and v < .75 else Color("c8102e")
+		"gb":
+			var along := absf(absf(p.x) * .5 - absf(p.y)) * .89 # from the diagonals
+			var cross := minf(absf(p.x), absf(p.y))
+			if cross < .07 or cross >= .115 and along < .025:
+				return Color("d5152f")
+			return Color("ffffff") if cross < .115 or along < .07 else Color("1f3a8f")
+		"br":
+			if p.length() < .17:
+				return Color("ffffff") if absf(p.y + .02 - p.x * .2) < .022 else Color("2b4aa8")
+			return Color("ffdf1c") if absf(p.x) / .62 + absf(p.y) / .36 < 1 else Color("0a9a4c")
+		"ar":
+			var rays := .085 + .035 * absf(cos(atan2(p.y, p.x) * 8))
+			return Color("f6b40e") if (p + Vector2(0, .05)).length() < rays else [Color("75b5e6"), Color("ffffff"), Color("75b5e6")][row]
+	return Color("d0183c") if p.length() < .23 else Color("ffffff")
+
+
+func in_star(p: Vector2, r: float, tips: int) -> bool:
+	var a := absf(fposmod(atan2(p.x, -p.y), TAU / tips) - PI / tips) # 0 between two tips
+	var inner := r * (.382 if tips == 5 else .6)
+	var tip := Vector2(cos(PI / tips), sin(PI / tips)) * r
+	var edge := tip - Vector2(inner, 0)
+	return edge.cross(Vector2(cos(a), sin(a)) * p.length() - Vector2(inner, 0)) > 0
 
 
 ## A satin bow under the beak on a narrow band.

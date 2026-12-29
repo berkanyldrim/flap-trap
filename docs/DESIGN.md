@@ -106,7 +106,7 @@ Tavuk tek parça model değildir, yuvalardan oluşur:
 - Uygulamada her eşya bir sahnedir: `app/cosmetics/<yuva>/<id>.scn`. Renk yalnızca listedeki iki değerdir.
 - **VS arka planı** bir gölgelendiricidir: `app/cosmetics/versus/<id>.gdshader`. İsimler koyu bir şeridin üstünde yazar, her arka planda okunur. 2'si herkesindir (Güneş Işınları, Su Halkaları), 8'i satılıktır. Bota karşı maçtan önce de 3 saniye görünür; mağazada ve **Tavuğum**'da dokununca tam ekran açılır.
 - **Tavuk türleri:** Klasik herkesindir; Civciv, İpek Tavuk ve Horoz satılıktır. Hepsi `bake_chicken(tür)` ile yapılır: gövde, hareketler ve bağlantı noktaları ortaktır, tüy, ibik, kuyruk ve boy değişir. Renkler hepsine uygulanır.
-- **Desenli fularlar** `bake_cloths` içindeki kumaşlardan yapılır (`models/cloth_*.res`). Yeni desen orada bir satırdır.
+- **Desenli fularlar** `bake_cloths` içindeki kumaşlardan yapılır (`models/cloth_*.res`). Yeni desen orada bir satırdır. Ülke bayrakları `flag` içindedir: Türkiye, Azerbaycan, Almanya, Fransa, İtalya, İspanya, Birleşik Krallık, Brezilya, Arjantin, Japonya. Gökkuşağı renkli eşya yapılmaz (Berkan, 29 Aralık 2026).
 - Mağazada ve **Tavuğum**'da küçük resim eşyanın yuvasına göre çekilir (`Face.aim`): tavuk boydan, şapka ve fular yakından.
 - Şapkalar bir kez yapılır, bu şartlara uyan her tavuğa takılır. Büyük kafalı bir tavuk için ölçek, bağlantı noktasında ayarlanır.
 
@@ -193,7 +193,7 @@ Karar 25 Aralık 2026'da verildi. Cüzdan, Ekmek kırıntısı, mağaza ekranı 
 
 - **İki para:** *Ekmek kırıntısı* (oyun parası) oynayarak ve ödüllü reklamla kazanılır. *İnci* (özel para) yalnızca gerçek parayla satılır.
 - **Kazanç:** kazanan 20, kaybeden 8 Ekmek kırıntısı alır, 24 saatte en çok 300. Maçı bırakan ya da süresi üç kez dolan almaz. Online'da gelen bota karşı da kazanılır; menüdeki bot maçı telefonda oynandığı için kazandırmaz. Sayılar `config/cosmetics.json` içinde, `earn` altındadır.
-- **Kozmetikler** İnci ile alınır, satılık VS arka planları dahil. 3 tavuk 200 ile 300, 6 şapka 60 ile 200, 4 fular ve papyon 40 ile 80, 8 VS arka planı 80 ile 150 İnci. Birkaç basit eşya Ekmek kırıntısıyla alınır: şimdilik dört tavuk rengi, 300 ile 600 arası. Her eşyanın para birimi (`currency`) ve fiyatı (`price`) `config/cosmetics.json` içinde durur; İnci fiyatları satış başlayana kadar taslaktır. Dosya değişince uygulamadaki kopyası da değişir ve sunucu yeniden başlatılır.
+- **Kozmetikler** İnci ile alınır, satılık VS arka planları dahil. 3 tavuk 200 ile 300, 6 şapka 60 ile 200, 3 desenli ve 10 bayraklı fular ile papyon 40 ile 80, 8 VS arka planı 80 ile 150 İnci. Birkaç basit eşya Ekmek kırıntısıyla alınır: şimdilik dört tavuk rengi, 300 ile 600 arası. Her eşyanın para birimi (`currency`) ve fiyatı (`price`) `config/cosmetics.json` içinde durur; İnci fiyatları satış başlayana kadar taslaktır. Dosya değişince uygulamadaki kopyası da değişir ve sunucu yeniden başlatılır.
 - **Ödüllü reklam:** oyuncu isterse izler, Ekmek kırıntısı alır. Video başına 25, 24 saatte en çok 5 video (öneri, onay bekliyor).
 - **Geçiş reklamı:** 5 maçta bir, yalnızca maç bittikten sonra. Bota karşı maç da sayılır. Sayı sunucu ayarıdır, sürüm çıkmadan değişir.
 - **Reklamsız paket:** İnci ile bir kez alınır, geçiş reklamını kaldırır. Ödüllü reklam isteğe bağlı kalır.
