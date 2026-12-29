@@ -22,6 +22,8 @@ var _wings: Node3D ## golden ones, while it holds them
 var _shield: Node3D ## at its side, until it is needed
 var _dome: MeshInstance3D ## around it, while the shield is raised
 var _glow: ShaderMaterial ## of the dome
+var _face: Node3D ## its expression, null for the usual one
+var _mood := 1.0 ## how much of the expression shows
 var _change: Tween ## the dome opens or closes
 var _flight: Array[ShaderMaterial] = [] ## of the long feathers of its wings
 var _wing := Color.WHITE ## their colour
@@ -50,6 +52,7 @@ static func outfit(loadout: Dictionary) -> Dictionary:
 
 func wear(loadout: Dictionary) -> void:
 	_hat = null
+	_face = null
 	_egg = null
 	for c in get_children():
 		c.free()
@@ -59,6 +62,11 @@ func wear(loadout: Dictionary) -> void:
 	_anim = model.find_child("AnimationPlayer")
 	_anim.playback_default_blend_time = .1
 	_comb = model.find_child("comb")
+	if on.face != "none":
+		_face = load(scene_path("face", on.face)).instantiate()
+		model.find_child("head").add_child(_face)
+		_mood = 1
+		_anim.mixer_applied.connect(_express.bind(model.find_child("head")))
 	for slot in ["hat", "neck"]:
 		if on[slot] != "none":
 			var item: Node3D = load(scene_path(slot, on[slot])).instantiate()
@@ -98,14 +106,14 @@ func wear(loadout: Dictionary) -> void:
 		if item.slot == "color" and item.id == on.color:
 			_tone = Color(item.body)
 			_wing = Color(item.wing)
-			_paint(model, {"body": Color(item.body), "wing": Color(item.wing), "flight": Color(item.wing)})
+			_paint(model, {"body": Color(item.body), "wing": Color(item.wing), "flight": Color(item.wing)}, item.get("spot", ""))
 	stand(position - Vector3.UP * REST) # stays where it is
 
 
 ## A chicken model wears shaders/plumage.gdshader; its outline follows the colour.
-func _paint(model: Node, colors: Dictionary) -> void:
+func _paint(model: Node, colors: Dictionary, spot: String) -> void:
 	_flight.clear()
-	for m: MeshInstance3D in model.find_children("*", "MeshInstance3D"):
+	for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false): # the raised cheeks of a face too
 		var skin := m.mesh.surface_get_material(0) as ShaderMaterial
 		if not skin or not colors.has(skin.resource_name):
 			continue
@@ -115,9 +123,42 @@ func _paint(model: Node, colors: Dictionary) -> void:
 		if skin.next_pass:
 			skin.next_pass = skin.next_pass.duplicate()
 			skin.next_pass.set_shader_parameter("tint", colors[called])
+		if spot and called == "body" and m.get_parent().name != "lid":
+			skin.set_shader_parameter("spot", Color(spot))
+			skin.set_shader_parameter("spotted", 1.0)
 		if called == "flight":
 			_flight.append(skin)
 		m.set_surface_override_material(0, skin)
+
+
+## The upper lid at `open` (0 is shut, 1 awake, more is startled), slanted by the
+## mood. `s` is -1 for the left eye and 1 for the right.
+static func lid(open: float, mood: float, s: int) -> Quaternion:
+	return Quaternion(Vector3.BACK, s * .3 * mood * minf(open, 1)) * Quaternion(Vector3.RIGHT, lerpf(PI / 2, -1.1 if open > 1 else -.85, clampf(open, 0, 1)))
+
+
+static func brow(open: float, mood: float, s: int) -> Vector3:
+	return Vector3(s * .14, .2 + .03 * (open - 1) - .012 * mood, .268)
+
+
+## Puts the chosen expression over the pose, after the animation has set the
+## face. A blink stays a blink.
+func _express(head: Node3D) -> void:
+	for i in 2:
+		var s := 2 * i - 1
+		var side: String = "lr"[i]
+		var open: float = _face.get_meta("open")[i]
+		var mood: float = _face.get_meta("mood")[i]
+		var eye: Node3D = head.get_node("eye_" + side)
+		var cover: Node3D = eye.get_node("flat/lid")
+		var shut := clampf(cover.quaternion.angle_to(lid(1, .9, s)) / 2.4, 0, 1)
+		cover.quaternion = cover.quaternion.slerp(lid(open * (1 - shut), mood, s), _mood)
+		eye.scale = eye.scale.lerp(Vector3.ONE * maxf(1, open), _mood)
+		var above: Node3D = head.get_node("brow_" + side)
+		above.position = above.position.lerp(brow(open, mood, s) + Vector3.UP * _face.get_meta("lift")[i], _mood)
+		above.rotation.z = lerpf(above.rotation.z, s * .5 * mood, _mood)
+	var jaw: Node3D = head.get_node("jaw")
+	jaw.rotation.x = lerpf(jaw.rotation.x, _face.get_meta("jaw"), _mood)
 
 
 ## Shows the powers it has: wings, and a shield (as in Duel: 0, HELD or RAISED).
@@ -160,6 +201,8 @@ func block() -> void:
 
 
 func _process(dt: float) -> void:
+	if _face: # a fright, a win and a defeat have faces of their own
+		_mood = move_toward(_mood, float(_anim.current_animation in ["idle", "walk", "land", "fly"]), dt * 8)
 	for i in 2 if _wings and _wings.visible else 0:
 		_wings.get_child(i).rotation.y = (1 - 2 * i) * (.35 + .35 * sin(Time.get_ticks_msec() * .012))
 	rotation.y = lerp_angle(rotation.y, facing, minf(1, dt * 11))

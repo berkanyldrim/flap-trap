@@ -12,8 +12,7 @@ signal spun(by: float) ## a finger turns the chicken, in radians
 signal released
 signal arranged ## the free space for the chicken changed
 
-const SLOTS := {"chicken": "Tavuk", "color": "Renk", "hat": "Şapka", "neck": "Fular", "splash": "GÜM!", "theme": "Tema", "versus": "VS"} ## the tabs of the wardrobe
-const SHELVES := {"Tümü": [], "Tavuk": ["chicken"], "Renk": ["color"], "Şapka": ["hat"], "Fular": ["neck"], "VS": ["versus"]} ## the tabs of the shop, and the slots in each
+const SLOTS := {"chicken": "Tavuk", "color": "Renk", "face": "Yüz", "hat": "Şapka", "neck": "Fular", "splash": "GÜM!", "theme": "Tema", "versus": "VS"} ## the tabs of the wardrobe and the shop
 const MODES := {
 	"ranked": "Boss yok, lig puanı var. Elmas lige tırman!",
 	"online": "Hemen bir rakip bul, boss'a dikkat et.",
@@ -460,7 +459,6 @@ func _draw_wardrobe() -> void:
 	for c in %Wardrobe.get_children():
 		%Wardrobe.remove_child(c)
 		c.queue_free() # not at once: one of them may have been tapped just now
-	%Wardrobe.columns = 4 if _slot == "color" else 3
 	var one := ButtonGroup.new()
 	for item in Chicken.catalog().items:
 		if item.slot == _slot:
@@ -498,11 +496,6 @@ func _add_tile(item: Dictionary, one: ButtonGroup) -> void:
 	var tile: Button = preload("res://tile.tscn").instantiate()
 	%Wardrobe.add_child(tile)
 	var called := _picture(tile, item)
-	if item.slot == "color":
-		tile.get_node("Box/Picture/Face").hide()
-		var egg: TextureRect = tile.get_node("Box/Picture/Egg")
-		egg.self_modulate = Color(item.body)
-		egg.show()
 	if item.slot == "theme":
 		for color in Look.THEMES[item.id].swatch:
 			var stripe := ColorRect.new()
@@ -531,26 +524,31 @@ func _add_tile(item: Dictionary, one: ButtonGroup) -> void:
 ## first: the item to show, or nothing for the first one that is not owned.
 func open_shop(first := {}) -> void:
 	show_sheet(%Shop)
-	for c in %Shelf.get_children():
-		%Shelf.remove_child(c)
-		c.queue_free()
 	for c in %Shelves.get_children():
 		%Shelves.remove_child(c)
 		c.queue_free()
 	var items: Array = Chicken.catalog().items.filter(func(i: Dictionary) -> bool: return i.has("price"))
-	var tabs := ButtonGroup.new()
-	for shelf: String in SHELVES:
-		var slots: Array = SHELVES[shelf]
-		if slots and not items.any(func(i: Dictionary) -> bool: return i.slot in slots):
-			continue
-		var tab := _tab(shelf, tabs, not slots)
-		%Shelves.add_child(tab)
-		tab.pressed.connect(func() -> void:
-			for tile in %Shelf.get_children():
-				tile.visible = not slots or tile.get_meta("item").slot in slots)
 	if not first:
 		var news := items.filter(func(i: Dictionary) -> bool: return not _owns(i))
 		first = news[0] if news else items[0]
+	var tabs := ButtonGroup.new()
+	for slot: String in SLOTS:
+		if items.any(func(i: Dictionary) -> bool: return i.slot == slot):
+			var tab := _tab(SLOTS[slot], tabs, slot == first.slot)
+			%Shelves.add_child(tab)
+			tab.pressed.connect(_draw_shelf.bind(slot))
+	_choose(first)
+	_draw_shelf(first.slot)
+	if _pays_for_videos():
+		Ads.shared().load_video()
+
+
+## One kind of item at a time: every tile draws a chicken of its own.
+func _draw_shelf(slot: String) -> void:
+	for c in %Shelf.get_children():
+		%Shelf.remove_child(c)
+		c.queue_free()
+	var items: Array = Chicken.catalog().items.filter(func(i: Dictionary) -> bool: return i.has("price") and i.slot == slot)
 	var one := ButtonGroup.new()
 	var chosen: Button
 	for item: Dictionary in items:
@@ -565,15 +563,13 @@ func open_shop(first := {}) -> void:
 		tile.toggled.connect(func(on: bool) -> void:
 			for l: Label in [called, amount]:
 				l.add_theme_color_override("font_color", Look.ink(on)))
-		if item == first:
+		if item == _offer:
 			tile.button_pressed = true
 			chosen = tile
 		tile.pressed.connect(func() -> void:
 			say("")
 			_choose(item))
-	_choose(first)
-	if _pays_for_videos():
-		Ads.shared().load_video()
+	_draw_offer()
 	await get_tree().process_frame
 	await get_tree().process_frame
 	if is_instance_valid(chosen) and chosen.is_inside_tree():

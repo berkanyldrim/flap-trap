@@ -4,7 +4,6 @@
 [ext_resource type="PackedScene" path="res://face.tscn" id="face"]
 [ext_resource type="Texture2D" path="res://icons/crumbs.svg" id="crumbs"]
 [ext_resource type="Texture2D" path="res://icons/check.svg" id="check"]
-[ext_resource type="Texture2D" path="res://icons/egg.svg" id="egg"]
 
 [sub_resource type="StyleBoxFlat" id="shade"]
 bg_color = Color(0, 0, 0, 0.55)
@@ -52,22 +51,6 @@ offset_top = -27.0
 offset_right = 27.0
 offset_bottom = 27.0
 across = 54
-
-[node name="Egg" type="TextureRect" parent="Box/Picture"]
-visible = false
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -22.0
-offset_top = -26.0
-offset_right = 22.0
-offset_bottom = 26.0
-mouse_filter = 2
-texture = ExtResource("egg")
-expand_mode = 1
-stretch_mode = 5
 
 [node name="Lock" type="Panel" parent="Box/Picture"]
 visible = false

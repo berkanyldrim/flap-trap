@@ -264,9 +264,17 @@ func looks() -> void:
 			continue
 		var path := "res://cosmetics/versus/%s.gdshader" % item.id if item.slot == "versus" else Chicken.scene_path(item.slot, item.id)
 		check(ResourceLoader.exists(path), "missing " + path)
+		if item.slot == "face":
+			var face: Node = load(path).instantiate()
+			for key in ["open", "mood", "lift", "jaw"]:
+				check(face.has_meta(key), "the face %s needs %s" % [item.id, key])
+			face.free()
 		if item.slot != "chicken":
 			continue
 		var model: Node = load(path).instantiate()
+		var head := model.find_child("head")
+		for part in ["jaw", "brow_l", "brow_r", "eye_l/flat/lid", "eye_r/flat/lid"]:
+			check(head and head.has_node(part), "%s needs %s in its head for the faces" % [item.id, part])
 		for socket in ["socket_hat", "socket_neck"]:
 			check(model.find_child(socket) is Node3D, item.id + " needs " + socket)
 		check(model.find_child("comb") is Node3D, item.id + " needs a comb")
@@ -278,6 +286,19 @@ func looks() -> void:
 			names[m.mesh.surface_get_material(0).resource_name] = true
 		check(names.has("body") and names.has("wing") and names.has("flight"), item.id + " needs materials body, wing and flight")
 		model.free()
+	var brows := {}
+	for id in ["none", "angry", "cry"]:
+		var chicken := Chicken.new()
+		root.add_child(chicken)
+		chicken.wear({"color": "dalmatian", "face": id})
+		chicken.find_child("AnimationPlayer", true, false).advance(.1)
+		brows[id] = chicken.find_child("brow_r", true, false).rotation.z
+		var spotted := chicken.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool:
+			var skin := m.get_surface_override_material(0) as ShaderMaterial
+			return skin and skin.get_shader_parameter("spotted") == 1.0)
+		check(spotted.size() > 0, "a spotted colour shows its spots")
+		chicken.free()
+	check(brows.angry > brows.none and brows.none > brows.cry, "a face moves the brows: %s" % brows)
 	for path in ["garden", "stage"]:
 		var place: Node = load("res://models/%s.scn" % path).instantiate()
 		var patches := place.find_children("*", "MultiMeshInstance3D", true, false)
