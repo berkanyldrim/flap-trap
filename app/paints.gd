@@ -41,7 +41,7 @@ static func kind(m: Material) -> String:
 	return m.shader.resource_path if m is ShaderMaterial else str(FEATURES.map(func(f: String) -> int: return int(m.get(f))))
 
 
-## A material of a kind. The first one of each makes Godot build the shader.
+## A material of a kind. Godot builds its shader when it is first drawn.
 static func one(i: int) -> Material:
 	if _made.has(i):
 		return _made[i]
@@ -56,6 +56,12 @@ static func one(i: int) -> Material:
 		settle(m)
 	_made[i] = m
 	return m
+
+
+## How many kinds to prepare in the next frame: more while the phone is quick, as
+## it is once it has kept the results, and one again when a frame took long.
+static func pace(many: int, since: int) -> int:
+	return many * 2 if Time.get_ticks_msec() - since < 50 else 1
 
 
 ## A scrap with a kind of paint, to be drawn once before it is needed.

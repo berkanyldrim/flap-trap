@@ -5,27 +5,22 @@ extends CanvasLayer
 ## the result.
 
 const MAIN := "res://main.tscn"
-const LOAD := 8 ## steps of the bar for the scene itself
+const LOAD := 4 ## steps of the bar for the scene itself
 const PATIENCE := 4000 ## ms after which it says why
 
 var _step := 0
 
 
 func _ready() -> void:
-	%Bar.max_value = Paints.KINDS.size() * 2 + LOAD + 2 # main.gd takes a step for each kind and two more
+	%Bar.max_value = LOAD + Paints.KINDS.size() + 3 # main.gd takes a step for each kind and three more
 	await get_tree().process_frame
 	await get_tree().process_frame # the cover is on the screen
-	for i in Paints.KINDS.size():
-		Paints.one(i)
-		await get_tree().process_frame
-		step()
 	ResourceLoader.load_threaded_request(MAIN)
-	var before := _step
 	var part := []
 	while ResourceLoader.load_threaded_get_status(MAIN, part) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-		%Bar.value = before + part[0] * LOAD
+		%Bar.value = part[0] * LOAD
 		await get_tree().process_frame
-	_step = before + LOAD - 1
+	_step = LOAD - 1
 	step()
 	await get_tree().process_frame
 	var main: Node = ResourceLoader.load_threaded_get(MAIN).instantiate()

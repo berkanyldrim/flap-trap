@@ -45,6 +45,7 @@ func _ready() -> void:
 		tile.node.mesh = mesh
 		tile.node.material_override = _skins[(cell + cell / Duel.SIZE) % 2]
 		tile.node.position = at(cell)
+		tile.node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # it lies inside the frame
 		add_child(tile.node)
 		tile.egg = load("res://models/egg.scn").instantiate()
 		tile.egg.rotation.y = cell * 2.4

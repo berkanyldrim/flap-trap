@@ -149,7 +149,7 @@ static func dress(world: Node3D) -> void:
 		RenderingServer.global_shader_parameter_set(["plumage_shade", "plumage_lit"][i], Color(t.plumage[i]))
 	var sun: DirectionalLight3D = world.get_node("Sun")
 	sun.light_color = t.sun
-	sun.light_energy = t.light
+	sun.light_energy = t.light * (1.0 if sun.shadow_enabled else 2.3) # Godot adds shadowed light in a brighter way
 	var extra := world.get_node("Extra")
 	for old in extra.get_children():
 		old.free()

@@ -7,6 +7,7 @@ extends SceneTree
 const HALF := 3.45 ## half the board's width
 const FPS := 30.0
 const UPSIDE_DOWN := 3 * PI ## a turn and a half, so that fall ends where wet begins
+const SPECK := .22 ## a part smaller than this throws no shadow of its own: nobody would see it
 const HIP := -.15 ## height of the classic chicken's legs in its body
 
 var ball: Mesh
@@ -200,11 +201,11 @@ func lighten(root: Node3D) -> void:
 	for parent: Node in ([root] + root.find_children("*", "Node3D", true, false)).filter(func(n: Node) -> bool: return n.get_child_count() > 0):
 		var alike := {}
 		for m in parent.get_children():
-			# One with a name moves or is looked up. Triplanar paint depends on the place in the mesh.
+			# One with a name moves or is looked up. Triplanar paint turns and stretches with its mesh.
 			if not m is MeshInstance3D or not m.name.begins_with("@") or m.get_child_count() or m.basis.determinant() < 0:
 				continue
 			var look: Material = m.mesh.surface_get_material(0)
-			if look is BaseMaterial3D and (look.uv1_triplanar or look.transparency):
+			if look is BaseMaterial3D and (look.uv1_triplanar and not m.basis.is_equal_approx(Basis()) or look.transparency):
 				continue
 			var a: Array = m.mesh.surface_get_arrays(0)
 			var key := [look, m.cast_shadow, a[Mesh.ARRAY_COLOR] != null, a[Mesh.ARRAY_TANGENT] != null]
@@ -229,6 +230,18 @@ func lighten(root: Node3D) -> void:
 			if not done.has(it.mesh):
 				done[it.mesh] = with_lods(it.mesh)
 			it.mesh = done[it.mesh]
+		if n is MeshInstance3D and span(n, root) < SPECK:
+			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## The longest side of a part, in the model.
+func span(m: MeshInstance3D, root: Node) -> float:
+	var size := m.mesh.get_aabb()
+	var n: Node = m
+	while n is Node3D and n != root:
+		size = n.transform * size
+		n = n.get_parent()
+	return size.get_longest_axis_size()
 
 
 ## The mesh of a part, moved to where the part is. SurfaceTool alone would leave
