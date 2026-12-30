@@ -15,11 +15,12 @@ ios/rewarded="ca-app-pub-3940256099942544/1712485313"
 [application]
 
 config/name="Flap Trap"
-run/main_scene="res://main.tscn"
+run/main_scene="res://boot.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.png"
 boot_splash/bg_color=Color(0.475, 0.776, 0.31, 1)
-boot_splash/show_image=false
+boot_splash/image="res://icons/boot.png"
+boot_splash/stretch_mode=2
 
 [autoload]
 

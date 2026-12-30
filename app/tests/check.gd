@@ -21,9 +21,38 @@ func _init() -> void:
 	themes()
 	links()
 	clothes()
-	check(finished == 9, "every part ran to its end")
+	paints()
+	check(finished == 10, "every part ran to its end")
 	print("failed: %d" % failed if failed else "ok")
 	quit(mini(failed, 1))
+
+
+## Everything 3D wears one of the few paints that boot.gd prepares. Another
+## one would stop an old phone for seconds in the middle of a match.
+func paints() -> void:
+	var known := {}
+	for i in Paints.KINDS.size():
+		known[Paints.kind(Paints.one(i))] = true
+	var worn: Array = [["tile", load("res://models/tile.res").surface_get_material(0)], ["shafts", load("res://models/shafts.res").surface_get_material(0)]]
+	for path in Array(DirAccess.get_files_at("res://models")).map(func(f: String) -> String: return "res://models/" + f) + ["chicken", "hat", "neck", "face", "splash"].map(func(d: String) -> Array: return Array(DirAccess.get_files_at("res://cosmetics/" + d)).map(func(f: String) -> String: return "res://cosmetics/%s/%s" % [d, f])).reduce(func(a: Array, b: Array) -> Array: return a + b, []):
+		if path.get_extension() not in ["scn", "tscn"]:
+			continue
+		var model: Node = load(path).instantiate()
+		for n in [model] + model.find_children("*", "GeometryInstance3D", true, false):
+			if not n is GeometryInstance3D:
+				continue
+			worn.append([path, n.material_override])
+			var mesh: Mesh = n.multimesh.mesh if n is MultiMeshInstance3D else n.mesh if "mesh" in n else null
+			for i in mesh.get_surface_count() if mesh else 0:
+				worn.append([path, mesh.surface_get_material(i)])
+		model.free()
+	for w: Array in worn:
+		var m: Material = w[1]
+		while m:
+			check(known.has(Paints.kind(m)), "%s wears a paint that is not in Paints.KINDS" % w[0])
+			m = m.next_pass
+	check(worn.size() > 200, "the paints were found")
+	finished += 1
 
 
 ## Trying clothes on leaves the chicken where it stands.

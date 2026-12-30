@@ -14,6 +14,7 @@ const TURN_MS := 10_000.0 ## for a move, as on the server
 const LESSONS := 3 ## so many matches show how to move
 const SPEED := "user://speed.cfg"
 const WEEK := 7 * 24 * 3600
+const LIMITS := [55.0, 40.0, 40.0, 30.0] ## frames a second under which the next step of ease_off is due
 const MENU_CELL := 20 ## where the player's chicken stands behind the menu
 
 var mode := "" ## "" in the menu, "bot", or a mode of the server
@@ -118,10 +119,19 @@ func _ready() -> void:
 	get_tree().quit_on_go_back = false
 	get_viewport().scaling_3d_scale = minf(1, 900.0 / DisplayServer.window_get_size().x)
 	var speed := ConfigFile.new()
-	# After a week it tries again: the phone may only have been hot.
-	if not OS.has_environment("ORDEK_FRESH") and speed.load(SPEED) == OK and Time.get_unix_time_from_system() - speed.get_value("speed", "at", 0) < WEEK:
-		while _slow < mini(2, speed.get_value("speed", "slow", 0)):
+	if not OS.has_environment("ORDEK_FRESH") and speed.load(SPEED) == OK:
+		var slow: int = speed.get_value("speed", "slow", 0)
+		# After a week it tries one step less: the phone may only have been hot.
+		if Time.get_unix_time_from_system() - speed.get_value("speed", "at", 0) > WEEK:
+			slow -= 1
+			keep_speed(slow)
+		while _slow < mini(LIMITS.size(), slow):
 			ease_off()
+		$Sun.shadow_enabled = _slow < 4
+	# A board game needs no 120 frames a second: a strong phone stays cool.
+	var rate := DisplayServer.screen_get_refresh_rate()
+	if rate >= 100:
+		Engine.max_fps = roundi(rate / 2)
 	versus.visibility_changed.connect(_on_versus)
 	get_viewport().size_changed.connect(fit)
 	top.resized.connect(fit)
@@ -161,25 +171,62 @@ func show_menu() -> void:
 	_rest = _aim
 
 
-## Nothing of the world shows behind the VS screen, so it is not drawn. Before
-## the first match it is drawn for a moment, with everything that can turn up
-## later: a phone prepares each effect the first time it sees it, and that must
-## not happen in the middle of a move.
+## Nothing of the world shows behind the VS screen, so it is not drawn.
 func _on_versus() -> void:
 	get_viewport().disable_3d = versus.visible and not _kept.is_empty()
-	if not versus.visible or not mode or _kept:
-		return
+
+
+## Draws everything that can turn up in a match, while boot.gd covers the screen:
+## a phone prepares each effect the first time it sees it, and that must not
+## happen on a tap or in the middle of a move. One kind of paint a frame, so that
+## the bar on the cover moves: `done` is called after each kind, and three times more.
+func prepare(done: Callable) -> void:
+	const SCRAPS := 1 << 19 # a layer that nothing else is on
+	var seen := camera.cull_mask
+	var casting: int = $Sun.shadow_caster_mask
+	camera.cull_mask = SCRAPS
+	$Sun.shadow_caster_mask = SCRAPS
+	$Sun.layers |= SCRAPS # or the camera takes the scraps for unlit, and other shaders with them
+	await get_tree().process_frame # the menu, the sky and the glow
+	await get_tree().process_frame
+	done.call()
+	var at := 0
+	var many := 1
+	while at < Paints.KINDS.size():
+		var since := Time.get_ticks_msec()
+		var scraps := Node3D.new()
+		add_child(scraps)
+		scraps.global_transform = camera.global_transform.translated_local(Vector3(0, 0, -8))
+		for i in mini(many, Paints.KINDS.size() - at):
+			var scrap := Paints.scrap(at)
+			for n: GeometryInstance3D in scrap.get_children():
+				n.layers = SCRAPS
+			scraps.add_child(scrap)
+			at += 1
+			done.call()
+		await get_tree().process_frame
+		await get_tree().process_frame # drawn by now
+		scraps.queue_free()
+		many = Paints.pace(many, since)
+	camera.cull_mask = seen
+	$Sun.shadow_caster_mask = casting
 	var all := Node3D.new()
+	add_child(all)
+	for other: Node3D in [chickens[0]._dome, _you, boss._counts[0], board._target]:
+		all.add_child(other.duplicate())
+		all.get_child(-1).show()
+		if other is Label3D:
+			all.get_child(-1).text = "1"
+	await get_tree().process_frame
+	await get_tree().process_frame
+	done.call()
+	var kept: Array[PackedScene] = []
 	for path in ["models/wings", "models/shield", "models/corn", "models/splat", "models/stars", "models/egg", "models/bale", "models/stone", "models/dust", "models/plumes"] + Duel.BOSSES.map(func(b: String) -> String: return "models/" + b):
-		_kept.append(load("res://%s.scn" % path))
-		all.add_child(_kept[-1].instantiate())
-	var dome: MeshInstance3D = chickens[0]._dome.duplicate()
-	dome.show()
-	all.add_child(dome)
+		kept.append(load("res://%s.scn" % path))
+		all.add_child(kept[-1].instantiate())
 	for look in Mark.LOOKS.size():
 		all.add_child(Mark.new())
 		all.get_child(-1).put(0, look)
-	add_child(all)
 	for bits: CPUParticles3D in all.find_children("*", "CPUParticles3D", true, false):
 		bits.emitting = true
 	stage.show()
@@ -188,7 +235,9 @@ func _on_versus() -> void:
 		await get_tree().process_frame
 	all.queue_free()
 	stage.close()
-	get_viewport().disable_3d = versus.visible
+	_kept = kept
+	_on_versus()
+	done.call()
 
 
 func _on_petted() -> void:
@@ -904,24 +953,34 @@ func send(seq: int, to: int) -> void:
 ## Turns effects off while the picture stays under 55 frames a second, and draws
 ## fewer pixels under 40. Twice in a row, so that one hiccup does not count.
 func keep_up(dt: float) -> void:
-	if _slow == 2 or dt > .15 or versus.visible: # a scene being loaded says nothing, nor does a world that is not drawn
+	if _slow == LIMITS.size() or dt > .5 or versus.visible or not _kept: # a scene being loaded says nothing, nor does a world that is not drawn
 		return
 	_frames += 1
 	_took += dt
-	if _frames < 120:
+	if _frames < 120 and _took < 3: # a very slow phone need not wait for 120 frames
 		return
-	_late = _late + 1 if _took / _frames > 1 / [55.0, 40.0][_slow] else 0
+	var rate := _frames / _took
+	_late = _late + 1 if rate < LIMITS[_slow] else 0
 	if _late == 2:
 		_late = 0
 		ease_off()
-		var speed := ConfigFile.new() # the next start need not find out again
-		speed.set_value("speed", "slow", _slow)
-		speed.set_value("speed", "at", Time.get_unix_time_from_system())
-		speed.save(SPEED)
+		if _slow == 1 and rate < 30: # far off: the effects alone will not do
+			ease_off()
+		keep_speed(_slow)
 	_frames = 0
 	_took = 0
 
 
+## The next start need not find out again.
+func keep_speed(slow: int) -> void:
+	var speed := ConfigFile.new()
+	speed.set_value("speed", "slow", slow)
+	speed.set_value("speed", "at", Time.get_unix_time_from_system())
+	speed.save(SPEED)
+
+
+## The shadows, the last step, go at the next start: to draw without them the
+## phone has to prepare every paint again.
 func ease_off() -> void:
 	_slow += 1
 	match _slow:
@@ -930,8 +989,8 @@ func ease_off() -> void:
 			$Air.environment.glow_enabled = false
 			$Shafts.hide()
 			$Motes.hide()
-		2:
-			get_viewport().scaling_3d_scale *= .7
+		2, 3:
+			get_viewport().scaling_3d_scale *= .8
 
 
 func _process(dt: float) -> void:

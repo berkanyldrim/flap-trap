@@ -2,6 +2,8 @@
 
 [sub_resource type="StandardMaterial3D" id="glow"]
 shading_mode = 0
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
 albedo_color = Color(2.6, 1.7, 0.7, 1)
 
 [sub_resource type="SphereMesh" id="paper"]
@@ -12,7 +14,12 @@ radial_segments = 20
 rings = 10
 
 [sub_resource type="StandardMaterial3D" id="wood"]
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
 albedo_color = Color(0.416, 0.29, 0.431, 1)
+rim_enabled = true
+rim = 0.0
+backlight_enabled = true
 
 [sub_resource type="CylinderMesh" id="post"]
 material = SubResource("wood")
@@ -23,6 +30,8 @@ radial_segments = 8
 
 [sub_resource type="StandardMaterial3D" id="spark"]
 shading_mode = 0
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
 albedo_color = Color(2.4, 2.2, 1.2, 1)
 
 [sub_resource type="SphereMesh" id="fly"]
