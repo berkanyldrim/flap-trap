@@ -23,6 +23,7 @@ var token := "" ## of the session; empty when nobody is signed in
 var profile := NOBODY.duplicate(true)
 var agreed := false ## to the rules of the chat
 var matches := 0 ## begun on this phone, against the bot too
+var taught := false ## the lesson was finished or skipped
 var unsent := false ## the player changed the profile and the server does not know
 var connected := false ## the last call reached the server
 var room := "" ## the match being watched
@@ -50,6 +51,7 @@ func _ready() -> void:
 		unsent = saved.unsent
 		agreed = saved.get("agreed", false)
 		matches = saved.get("matches", int(profile.played))
+		taught = saved.get("taught", matches > 0)
 
 
 func _save() -> void:
@@ -57,11 +59,16 @@ func _save() -> void:
 		return
 	var f := FileAccess.open(ACCOUNT, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"token": token, "profile": profile, "unsent": unsent, "agreed": agreed, "matches": matches}))
+		f.store_string(JSON.stringify({"token": token, "profile": profile, "unsent": unsent, "agreed": agreed, "matches": matches, "taught": taught}))
 
 
 func count_match() -> void:
 	matches += 1
+	_save()
+
+
+func end_lesson() -> void:
+	taught = true
 	_save()
 
 

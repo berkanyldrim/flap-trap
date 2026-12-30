@@ -132,6 +132,15 @@ Görünüm oyuncak bloklarına benzer: kalın çerçeve, altta dudak, üstte par
 - **Maç:** üstte raunt ve boss, altında iki oyuncu: kazanılan rauntlar yumurtayla, kalan hamle ayak iziyle. Süre sırası gelenin resminin çevresinde azalır, son 3 saniyede kızarır. Kural şeridi ilk 3 maçta ya da **?** ile görünür. Online maçtan çıkarken sorulur.
 - Oyunda ekrandaki ad **Flap Trap**'tir. Paket kimliği `com.berkanyldrim.noobducky` ve depo adı eskisi gibi kalır, değişirse yüklü oyun güncellenemez.
 
+### Öğretici
+
+Oyunu ilk kez açan oyuncu menüden önce öğreticiyi görür (Berkan, 30 Aralık 2026). Her adımda küçük bir tahta ve yapılacak tek iş vardır: yürü, uç, rakibin üstüne kon, hamlesiz bırak, boss'tan kaç, güç al. Adımlar gerçek kuralla oynanır, yalnızca o adımın hamleleri açıktır, kaybedilemez.
+
+- Adımlar ve metinler `app/lesson.gd` içinde bir listedir; `main.gd` oynatır (`teach`, `learned`). Denemesi `app/tests/lesson.gd`.
+- **Geç** ile atlanır, **Ayarlar > Nasıl oynanır?** ile yeniden açılır. Sonu kolay bota karşı ilk maça götürür.
+- Daha önce maç yapmış oyuncuya ve davet linkiyle gelene kendiliğinden açılmaz. Bittiği ya da geçildiği telefonda saklanır (`taught`); yarıda kapanırsa bir daha açılır.
+- Maç sayılmaz: reklam sayacına ve kural şeridinin 3 maçına girmez.
+
 ### Görüntü
 
 Uygulama Compatibility (OpenGL) ile çizer. [Godot'nun listesine](https://github.com/godotengine/godot-docs/blob/4.7/tutorials/rendering/renderers.rst) göre hacimsel sis ve ekran yansıması burada yoktur; ışık geçirgenliğinin yalnızca sade bir hali vardır. Karşılıkları:

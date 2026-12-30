@@ -59,3 +59,4 @@
 - Version 0.16.0.
 - App: old phones no longer freeze on a green screen at the first launch and again on the first match. The game opens with its name and a bar while it prepares everything, 16 kinds of material instead of 29.
 - App: lighter on every phone. A match takes about a fifth fewer draws; a phone that cannot keep up gives up effects, then resolution in two steps, then shadows, and very slow ones get there sooner; screens of 100 Hz and more run at half their rate to stay cool.
+- App: a lesson for new players. At the first launch six small boards teach walking, flying and the egg, landing on the rival, leaving it no move, dodging a boss and taking a power, each with one thing to do. It can be skipped, played again from the settings, and ends with a match against the easy bot.

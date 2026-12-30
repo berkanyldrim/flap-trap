@@ -18,6 +18,9 @@
 [ext_resource type="Texture2D" path="res://icons/wing.svg" id="wing"]
 [ext_resource type="Texture2D" path="res://icons/burst.svg" id="burst"]
 [ext_resource type="PackedScene" path="res://talk.tscn" id="talk"]
+[ext_resource type="Texture2D" path="res://icons/item_wings.png" id="item_wings"]
+[ext_resource type="Texture2D" path="res://icons/item_shield.png" id="item_shield"]
+[ext_resource type="Texture2D" path="res://icons/item_corn.png" id="item_corn"]
 [ext_resource type="PackedScene" path="res://models/garden.scn" id="garden"]
 [ext_resource type="ArrayMesh" path="res://models/shafts.res" id="shafts"]
 [ext_resource type="Script" path="res://boss.gd" id="boss"]
@@ -254,6 +257,15 @@ accessibility_name = "Sesi kapat"
 icon = ExtResource("sound")
 icon_alignment = 1
 theme_override_constants/icon_max_width = 24
+
+[node name="Skip" type="Button" parent="Panels/Top/Bar"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(76, 48)
+theme_type_variation = &"Second"
+accessibility_name = "Öğreticiyi geç"
+theme_override_font_sizes/font_size = 18
+text = "Geç"
 
 [node name="Card" type="PanelContainer" parent="Panels/Top"]
 unique_name_in_owner = true
@@ -550,6 +562,117 @@ offset_right = -4.0
 offset_bottom = 17.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("dot")
+
+[node name="Lesson" type="PanelContainer" parent="Panels/Low"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 176)
+theme_type_variation = &"Sheet"
+
+[node name="Box" type="VBoxContainer" parent="Panels/Low/Lesson"]
+theme_override_constants/separation = 6
+
+[node name="Head" type="HBoxContainer" parent="Panels/Low/Lesson/Box"]
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="LessonIcon" type="TextureRect" parent="Panels/Low/Lesson/Box/Head"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 32)
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LessonTitle" type="Label" parent="Panels/Low/Lesson/Box/Head"]
+unique_name_in_owner = true
+theme_type_variation = &"Heavy"
+theme_override_font_sizes/font_size = 25
+text = ""
+
+[node name="LessonText" type="Label" parent="Panels/Low/Lesson/Box"]
+unique_name_in_owner = true
+horizontal_alignment = 1
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 18
+text = ""
+
+[node name="Powers" type="HBoxContainer" parent="Panels/Low/Lesson/Box"]
+unique_name_in_owner = true
+theme_override_constants/separation = 6
+
+[node name="Wings" type="VBoxContainer" parent="Panels/Low/Lesson/Box/Powers"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="Icon" type="TextureRect" parent="Panels/Low/Lesson/Box/Powers/Wings"]
+custom_minimum_size = Vector2(0, 38)
+texture = ExtResource("item_wings")
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="Label" parent="Panels/Low/Lesson/Box/Powers/Wings"]
+horizontal_alignment = 1
+theme_override_constants/line_spacing = -3
+theme_override_font_sizes/font_size = 14
+text = "Bir kez her yöne
+3 kareye dek uç"
+
+[node name="Shield" type="VBoxContainer" parent="Panels/Low/Lesson/Box/Powers"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="Icon" type="TextureRect" parent="Panels/Low/Lesson/Box/Powers/Shield"]
+custom_minimum_size = Vector2(0, 38)
+texture = ExtResource("item_shield")
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="Label" parent="Panels/Low/Lesson/Box/Powers/Shield"]
+horizontal_alignment = 1
+theme_override_constants/line_spacing = -3
+theme_override_font_sizes/font_size = 14
+text = "İlk tehlikede
+korunursun"
+
+[node name="Corn" type="VBoxContainer" parent="Panels/Low/Lesson/Box/Powers"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="Icon" type="TextureRect" parent="Panels/Low/Lesson/Box/Powers/Corn"]
+custom_minimum_size = Vector2(0, 38)
+texture = ExtResource("item_corn")
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="Label" parent="Panels/Low/Lesson/Box/Powers/Corn"]
+horizontal_alignment = 1
+theme_override_constants/line_spacing = -3
+theme_override_font_sizes/font_size = 14
+text = "Bir hamle
+daha yaparsın"
+
+[node name="Ready" type="HBoxContainer" parent="Panels/Low/Lesson/Box"]
+unique_name_in_owner = true
+theme_override_constants/separation = 8
+
+[node name="LessonHome" type="Button" parent="Panels/Low/Lesson/Box/Ready"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(62, 58)
+theme_type_variation = &"Second"
+accessibility_name = "Ana menü"
+icon = ExtResource("home")
+icon_alignment = 1
+theme_override_constants/icon_max_width = 30
+
+[node name="FirstMatch" type="Button" parent="Panels/Low/Lesson/Box/Ready"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 58)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Bota karşı oyna"
 
 [node name="EndCard" type="PanelContainer" parent="Panels/Low"]
 unique_name_in_owner = true

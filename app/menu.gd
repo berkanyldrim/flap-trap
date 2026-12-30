@@ -5,6 +5,7 @@ extends Control
 ## open at a time; the bar at the bottom leads to five of them.
 
 signal play_bot(level: String)
+signal learn ## how to play
 signal look_changed(loadout: Dictionary)
 signal preview(loadout: Dictionary) ## of the VS screen
 signal petted ## the chicken was tapped
@@ -115,6 +116,7 @@ func _ready() -> void:
 	%Effects.pressed.connect(func() -> void:
 		Sound.turn(not Sound.effects)
 		_draw_sound())
+	%Learn.pressed.connect(learn.emit)
 	%AdChoices.pressed.connect(func() -> void: Ads.shared().open_choices())
 	%Watch.pressed.connect(func() -> void: Ads.shared().watch(Online.profile.ads.user))
 	Ads.shared().changed.connect(_draw_video)
@@ -185,6 +187,11 @@ func _on_space(event: InputEvent) -> void:
 		elif _dragged < 12:
 			petted.emit()
 		released.emit()
+
+
+## Nothing but the first sheet is open: no invite is being taken.
+func idle() -> bool:
+	return visible and %Home.visible
 
 
 ## Where the chicken can be seen whole.

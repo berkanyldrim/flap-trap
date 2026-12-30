@@ -6,7 +6,7 @@ Turn-based 1v1 chicken duel (once Noob Ducky: the repo, package ID and settings 
 ## Commands
 
 - `cd server && go vet ./... && go test -race ./...`; set `ORDEK_TEST_DATABASE_URL` (PostgreSQL) or the `api` and `store` tests are skipped
-- `godot --headless --path app --import`, then `godot --headless --path app -s tests/check.gd`, `-s tests/ads.gd`, `-s tests/tap.gd` and `-s tests/speed.gd` (Godot 4.7)
+- `godot --headless --path app --import`, then `godot --headless --path app -s tests/check.gd`, `-s tests/ads.gd`, `-s tests/tap.gd`, `-s tests/lesson.gd` and `-s tests/speed.gd` (Godot 4.7)
 - `godot --path app -s tools/bake.gd` rebuilds the models; it needs a display (`xvfb-run` will do)
 - `xvfb-run godot --path app -s tools/portraits.gd` draws the small pictures of bosses and items again
 - `python3 app/tools/assets.py` fetches the CC0 textures and props again; it needs numpy, pillow, bpy and polyhaven.com. Bake afterwards
