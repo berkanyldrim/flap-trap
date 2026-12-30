@@ -27,6 +27,7 @@ func _ready() -> void:
 	get_tree().root.add_child(main)
 	get_tree().current_scene = main
 	await main.prepare(step)
+	main.welcome()
 	queue_free()
 
 

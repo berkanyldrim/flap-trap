@@ -397,6 +397,13 @@ theme_type_variation = &"Second"
 theme_override_font_sizes/font_size = 16
 text = "Engellediklerim"
 
+[node name="Learn" type="Button" parent="Sheets/Settings/Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+theme_type_variation = &"Second"
+theme_override_font_sizes/font_size = 16
+text = "Nasıl oynanır?"
+
 [node name="AdChoices" type="Button" parent="Sheets/Settings/Box"]
 unique_name_in_owner = true
 visible = false

@@ -25,6 +25,7 @@ ORDEK_SERVER=http://localhost:8080 godot --path app   # kendi sunucunla
 godot --headless --path app -s tests/check.gd     # kurallar, botlar, kozmetik şartları
 godot --headless --path app -s tests/ads.gd       # reklamların zamanı ve ödülü
 godot --headless --path app -s tests/tap.gd       # tahtaya dokunma
+godot --headless --path app -s tests/lesson.gd    # öğretici baştan sona
 godot --path app -s tools/bake.gd                 # modelleri yeniden üretir
 godot --headless --path app --install-android-build-template --export-release Android build/noobducky.apk
 ```

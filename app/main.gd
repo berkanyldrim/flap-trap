@@ -17,12 +17,13 @@ const WEEK := 7 * 24 * 3600
 const LIMITS := [55.0, 40.0, 40.0, 30.0] ## frames a second under which the next step of ease_off is due
 const MENU_CELL := 20 ## where the player's chicken stands behind the menu
 
-var mode := "" ## "" in the menu, "bot", or a mode of the server
+var mode := "" ## "" in the menu, "bot", "lesson", or a mode of the server
 var level := "medium"
 var duel: Duel
 var names: Array[String] = ["Sen", "Bot"]
 var score: Array[int] = [0, 0]
 var first := 0
+var step := 0 ## of the lesson
 var straw := 0 ## the bales of a match with the bot
 var busy := false ## a move is playing out
 var game := 0 ## goes up with every round, so a wait from an older one can tell
@@ -84,6 +85,9 @@ func _ready() -> void:
 	%Help.pressed.connect(func() -> void:
 		_guide = not _guide
 		show_state())
+	%Skip.pressed.connect(_on_back)
+	%LessonHome.pressed.connect(_on_back)
+	%FirstMatch.pressed.connect(func() -> void: start_match("easy"))
 	%Stay.pressed.connect(func() -> void: %Leave.hide())
 	%Quit.pressed.connect(_quit_match)
 	%Join.pressed.connect(func() -> void:
@@ -100,6 +104,7 @@ func _ready() -> void:
 	talk.block.connect(func() -> void: _shun(["block"]))
 	talk.report.connect(func() -> void: _shun(["report", "block"]))
 	menu.play_bot.connect(start_match)
+	menu.learn.connect(start_lesson)
 	menu.arranged.connect(fit)
 	menu.petted.connect(_on_petted)
 	menu.spun.connect(func(by: float) -> void: chickens[0].facing += by)
@@ -265,8 +270,9 @@ func enter_match(kind: String, called: Array[String], looks: Array) -> void:
 	%Rival.get_node("Row/Box/Name").text = names[1]
 	menu.close()
 	talk.begin(kind == "bot")
-	_guide = Online.matches < LESSONS
-	Online.count_match()
+	_guide = kind != "lesson" and Online.matches < LESSONS
+	if kind != "lesson":
+		Online.count_match()
 	%Leave.hide()
 	$Panels.show()
 	fit()
@@ -279,6 +285,47 @@ func clear_round() -> void:
 	shake = 0
 	Engine.time_scale = 1
 	set_stage(false)
+
+
+## The first thing a new player sees is how to play.
+func welcome() -> void:
+	if not Online.taught and menu.idle():
+		start_lesson()
+
+
+func start_lesson() -> void:
+	enter_match("lesson", ["Sen", "Bot"], [Online.profile.loadout, BOT])
+	teach(0)
+
+
+func teach(which: int) -> void:
+	step = which
+	var now: Dictionary = Lesson.STEPS[step]
+	if now.has("me"):
+		place(Lesson.board(now))
+	elif step < Lesson.STEPS.size() - 1: # goes on where the last step ended
+		duel.turn = 0
+	else:
+		Online.end_lesson()
+	%LessonTitle.text = now.title
+	%LessonText.text = now.text
+	%LessonIcon.visible = now.has("icon")
+	if now.has("icon"):
+		%LessonIcon.texture = load("res://icons/%s.%s" % [now.icon, "png" if now.has("boss") else "svg"])
+		%LessonIcon.self_modulate = Color(now.get("tint", "ffffff"))
+	%Powers.visible = now.has("items")
+	%Ready.visible = step == Lesson.STEPS.size() - 1
+	%Skip.visible = not %Ready.visible
+	show_state()
+
+
+## The player did what the step asked for.
+func learned() -> void:
+	duel.turn = 1 # corn leaves the turn with the player
+	show_state()
+	%LessonTitle.text = "Harika!"
+	if await wait(1.6 if duel.reason else .9, game):
+		teach(step + 1)
 
 
 func start_match(with: String) -> void:
@@ -387,6 +434,8 @@ func _quit_match() -> void:
 		return
 	if online():
 		Online.leave()
+	elif mode == "lesson":
+		Online.end_lesson()
 	show_menu()
 
 
@@ -418,7 +467,7 @@ func _shun(calls: Array) -> void:
 # ---- online ----
 
 func online() -> bool:
-	return mode != "" and mode != "bot"
+	return mode not in ["", "bot", "lesson"]
 
 
 ## Seats are the server's; on the screen the player is always 0.
@@ -508,6 +557,9 @@ func face_off() -> void:
 
 
 func next_turn() -> void:
+	if mode == "lesson":
+		learned()
+		return
 	show_state()
 	if mode == "bot" and not duel.reason and duel.turn == 1:
 		bot_turn()
@@ -739,9 +791,14 @@ func set_stage(on: bool) -> void:
 	for n: Node3D in [board, $Garden, $Extra]:
 		n.visible = not on
 	$Shafts.visible = not on and _slow < 1
-	_you.visible = _alike and not on
-	for panel: Control in [%Ribbon, %Help, %Card, %Talks]:
-		panel.visible = not on
+	var lesson := mode == "lesson"
+	_you.visible = (_alike or lesson) and not on
+	%Ribbon.visible = not on
+	for panel: Control in [%Help, %Card, %Talks]:
+		panel.visible = not on and not lesson
+	%Back.visible = not lesson
+	%Skip.visible = lesson
+	%Lesson.visible = lesson
 	%Gap.visible = on
 	%Outcome.visible = on
 	%EndCard.visible = on
@@ -756,11 +813,13 @@ func set_stage(on: bool) -> void:
 
 func show_state() -> void:
 	var over := duel.reason != "" and not busy
-	var mine := duel.moves(0) if my_turn() else PackedInt32Array()
+	var mine := open_moves() if my_turn() else PackedInt32Array()
 	board.mark(duel.pos[0], duel.pos[1], mine, duel.danger)
 	%Score.text = "%d – %d" % score
 	%Title.text = Boss.WORDS[duel.boss].name if duel.boss else ""
 	%Title.text = "Raunt %d" % maxi(1, shown_round if online() else score[0] + score[1] + int(not over)) + ("\n" + %Title.text if duel.boss else "")
+	if mode == "lesson":
+		%Title.text = "Öğretici %d/%d" % [step + 1, Lesson.STEPS.size()]
 	%Boss.visible = duel.boss != ""
 	if duel.boss:
 		%Boss.texture = load("res://icons/boss_%s.png" % duel.boss)
@@ -914,13 +973,18 @@ func my_turn() -> bool:
 	return mode != "" and not versus.visible and not busy and not duel.reason and duel.turn == 0 and not (online() and Online.cut)
 
 
+## Where the player may go now.
+func open_moves() -> PackedInt32Array:
+	return Lesson.moves(Lesson.STEPS[step], duel) if mode == "lesson" else duel.moves(0)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and my_turn()):
 		return
 	var cell_px := camera.unproject_position(Vector3(.5, 0, 0)).distance_to(camera.unproject_position(Vector3(-.5, 0, 0)))
 	var pick := -1
 	var near := maxf(26, cell_px * .6)
-	for to in duel.moves(0):
+	for to in open_moves():
 		var foot := camera.unproject_position(Board.at(to) + Vector3.UP * .1)
 		var d := foot.distance_to(event.position)
 		if to == duel.pos[1]: # the whole rival counts, up to the badge over its head
@@ -1037,7 +1101,7 @@ func fit() -> void:
 		_rest = Transform3D(Basis.looking_at(-away), Vector3(.12, 1.1, 0) + away)
 		return
 	var upper := top.position.y + top.size.y
-	var lower := view.y - 118 + low.offset_bottom
+	var lower := view.y - (low.size.y + 8 if mode == "lesson" else 118.0) + low.offset_bottom
 	camera.fov = 42 if view.x < view.y else 34
 	var dist := 6.0
 	while dist < 32:
