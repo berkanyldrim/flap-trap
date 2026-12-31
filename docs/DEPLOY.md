@@ -2,21 +2,22 @@
 
 Adres `https://flaptrap.site`: oyunun sunucusu, davet linkleri ve web sayfaları (`/en`, `/gizlilik`, `/sartlar`, `/hesap-silme`, `/destek`) aynı yerdedir. Beko kurulumu 31 Aralık 2026'da onayladı.
 
-Oyun, Oracle makinesinde (Ampere A1, 2 OCPU, 12 GB) Pirateria ve Halı Saha Kralı ile yan yana durur, ama **onlarla hiçbir bağı yoktur**: kendi klasörü, ağı, veritabanı, yedeği ve bellek sınırı vardır. İnternete kendi Cloudflare Tunnel'ı ile çıkar; makinede kapı açmaz, başka oyunun Caddy'sini, ağını ve klasörünü kullanmaz.
+Oyun, Oracle makinesinde (Ampere A1, 2 OCPU, 12 GB) Pirateria ve Halı Saha Kralı ile yan yana durur. Kendi klasörü, veritabanı, yedeği ve bellek sınırı vardır. Ortak olan tek şey web kapısıdır: 80 ve 443'ü tek program tutabildiği için HTTPS'i Pirateria'nın Caddy'si verir ve isteği `edge` ağından buraya iletir. Halı Saha Kralı'nın sitesi de böyle çalışır. Beko bunu tünele (Cloudflare Tunnel) tercih etti.
 
-31 Aralık 2026'daki ilk kurulum ortak ağ ve ortak Caddy kullanıyordu. İki oyunun da `api` adlı servisi olduğu için Pirateria'nın istekleri buraya geldi ve Pirateria en çok 40 dakika açılmadı. Bu yüzden ortak ağ, ortak vekil ya da başka oyunun klasörüne dosya eklemek yasaktır.
+**Ad kuralı:** Compose, her servisin adını girdiği her ağa da yazar. 31 Aralık 2026'da buradaki servisin adı da `api` olduğu için Pirateria'nın istekleri buraya geldi ve Pirateria en çok 40 dakika açılmadı. `edge` ağına giren servis yalnızca bize ait bir ad taşır: `noobducky-api`.
 
-Kurulum `deploy/` içindedir: `docker-compose.yml` (PostgreSQL, sunucu, tünel, günlük yedek), `.env.example` (gizli değerlerin boş listesi), `update.sh` (yeni koda geçiş).
+Kurulum `deploy/` içindedir: `docker-compose.yml` (PostgreSQL, sunucu, günlük yedek), `noobducky.caddy` (alan adını sunucuya bağlayan Caddy sayfası), `.env.example` (gizli değerlerin boş listesi), `update.sh` (yeni koda geçiş).
 
 ## İlk kurulum
 
-1. **Tünel:** Cloudflare'de `flaptrap` adlı bir tünel açılır. `flaptrap.site` ve `www.flaptrap.site` adresleri `http://api:8080` hedefine bağlanır. DNS'teki eski A kayıtları silinir, yerlerine tünelin kayıtları gelir.
+1. **Alan adı:** Cloudflare'de sunucunun IPv4 adresini gösteren iki A kaydı: `@` ve `www`. İkisi de **DNS only** (gri bulut) olmalı: turuncu bulutta sunucu herkesi Cloudflare'in adresinden gelmiş görür ve sınırlar yanlış kişiye işler.
 2. **Kod:** `git clone https://github.com/berkanyldrim/flap-trap.git /opt/noobducky`. Depo gizli yapılırsa salt okunur bir deploy key gerekir.
-3. **Ayarlar:** `cd /opt/noobducky/deploy && cp .env.example .env && chmod 600 .env`. En az `POSTGRES_PASSWORD` ve `TUNNEL_TOKEN` doldurulur.
+3. **Ayarlar:** `cd /opt/noobducky/deploy && cp .env.example .env && chmod 600 .env`. En az `POSTGRES_PASSWORD` ve `ORDEK_CONTACT` doldurulur.
 4. **Komşular, önce:** aşağıdaki denetim başlatmadan önce bir kez yapılır.
 5. **Başlat:** `docker compose up -d --build --wait`. Veritabanı şeması kendiliğinden kurulur.
-6. **Komşular, sonra:** aynı denetim. Biri bile değiştiyse hemen `docker compose stop`.
-7. **Denetle:** `https://flaptrap.site/en` sayfasında "Two chickens, one board" yazmalı (`ORDEK_CONTACT` boşsa sayfa açılmaz). Canlı maç yayını ve oyuncu adresinin (`X-Forwarded-For`) tünelden doğru geldiği de denenir.
+6. **Caddy:** `noobducky.caddy` dosyası `/opt/pirateria/deploy/sites/` içine kopyalanır (31 Aralık 2026'dan beri orada). Değişirse önce o klasörde `docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile`, yalnız "Valid configuration" çıkarsa aynı komutun `caddy reload` hali.
+7. **Komşular, sonra:** aynı denetim. Biri bile değiştiyse hemen `docker compose stop`.
+8. **Denetle:** `https://flaptrap.site/en` sayfasında "Two chickens, one board" yazmalı (`ORDEK_CONTACT` boşsa sayfa açılmaz).
 
 ## Komşuları denetleme
 
@@ -24,10 +25,10 @@ Kurulum `deploy/` içindedir: `docker-compose.yml` (PostgreSQL, sunucu, tünel, 
 
 ```sh
 dene() { n=0; for i in $(seq 20); do curl -fsSL "$1" | grep -q "$2" && n=$((n+1)); done; echo "$1: $n/20"; }
-dene https://<Pirateria sitesi>/ Pirateria
-dene https://<Pirateria api adresi>/admin/ Pirateria
+dene https://pirateria.app/ Pirateria
+dene https://api.pirateria.app/admin/ Pirateria
 dene https://halisahakrali.site/ "Halı Saha Kralı"
-docker inspect -f '{{.Name}} {{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}' $(docker ps -q) | grep noobducky   # yalnızca noobducky_default
+docker inspect -f '{{.Name}} {{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}' $(docker ps -q) | grep edge   # komşuların adları ayrı mı
 ```
 
 ## Günlük işler
@@ -35,7 +36,7 @@ docker inspect -f '{{.Name}} {{range $k,$v := .NetworkSettings.Networks}}{{$k}} 
 | İş | Komut (`/opt/noobducky/deploy` içinde) |
 |---|---|
 | Yeni koda geç | `./update.sh` (süren maçlar biter, sakin saatte yap) |
-| Durum, kayıtlar | `docker compose ps`, `docker compose logs -f api` |
+| Durum, kayıtlar | `docker compose ps`, `docker compose logs -f noobducky-api` |
 | Hemen yedek al | `docker compose exec backup pg_dump -Fc -f /backups/elle.dump` |
 | Yedeği dene | `docker compose exec postgres createdb -U noobducky deneme`, sonra `docker compose exec -T postgres pg_restore -U noobducky -d deneme --no-owner < backups/noobducky-<gün>.dump` |
 
@@ -44,4 +45,5 @@ Yedekler her gece 03:00'te `deploy/backups/` içine yazılır, ayın her günü 
 ## Bilinmesi gerekenler
 
 - Maçlar bellektedir. Sunucu yeniden başlarsa süren maçlar silinir, hesaplar ve cüzdanlar kalır.
-- Makine ortaktır: makine kapanırsa üç oyun da kapanır. Bağı tamamen kesmenin yolu ayrı bir makinedir.
+- Makine ortaktır: makine kapanırsa üç oyun da kapanır.
+- Pirateria'nın Caddy'si durursa flaptrap.site ve online maçlar da açılmaz. Botla oyun etkilenmez.

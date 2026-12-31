@@ -69,7 +69,7 @@
 - The iPhone app's bundle ID is `com.berkanyldrim.flaptrap`; no iPhone build had been uploaded with the old one. Android keeps its own.
 - Website on the server for the stores and players: front page, support, privacy policy, terms and how to delete an account (`ORDEK_CONTACT` is the address on it). The app and the server setup now use `https://flaptrap.site`.
 - The address for players is support@flaptrap.site.
-- Server setup: Flap Trap reaches the internet through a Cloudflare Tunnel of its own and shares no network, proxy or folder with the other games on the machine. The first setup's shared network took Pirateria's calls for up to 40 minutes.
+- Server setup: the service on the network shared with the other games is named `noobducky-api`. As `api` it took Pirateria's calls for up to 40 minutes.
 - Notices on the phone, for a player who has left the app: a friend has come to their room, or it is their turn in a match. A tap leads back to the room. Android gets them through Firebase, the iPhone straight from Apple; both wait for their keys (docs/PUSH.md). New call `PUT /v1/phone`, and `join` also brings a player back to their own online match. The iPhone build now needs Push Notifications on the App ID.
 - Server: signing in with the same new Google account twice at once no longer sometimes says that the name is taken.
 - Website: a front page of the game's own scenes in Turkish and English (`/en`), with the store links ready for the release (`store/web.sh` draws its pictures).

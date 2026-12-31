@@ -1,7 +1,9 @@
-# The game server, its PostgreSQL, a daily backup and its own way to the
-# internet (docs/DEPLOY.md). It shares a machine with other games but nothing
-# else: no network, no proxy, no open port. Keep it so. On 2026-12-31 a shared
-# network sent Pirateria's calls here, because both had a service named "api".
+# The game server, its PostgreSQL and a daily backup (docs/DEPLOY.md). Other
+# live games run on the same machine. The only thing shared with them is the
+# proxy with ports 80 and 443, Pirateria's Caddy, over the network "edge".
+# Compose gives every service its own name on each network it joins: a service
+# called "api" here took Pirateria's calls on 2026-12-31. So whatever joins
+# "edge" has a name no other game would use.
 # Images are pinned; raise them on purpose (PostgreSQL within 17 only).
 # The limits keep a fault here from slowing the other games down.
 name: noobducky
@@ -24,7 +26,7 @@ services:
     restart: unless-stopped
 
   # Updates the database schema by itself when it starts.
-  api:
+  noobducky-api:
     image: noobducky:latest
     build:
       context: ..
@@ -32,6 +34,12 @@ services:
     env_file: .env
     environment:
       ORDEK_DATABASE_URL: postgres://noobducky:${POSTGRES_PASSWORD}@postgres:5432/noobducky?sslmode=disable
+    # A fixed address: a free one could be 172.30.0.2, without which
+    # Pirateria's Caddy does not start.
+    networks:
+      default:
+      edge:
+        ipv4_address: 172.30.0.20
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
       interval: 15s
@@ -43,19 +51,6 @@ services:
         condition: service_healthy
     mem_limit: 1g
     cpus: 1
-    restart: unless-stopped
-
-  # Carries https://flaptrap.site here from Cloudflare. It only calls out, so
-  # ports 80 and 443 stay with whoever has them.
-  tunnel:
-    image: cloudflare/cloudflared:2026.12.0
-    command: tunnel --no-autoupdate run
-    environment:
-      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env}
-    depends_on:
-      api:
-        condition: service_healthy
-    mem_limit: 256m
     restart: unless-stopped
 
   # A dump every day at about 03:00 server time (Pirateria's is at 03:30),
@@ -87,3 +82,8 @@ services:
 
 volumes:
   pgdata:
+
+networks:
+  default:
+  edge:
+    external: true
