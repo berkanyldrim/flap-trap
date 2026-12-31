@@ -12,8 +12,8 @@ import (
 )
 
 func newHub() *Hub {
-	return NewHub(func(Mode, string, string, bool) ([2]Outcome, error) {
-		return [2]Outcome{{league.Rank{Points: 25}, 20}, {league.Rank{Points: 5}, 8}}, nil
+	return NewHub(func(Ended) ([2]Outcome, error) {
+		return [2]Outcome{{league.Rank{Points: 25}, 20, ""}, {league.Rank{Points: 5}, 8, ""}}, nil
 	}, nil)
 }
 
@@ -100,7 +100,7 @@ func TestAwayPlayerForfeits(t *testing.T) {
 				}
 			}
 			if s.Phase == Finished {
-				if s.Result.Winner != 0 {
+				if s.Result.Reason == "forfeit" && s.Result.Winner != 0 { // the boss may still catch the one who plays
 					t.Fatalf("result %+v", s.Result)
 				}
 				if s.Result.Reason == "forfeit" && autos < maxMissed-1 {
@@ -266,6 +266,76 @@ func TestBrokenMatchCloses(t *testing.T) {
 		synctest.Wait()
 		if _, err := h.Room(r.Code()); err != ErrNoRoom {
 			t.Fatal(err)
+		}
+	})
+}
+
+// The host sends the invite from another app: the match waits for them.
+func TestFriendWaitsForAwayHost(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := newHub()
+		r, _ := h.Open(Player{ID: "a"}, "")
+		_, stop, _ := r.Watch("a")
+		stop()
+		join := func(id string) error { _, err := h.Join(r.Code(), Player{ID: id}); return err }
+		if err := join("b"); err != nil {
+			t.Fatal(err)
+		}
+		b, _, _ := r.Watch("b")
+		time.Sleep(time.Minute)
+		if s := <-b; s.Phase != Waiting || len(s.Players) != 2 {
+			t.Fatalf("%+v", s)
+		}
+		if err := join("c"); !errors.Is(err, ErrFull) {
+			t.Fatal(err)
+		}
+		// the guest gives up, which leaves the room to the host, and comes back
+		if err := h.Leave(r.Code(), "b"); err != nil {
+			t.Fatal(err)
+		}
+		if other, err := h.Open(Player{ID: "b"}, ""); err != nil || other == r {
+			t.Fatal(err)
+		}
+		if err := join("b"); err != nil {
+			t.Fatal(err)
+		}
+		_, gone, _ := r.Watch("b")
+		gone()
+		a, _, _ := r.Watch("a")
+		if s := <-a; s.Phase != Waiting {
+			t.Fatalf("started without the guest: %+v", s)
+		}
+		r.Watch("b")
+		if s := <-a; s.Phase != Starting {
+			t.Fatalf("%+v", s)
+		}
+		h.Leave(r.Code(), "a")
+		time.Sleep(joinWait + afterEnd)
+		synctest.Wait()
+		if len(h.rooms) != 0 || len(h.player) != 0 {
+			t.Fatal("something was kept")
+		}
+	})
+}
+
+func TestSaveTriesAgain(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var got []Ended
+		h := NewHub(func(m Ended) ([2]Outcome, error) {
+			if got = append(got, m); len(got) < 4 {
+				return [2]Outcome{}, errors.New("no database")
+			}
+			return [2]Outcome{{Unpaid: Short}}, nil
+		}, nil)
+		r, a, _ := open(t, h)
+		h.Leave(r.Code(), "b")
+		time.Sleep(10 * time.Second)
+		synctest.Wait()
+		if len(got) != 4 || got[0] != got[3] || got[0].ID == "" || !got[0].Short || got[0].Winner != "a" {
+			t.Fatalf("%+v", got)
+		}
+		if s := <-a; s.Result.Unpaid != Short || s.Result.Earned == nil {
+			t.Fatalf("%+v", s.Result)
 		}
 	})
 }

@@ -36,6 +36,7 @@ var _step := 0 ## 0 waits to connect, 1 connects, 2 asks, 3 reads
 var _retry_at := 0
 var _heard := 0 ## when the stream last said something
 var _buf := PackedByteArray()
+var _away := false ## the app is in the background
 
 
 func _ready() -> void:
@@ -371,8 +372,20 @@ func unwatch() -> void:
 	_retry_at = 0
 
 
+## A phone keeps the connection of an app in the background open, so the server
+## would think that the player is still looking.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		_away = true
+		_http.close()
+		_step = 0
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		_away = false
+		_retry_at = 0
+
+
 func _process(_dt: float) -> void:
-	if not room:
+	if not room or _away:
 		return
 	if _step == 0:
 		if Time.get_ticks_msec() >= _retry_at:

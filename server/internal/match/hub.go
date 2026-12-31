@@ -3,6 +3,7 @@ package match
 import (
 	"crypto/rand"
 	"errors"
+	"maps"
 	"slices"
 	"sync"
 
@@ -32,14 +33,33 @@ type Hub struct {
 }
 
 // Record saves a finished match and returns what it did for the players, the
-// winner first. A bot has no id. forfeit: the loser gave up. It may block.
-type Record func(m Mode, winner, loser string, forfeit bool) ([2]Outcome, error)
+// winner first. It may block, and is called again with the same match after an error.
+type Record func(Ended) ([2]Outcome, error)
+
+// Ended is a finished match. A bot has no id.
+type Ended struct {
+	ID            string // one of a kind, so that nothing counts twice
+	Mode          Mode
+	Winner, Loser string
+	Forfeit       bool // the loser gave up
+	Short         bool // and had hardly played: the winner did nothing for it
+}
 
 // Outcome is what a match did for one player.
 type Outcome struct {
 	Rank   league.Rank
-	Earned int // crumbs
+	Earned int    // crumbs
+	Unpaid Unpaid // why the match brought nothing, whatever the day's limit
 }
+
+// Unpaid says why a match counts for nothing. It keeps two accounts of one
+// person from lifting each other.
+type Unpaid string
+
+const (
+	Short Unpaid = "short" // the rival gave up at once
+	Again Unpaid = "again" // these two have met too often today
+)
 
 func NewHub(record Record, botLook cosmetics.Loadout) *Hub {
 	return &Hub{record: record, botLook: botLook, rooms: map[string]*Room{}, player: map[string]*Room{}, queue: map[Mode][]*Room{}}
@@ -117,7 +137,7 @@ func (h *Hub) busy(id string) *Room {
 	if old == nil {
 		return nil
 	}
-	if !old.leaveIfIdle() {
+	if !old.leaveIfIdle(id) {
 		return old
 	}
 	return nil // the room stays a while when it is over: the rival may still report its chat
@@ -176,23 +196,20 @@ func (h *Hub) remove(r *Room) {
 		delete(h.rooms, r.code)
 	}
 	h.unqueue(r)
-	for _, p := range r.players { // closed: seats no longer change
-		if h.player[p.ID] == r {
-			delete(h.player, p.ID)
-		}
-	}
+	maps.DeleteFunc(h.player, func(_ string, in *Room) bool { return in == r }) // also a guest who left before the start
 }
 
-// leaveIfIdle closes a room that has not started, and reports whether its
-// player is free to go: a match that is on keeps them.
-func (r *Room) leaveIfIdle() bool {
+// leaveIfIdle takes a player out of a room that has not started, and reports
+// whether they are free to go: a match that is on keeps them.
+func (r *Room) leaveIfIdle(id string) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.phase == Waiting {
-		r.changed(afterEnd, func() {})
-		r.close()
+	seat := r.seat(id)
+	if seat >= 0 && r.phase == Waiting {
+		r.quit(seat)
+		return true
 	}
-	return r.phase == Finished
+	return seat < 0 || r.phase == Finished
 }
 
 // newCode has no letters or digits that are easily mixed up.

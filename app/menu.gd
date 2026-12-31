@@ -371,11 +371,12 @@ func waiting(s: Dictionary) -> void:
 	if s.mode != "friend":
 		return
 	%WaitTitle.text = "Arkadaşın bekleniyor"
-	%WaitHint.text = "Linki arkadaşına gönder, dokununca odana girer. Kodu yazarak da girebilir."
+	var joined: bool = s.players.size() == 2 # one of the two is in another app
+	%WaitHint.text = "İkiniz de oyuna dönünce maç başlayacak." if joined else "Linki arkadaşına gönder, dokununca odana girer. Kodu yazarak da girebilir."
 	%WaitCode.text = s.code
-	%WaitCode.show()
+	%WaitCode.visible = not joined
 	%Copy.text = "Linki kopyala"
-	%Copy.show()
+	%Copy.visible = not joined
 
 
 func room_closed() -> void:

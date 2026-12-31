@@ -10,6 +10,10 @@ const TAKEN := { # what an item does, for the player and for the rival
 	"shield": ["İlk tehlikede korunursun", "%s kalkan aldı"],
 	"corn": ["Bir hamle daha yap!", "%s bir daha oynuyor"],
 }
+const UNPAID := { # why the server gave nothing for a match, beside the day's limit
+	"short": "Rakibin hemen bıraktı, bu maç sayılmadı",
+	"again": "Bu rakiple bugünlük bu kadar, maç sayılmadı",
+}
 const TURN_MS := 10_000.0 ## for a move, as on the server
 const LESSONS := 3 ## so many matches show how to move
 const SPEED := "user://speed.cfg"
@@ -294,6 +298,7 @@ func welcome() -> void:
 
 
 func start_lesson() -> void:
+	score = [0, 0] # of the last match with the bot
 	enter_match("lesson", ["Sen", "Bot"], [Online.profile.loadout, BOT])
 	teach(0)
 
@@ -890,7 +895,7 @@ func show_outcome() -> void:
 	var capped: bool = finished and latest.result.get("earned") and not earned and (won or duel.reason != "forfeit")
 	%Prize.visible = earned > 0 or capped
 	%Icon.visible = earned > 0
-	%PrizeText.text = "+%d" % earned if earned else "Bugünkü kırıntı sınırına ulaştın"
+	%PrizeText.text = "+%d" % earned if earned else UNPAID.get(latest.result.get("unpaid", "") if finished else "", "Bugünkü kırıntı sınırına ulaştın")
 	%PrizeText.accessibility_name = "+%d Ekmek kırıntısı" % earned if earned else %PrizeText.text
 	%PrizeText.add_theme_font_size_override("font_size", 26 if earned else 16)
 	%Ladder.visible = finished and mode == "ranked"

@@ -22,6 +22,8 @@ var (
 
 	links  = regexp.MustCompile(`(?i)(https?://|www\.)\S+|[\w.-]+\.(com|net|org|io|me|gg|tr|co|xyz|app|link|ru|tv)\b\S*`)
 	digits = regexp.MustCompile(`\+?\d(?:[\s().-]*\d){6,}`)
+	// "Sıkı", "sıkıştım", "sıktığım": without their marks they look like a stem.
+	tight  = regexp.MustCompile(`[Ss][Iı][Kk]([Iı]|[Tt][Iı][Ğğ])`)
 	lower  = strings.NewReplacer("İ", "i", "I", "i")
 	folder = strings.NewReplacer("ç", "c", "ğ", "g", "ı", "i", "ö", "o", "ş", "s", "ü", "u", "0", "o", "1", "i", "3", "e", "4", "a", "5", "s", "@", "a", "$", "s", "!", "i")
 )
@@ -40,14 +42,17 @@ func fold(word string) string {
 }
 
 func bad(word string) bool {
-	word = strings.ToLower(lower.Replace(word))
-	parts := strings.FieldsFunc(word, func(c rune) bool { return !unicode.IsLetter(c) })
+	split := func(s string) []string {
+		return strings.FieldsFunc(strings.ToLower(lower.Replace(s)), func(c rune) bool { return !unicode.IsLetter(c) })
+	}
+	parts := split(word)
 	for _, w := range append(parts, strings.Join(parts, "")) {
 		if slices.Contains(exact, w) {
 			return true
 		}
 	}
-	for _, w := range append(parts, word) {
+	word = tight.ReplaceAllString(word, "")
+	for _, w := range append(split(word), strings.ToLower(lower.Replace(word))) {
 		w = fold(w)
 		if slices.ContainsFunc(stems, func(s string) bool { return strings.HasPrefix(w, s) }) {
 			return true
@@ -80,7 +85,7 @@ func Clean(line string) string {
 
 // Rude reports whether a name has a bad word, also in the middle.
 func Rude(name string) bool {
-	whole := fold(strings.ToLower(lower.Replace(name)))
+	whole := fold(strings.ToLower(lower.Replace(tight.ReplaceAllString(name, ""))))
 	return slices.ContainsFunc(strings.Fields(name), bad) ||
 		slices.ContainsFunc(stems, func(s string) bool { return len(s) > 4 && strings.Contains(whole, s) })
 }
