@@ -11,8 +11,8 @@
 //	ORDEK_SMTP_USER, ORDEK_SMTP_PASSWORD
 //	ORDEK_CONTACT       address for players, on the website (/gizlilik, /hesap-silme …)
 //	ORDEK_ADMIN_PASSWORD, ORDEK_ADMIN_TOTP
-//	                    the operator's panel on /admin/ (docs/DEPLOY.md): a password
-//	                    of 16 characters or more, and an authenticator app's key
+//	                    the operator's panel on /admin/ (docs/DEPLOY.md), for the user
+//	                    "admin": a password of 16 characters or more, and an authenticator app's key
 //	ORDEK_REPORTS_TO    address that is told when a player reports a chat
 //	ORDEK_GOOGLE_CLIENT_IDS, ORDEK_APPLE_CLIENT_IDS
 //	                    apps whose sign-ins are taken, comma-separated

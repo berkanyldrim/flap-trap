@@ -43,13 +43,13 @@ func TestDoor(t *testing.T) {
 		t.Fatal(err)
 	}
 	now := time.Unix(2000000000, 0)
-	if d.open("wrong", "279037", now) != "" || d.open(password, "000000", now) != "" || d.open(password, "", now) != "" {
-		t.Error("a wrong password or code opened the door")
+	if d.open(user, "wrong", "279037", now) != "" || d.open("root", password, "279037", now) != "" || d.open("", password, "279037", now) != "" || d.open(user, password, "000000", now) != "" || d.open(user, password, "", now) != "" {
+		t.Error("a wrong name, password or code opened the door")
 	}
-	if d.open(password, "279037", now) == "" {
+	if d.open(user, password, "279037", now) == "" {
 		t.Error("the right ones did not, after wrong tries")
 	}
-	if d.open(password, "279037", now) != "" {
+	if d.open(user, password, "279037", now) != "" {
 		t.Error("a code opened it twice")
 	}
 }
@@ -123,8 +123,8 @@ func TestPanel(t *testing.T) {
 	if who, _ := db.Found(ctx, bad); who.Banned {
 		t.Fatal("a stranger banned a player")
 	}
-	b.post(401, "/admin/login", url.Values{"password": {password}, "code": {"1"}})
-	b.post(200, "/admin/login", url.Values{"password": {password}, "code": {code([]byte("12345678901234567890"), time.Now().Unix()/codeStep)}})
+	b.post(401, "/admin/login", url.Values{"user": {user}, "password": {password}, "code": {"1"}})
+	b.post(200, "/admin/login", url.Values{"user": {user}, "password": {password}, "code": {code([]byte("12345678901234567890"), time.Now().Unix()/codeStep)}})
 
 	// A form from another site does nothing.
 	q, _ := http.NewRequest("POST", srv.URL+"/admin/players/"+bad+"/ban", strings.NewReader("on=1"))
@@ -199,7 +199,7 @@ func TestPanel(t *testing.T) {
 		t.Error("still inside after signing out")
 	}
 	for range 3 {
-		b.post(401, "/admin/login", url.Values{"password": {"wrong"}, "code": {"1"}})
+		b.post(401, "/admin/login", url.Values{"user": {user}, "password": {"wrong"}, "code": {"1"}})
 	}
-	b.post(429, "/admin/login", url.Values{"password": {password}, "code": {"1"}})
+	b.post(429, "/admin/login", url.Values{"user": {user}, "password": {password}, "code": {"1"}})
 }
