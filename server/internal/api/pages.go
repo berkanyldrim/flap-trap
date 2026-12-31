@@ -17,7 +17,7 @@ var stores = []struct {
 	Live      bool
 }{
 	{"App Store", "https://apps.apple.com/app/id6854757080", false},
-	{"Google Play", "https://play.google.com/store/apps/details?id=com.berkanyldrim.noobducky", false},
+	{"Google Play", "https://play.google.com/store/apps/details?id=com.berkanyldrim.flaptrap", false},
 }
 
 // A sitePage is one page in one language. Path is its address, Other the same

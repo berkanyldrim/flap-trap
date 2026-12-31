@@ -1,4 +1,4 @@
-package com.berkanyldrim.noobducky;
+package com.berkanyldrim.flaptrap;
 
 import android.Manifest;
 import android.app.Activity;

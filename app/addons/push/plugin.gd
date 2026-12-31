@@ -17,7 +17,7 @@ func _exit_tree() -> void:
 ## android/build is made from Godot's template and not in the repo, so everything goes in at every export.
 class Android extends EditorExportPlugin:
 	const BUILD := "res://android/build/"
-	const CODE := BUILD + "src/main/java/com/berkanyldrim/noobducky"
+	const CODE := BUILD + "src/main/java/com/berkanyldrim/flaptrap"
 	const VALUES := BUILD + "res/values/firebase.xml"
 	const PICTURES := BUILD + "res/drawable-xxhdpi"
 	const FIREBASE := "res://google-services.json" ## from the Firebase console (docs/PUSH.md)

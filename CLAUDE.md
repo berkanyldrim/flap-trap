@@ -1,6 +1,6 @@
 # Flap Trap
 
-Turn-based 1v1 chicken duel (once Noob Ducky: the repo, package ID and settings keep that name). Decisions: `docs/DESIGN.md` (source of truth, Turkish).
+Turn-based 1v1 chicken duel (once Noob Ducky: the Go module, server setup and settings keep that name). Decisions: `docs/DESIGN.md` (source of truth, Turkish).
 `docs/prototype/` is a throwaway web trial, a reference for looks only.
 
 ## Commands

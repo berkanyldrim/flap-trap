@@ -8,7 +8,7 @@ import (
 	"regexp"
 )
 
-const appID = "com.berkanyldrim.noobducky"
+const appID = "com.berkanyldrim.flaptrap"
 
 //go:embed invite.html
 var invitePage string
@@ -34,7 +34,7 @@ func (s *server) invite(w http.ResponseWriter, r *http.Request) {
 	invites.Execute(w, struct {
 		Code string
 		Open template.URL // a checked code in the app's own scheme
-	}{code, template.URL("noobducky://j/" + code)})
+	}{code, template.URL("flaptrap://j/" + code)})
 }
 
 // Links makes the files with which Android and the iPhone check that invite
