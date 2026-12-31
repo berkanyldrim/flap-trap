@@ -1,6 +1,6 @@
 # Sunucuyu yayına alma
 
-Adres `https://flaptrap.site`: oyunun sunucusu, davet linkleri ve web sayfaları (`/gizlilik`, `/sartlar`, `/hesap-silme`, `/destek`) aynı yerdedir. Beko kurulumu 31 Aralık 2026'da onayladı.
+Adres `https://flaptrap.site`: oyunun sunucusu, davet linkleri ve web sayfaları (`/en`, `/gizlilik`, `/sartlar`, `/hesap-silme`, `/destek`) aynı yerdedir. Beko kurulumu 31 Aralık 2026'da onayladı.
 
 Oyun, Pirateria'nın çalıştığı ücretsiz Oracle makinesine (Ampere A1, 2 OCPU, 12 GB) yanına kurulur. HTTPS'i Pirateria'nın Caddy'si sağlar. Kendi veritabanı, kendi yedeği ve bellek sınırı vardır; iki oyun birbirinin verisine dokunmaz. Kurulum `deploy/` içindedir:
 

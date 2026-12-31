@@ -69,3 +69,4 @@
 - Website on the server for the stores and players: front page, support, privacy policy, terms and how to delete an account (`ORDEK_CONTACT` is the address on it). The app and the server setup now use `https://flaptrap.site`.
 - Notices on the phone, for a player who has left the app: a friend has come to their room, or it is their turn in a match. A tap leads back to the room. Android gets them through Firebase, the iPhone straight from Apple; both wait for their keys (docs/PUSH.md). New call `PUT /v1/phone`, and `join` also brings a player back to their own online match. The iPhone build now needs Push Notifications on the App ID.
 - Server: signing in with the same new Google account twice at once no longer sometimes says that the name is taken.
+- Website: a front page of the game's own scenes in Turkish and English (`/en`), with the store links ready for the release (`store/web.sh` draws its pictures).
