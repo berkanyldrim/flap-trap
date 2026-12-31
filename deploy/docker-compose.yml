@@ -1,8 +1,9 @@
-# The game server, its PostgreSQL and a daily backup, next to Pirateria on the
-# same Oracle machine (docs/DEPLOY.md). HTTPS comes from Pirateria's Caddy,
-# which reaches the API over the "edge" network that its stack creates.
+# The game server, its PostgreSQL, a daily backup and its own way to the
+# internet (docs/DEPLOY.md). It shares a machine with other games but nothing
+# else: no network, no proxy, no open port. Keep it so. On 2026-12-31 a shared
+# network sent Pirateria's calls here, because both had a service named "api".
 # Images are pinned; raise them on purpose (PostgreSQL within 17 only).
-# The limits keep a fault here from taking Pirateria down.
+# The limits keep a fault here from slowing the other games down.
 name: noobducky
 
 services:
@@ -31,14 +32,6 @@ services:
     env_file: .env
     environment:
       ORDEK_DATABASE_URL: postgres://noobducky:${POSTGRES_PASSWORD}@postgres:5432/noobducky?sslmode=disable
-    # A name of its own on "edge", where every app would answer to "api". And a
-    # fixed address: a free one could be 172.30.0.2, without which Pirateria's
-    # Caddy does not start.
-    networks:
-      default:
-      edge:
-        aliases: [noobducky-api]
-        ipv4_address: 172.30.0.20
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
       interval: 15s
@@ -50,6 +43,19 @@ services:
         condition: service_healthy
     mem_limit: 1g
     cpus: 1
+    restart: unless-stopped
+
+  # Carries https://flaptrap.site here from Cloudflare. It only calls out, so
+  # ports 80 and 443 stay with whoever has them.
+  tunnel:
+    image: cloudflare/cloudflared:2026.12.0
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env}
+    depends_on:
+      api:
+        condition: service_healthy
+    mem_limit: 256m
     restart: unless-stopped
 
   # A dump every day at about 03:00 server time (Pirateria's is at 03:30),
@@ -81,8 +87,3 @@ services:
 
 volumes:
   pgdata:
-
-networks:
-  default:
-  edge:
-    external: true
