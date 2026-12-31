@@ -130,7 +130,7 @@ Görünüm oyuncak bloklarına benzer: kalın çerçeve, altta dudak, üstte par
 - **Ana menü:** maç türü sekmeleri ve tek bir OYNA. Hesabı olmayanda Bot seçili gelir, böylece hemen oynanır. Tavuğa dokununca sevinir, parmakla döner.
 - **Alt çubuk:** Mağaza, Tavuğum, Ana menü, Sıralama, Ayarlar.
 - **Maç:** üstte raunt ve boss, altında iki oyuncu: kazanılan rauntlar yumurtayla, kalan hamle ayak iziyle. Süre sırası gelenin resminin çevresinde azalır, son 3 saniyede kızarır. Kural şeridi ilk 3 maçta ya da **?** ile görünür. Online maçtan çıkarken sorulur.
-- Oyunda ekrandaki ad **Flap Trap**'tir. Paket kimliği `com.berkanyldrim.noobducky` ve depo adı eskisi gibi kalır, değişirse yüklü oyun güncellenemez.
+- Oyunda ekrandaki ad **Flap Trap**'tir. Android paket kimliği `com.berkanyldrim.noobducky` eskisi gibi kalır, değişirse yüklü oyun güncellenemez. iPhone'da daha sürüm çıkmadığı için kimlik `com.berkanyldrim.flaptrap`.
 
 ### Öğretici
 

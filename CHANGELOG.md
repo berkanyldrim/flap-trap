@@ -64,3 +64,4 @@
 - Server and app: a match with a friend waits while either of the two is in another app, for example to send the invite. The app closes its live connection in the background so that the server can tell.
 - Server: saving a finished match is tried again for about a minute while the database does not answer. The chat filter lets "sıkıştım", "sıkışık" and "sıktığım" through, and nobody can be called "FlapTrap".
 - App: the lesson no longer starts with the score of the last bot match, which could draw the curtain of the celebration over it.
+- The iPhone app's bundle ID is `com.berkanyldrim.flaptrap`; no iPhone build had been uploaded with the old one. Android keeps its own.
