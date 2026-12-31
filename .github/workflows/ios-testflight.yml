@@ -85,7 +85,8 @@ jobs:
             CODE_SIGN_IDENTITY=""
 
       # Sign nested code and the app ad hoc, innermost first, so that the
-      # export re-signs all of it for the team.
+      # export re-signs all of it for the team. An unsigned archive has lost its
+      # entitlements; without them here iOS would give no address for notices.
       - name: Sign the archive ad hoc
         run: |
           archive="$RUNNER_TEMP/NoobDucky.xcarchive"
@@ -96,7 +97,8 @@ jobs:
               echo "Re-signing ${code#"$app/"}"
               codesign --force --sign - "$code"
             done
-          codesign --force --sign - "$app"
+          codesign --force --sign - --entitlements build/ios/NoobDucky/NoobDucky.entitlements "$app"
+          codesign -d --entitlements :- "$app" | grep -q aps-environment
 
       - name: Sign for the App Store and upload
         run: |

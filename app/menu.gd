@@ -377,6 +377,8 @@ func waiting(s: Dictionary) -> void:
 	%WaitCode.visible = not joined
 	%Copy.text = "Linki kopyala"
 	%Copy.visible = not joined
+	if not joined:
+		Push.ask() # the player is about to leave the app to send the link
 
 
 func room_closed() -> void:

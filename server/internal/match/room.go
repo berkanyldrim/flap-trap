@@ -152,6 +152,7 @@ type Room struct {
 	missed  [2]int
 	moved   [2]int  // moves the players made themselves
 	away    [2]bool // stopped watching: the app is closed or in the background
+	called  [2]bool // was sent a notice, one while the room waits and one in the match
 	last    *Last
 	result  *Result
 	due     time.Time
@@ -251,8 +252,12 @@ func (r *Room) Watch(playerID string) (<-chan Snapshot, func(), error) {
 	r.watch[seat] = ch
 	ch <- r.snapshot(seat)
 	r.away[seat] = false
-	if r.phase == Waiting && len(r.players) == 2 && !r.away[1-seat] {
-		r.begin()
+	if r.phase == Waiting && len(r.players) == 2 {
+		if r.away[1-seat] {
+			r.call(1-seat, Arrived)
+		} else {
+			r.begin()
+		}
 	}
 	return ch, func() {
 		r.mu.Lock()
@@ -276,6 +281,14 @@ func (r *Room) seat(playerID string) int {
 
 func (r *Room) bot(l duel.Level) Player { return Player{Name: "Bot", Bot: l, Loadout: r.hub.botLook} }
 
+// call sends for a player who has left the app.
+func (r *Room) call(seat int, why Call) {
+	if r.away[seat] && !r.called[seat] && r.hub.Call != nil {
+		r.called[seat] = true
+		go r.hub.Call(r.players[seat].ID, r.players[1-seat].Name, r.code, why)
+	}
+}
+
 // quit empties a seat before the match starts. Without its host a room is over.
 func (r *Room) quit(seat int) {
 	if seat == 0 {
@@ -297,6 +310,7 @@ func (r *Room) start(p Player) {
 
 func (r *Room) begin() {
 	r.quiet = r.players[0].avoids(r.players[1])
+	r.called = [2]bool{}
 	if r.mode == Practice {
 		r.startRound()
 		return
@@ -335,6 +349,7 @@ func (r *Room) nextTurn(pause time.Duration) {
 		r.changed(botPause+pause, func() { r.mustPlay(l, false) })
 		return
 	}
+	r.call(r.state.Turn, YourTurn)
 	r.changed(TurnTime+grace+pause, r.timeout)
 }
 

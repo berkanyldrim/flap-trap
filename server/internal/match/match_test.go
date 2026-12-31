@@ -318,6 +318,73 @@ func TestFriendWaitsForAwayHost(t *testing.T) {
 	})
 }
 
+func TestCallsAwayPlayers(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := newHub()
+		rung := make(chan string, 10)
+		h.Call = func(player, rival, room string, why Call) { rung <- player + " " + rival + " " + string(why) }
+		calls := func() (got []string) {
+			synctest.Wait()
+			for len(rung) > 0 {
+				got = append(got, <-rung)
+			}
+			return got
+		}
+		r, _ := h.Open(Player{ID: "a", Name: "A"}, "")
+		_, stop, _ := r.Watch("a")
+		if _, err := h.Join(r.Code(), Player{ID: "b", Name: "B"}); err != nil {
+			t.Fatal(err)
+		}
+		r.Watch("b")
+		stop()
+		r.Watch("b")
+		if got := calls(); len(got) != 0 {
+			t.Fatalf("the match had begun, but %v", got)
+		}
+		for range 4 { // the clock plays for both
+			time.Sleep(TurnTime + grace)
+		}
+		if got := calls(); !slices.Equal(got, []string{"a B your_turn"}) {
+			t.Fatal(got)
+		}
+		h.Leave(r.Code(), "b")
+		time.Sleep(joinWait)
+
+		r, _ = h.Open(Player{ID: "a", Name: "A"}, "")
+		_, stop, _ = r.Watch("a")
+		stop()
+		for range 2 { // a guest who goes in and out does not ring twice
+			if _, err := h.Join(r.Code(), Player{ID: "b", Name: "B"}); err != nil {
+				t.Fatal(err)
+			}
+			r.Watch("b")
+			h.Leave(r.Code(), "b")
+		}
+		if got := calls(); !slices.Equal(got, []string{"a B arrived"}) {
+			t.Fatal(got)
+		}
+		h.Leave(r.Code(), "a")
+		time.Sleep(joinWait)
+	})
+}
+
+func TestBackToOwnMatchByCode(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := newHub()
+		r, _ := h.Seek(Player{ID: "a"}, Ranked)
+		r.Watch("a")
+		h.Seek(Player{ID: "b"}, Ranked)
+		if back, err := h.Join(r.Code(), Player{ID: "a"}); err != nil || back != r {
+			t.Fatalf("a player of the match: %v", err)
+		}
+		if _, err := h.Join(r.Code(), Player{ID: "c"}); !errors.Is(err, ErrNoRoom) {
+			t.Fatalf("a stranger: %v", err)
+		}
+		h.Leave(r.Code(), "a")
+		time.Sleep(joinWait)
+	})
+}
+
 func TestSaveTriesAgain(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		var got []Ended
