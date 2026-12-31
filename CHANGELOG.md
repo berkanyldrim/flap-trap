@@ -76,3 +76,4 @@
 - Admin panel at `/admin/`, in Turkish: reported chats to judge, players to search, mute, ban and give money to, and the latest purchases, refunds and gifts. It opens only with `ORDEK_ADMIN_PASSWORD` set (`deploy/admin-password.sh`), and asks for the user name `admin`, a password and an authenticator app's code; the app is set up on the panel at the first sign-in (docs/DEPLOY.md). A banned player is signed out everywhere, gets the new error `banned` (403) at sign-in and leaves the ranking. The mail about a report points to the panel.
 - The e-mails carry the game's logo instead of a rooster emoji.
 - The Android package is `com.berkanyldrim.flaptrap` too, like the iPhone's, and invite links open the app as `flaptrap://`. Test APKs up to 0.16.0 have the old name, so the next one installs next to them: delete the old one by hand.
+- Android builds are tied to the Firebase project `flap-trap`, and `deploy/push-key.sh` puts the secret keys for notices on the server.

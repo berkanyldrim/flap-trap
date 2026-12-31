@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "52330089784",
+    "project_id": "flap-trap",
+    "storage_bucket": "flap-trap.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:52330089784:android:92d27d69d27cac8ec785cd",
+        "android_client_info": {
+          "package_name": "com.berkanyldrim.flaptrap"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBNcmQqjrR3vhi8z-U4BOBJlTyxtIpb9DQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
