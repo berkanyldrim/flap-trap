@@ -1,0 +1,21 @@
+{{define "title"}}Bugün{{end}}
+{{define "body"}}<h1>Bugün</h1>
+<dl class="facts">
+  <div><dt>Şu an süren maç</dt><dd>{{.Live}}</dd></div>
+  <div><dt>Rakip bekleyen</dt><dd>{{.Waiting}}</dd></div>
+  <div><dt>Son 24 saatte biten maç</dt><dd>{{.Counts.Matches}}</dd></div>
+  <div><dt>Son 24 saatte katılan</dt><dd>{{.Counts.New}}</dd></div>
+  <div><dt>Son 7 günde giren</dt><dd>{{.Counts.Week}}</dd></div>
+  <div><dt>Toplam oyuncu</dt><dd>{{.Counts.Players}}</dd></div>
+</dl>
+<h2>Bekleyen şikâyetler</h2>
+{{range .Reports}}<article class="report open">
+  <header><a href="/admin/players/{{.ReportedID}}">{{.Reported}}</a> şikâyet edildi{{if .Muted}} <span class="tag">sohbeti zaten kapalı</span>{{end}}<br>
+  Şikâyet eden <a href="/admin/players/{{.ReporterID}}">{{.Reporter}}</a>, {{time .At}}</header>
+  {{template "talk" .}}
+  <footer><form class="row" method="post" action="/admin/reports/{{.ID}}">
+    {{if not .Muted}}<button class="do" name="mute" value="1">Sohbetini kapat</button>{{end}}
+    <button name="mute" value="0">{{if .Muted}}Şikâyeti kapat{{else}}Sorun yok, kapat{{end}}</button>
+  </form></footer>
+</article>
+{{else}}<p class="soft">Bekleyen şikâyet yok. Yeni bir şikâyet gelince burada görünür.</p>{{end}}{{end}}

@@ -1,0 +1,31 @@
+{{define "title"}}{{.Who.Username}}{{end}}
+{{define "body"}}<h1>{{.Who.Username}}{{if .Who.Banned}} <span class="tag bad">kapalı</span>{{end}}{{if .Who.Muted}} <span class="tag">sohbetsiz</span>{{end}}</h1>
+<p class="soft">{{if ne .Who.Name .Who.Username}}{{.Who.Name}}, {{end}}{{or .Who.Email "e-postası yok"}}, {{day .Who.Joined}} tarihinde katıldı</p>
+<dl class="facts">
+  <div><dt>Lig</dt><dd>{{league .Game.League}}, {{.Game.Points}} puan</dd></div>
+  <div><dt>Dünya sırası</dt><dd>{{if .Who.Banned}}yok{{else}}{{.Game.Place}}{{end}}</dd></div>
+  <div><dt>Maç</dt><dd>{{.Game.Played}}</dd></div>
+  <div><dt>Galibiyet</dt><dd>{{.Game.Won}}</dd></div>
+  <div><dt>İnci</dt><dd>{{.Game.Pearls}}</dd></div>
+  <div><dt>Kırıntı</dt><dd>{{.Game.Crumbs}}</dd></div>
+</dl>
+<h2>Bakiyeyi değiştir</h2>
+<form class="row" method="post" action="/admin/players/{{.Who.ID}}/gift">
+  <input type="hidden" name="form" value="{{.Form}}">
+  <input type="number" name="amount" min="-10000" max="10000" required aria-label="Miktar" placeholder="Miktar" style="width:130px">
+  <select name="currency" aria-label="Para"><option value="pearls">İnci</option><option value="crumbs">kırıntı</option></select>
+  <button class="do">Ekle</button>
+</form>
+<p class="soft" style="margin-top:6px">Geri almak için eksi yaz, örneğin -50.</p>
+<h2>Kısıtlama</h2>
+<form method="post" action="/admin/players/{{.Who.ID}}/mute">{{if .Who.Muted}}<button name="on" value="0">Sohbetini aç</button>{{else}}<button name="on" value="1">Sohbetini kapat</button>{{end}}</form>
+{{if .Who.Banned}}<form style="margin-top:10px" method="post" action="/admin/players/{{.Who.ID}}/ban"><button name="on" value="0">Hesabı yeniden aç</button></form>
+{{else}}<details><summary>Hesabı kapat…</summary>
+<p style="margin-bottom:10px">Oyuncu her cihazdan çıkar, yeniden giremez ve sıralamada görünmez. Hiçbir şeyi silinmez, sonra geri açabilirsin.</p>
+<form method="post" action="/admin/players/{{.Who.ID}}/ban"><button class="bad" name="on" value="1">{{.Who.Username}} hesabını kapat</button></form></details>{{end}}
+{{if .Reports}}<h2>Hakkındaki şikâyetler</h2>
+{{range .Reports}}<article class="report{{if not .Closed}} open{{end}}"><header>{{time .At}}, şikâyet eden <a href="/admin/players/{{.ReporterID}}">{{.Reporter}}</a>. {{if .Closed}}Kapatıldı.{{else}}Bekliyor, <a href="/admin/">Bugün</a> sayfasından kapat.{{end}}</header>{{template "talk" .}}</article>{{end}}{{end}}
+<h2>Cüzdan hareketleri</h2>
+{{if .Entries}}<div class="scroll"><table><tr><th>Zaman</th><th>Neden</th><th class="num">Miktar</th></tr>
+{{range .Entries}}<tr><td>{{time .At}}</td><td>{{why .}}</td><td class="num">{{printf "%+d" .Amount}} {{money .Currency}}</td></tr>{{end}}</table></div>
+{{else}}<p class="soft">Henüz hareket yok.</p>{{end}}{{end}}

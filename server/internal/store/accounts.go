@@ -25,6 +25,7 @@ var (
 	ErrCode     = errors.New("store: wrong or expired code")
 	ErrUsername = errors.New("store: username is not allowed")
 	ErrTaken    = errors.New("store: username is taken")
+	ErrBanned   = errors.New("store: the account is banned")
 	ErrSignUp   = errors.New("store: a new account needs a username")
 )
 
@@ -257,6 +258,16 @@ func (s *Store) OpenSession(ctx context.Context, player string) (token string, e
 }
 
 func openSession(ctx context.Context, tx pgx.Tx, player string) (string, error) {
+	// Locked, so that a ban at the same moment also ends this session.
+	var banned bool
+	if err := tx.QueryRow(ctx, `SELECT banned FROM players WHERE id = $1 FOR SHARE`, player).Scan(&banned); errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrNoPlayer
+	} else if err != nil {
+		return "", err
+	}
+	if banned {
+		return "", ErrBanned
+	}
 	if _, err := tx.Exec(ctx, `DELETE FROM sessions WHERE player_id = $1 AND used_at < now() - $2::interval`, player, sessionLife); err != nil {
 		return "", err
 	}

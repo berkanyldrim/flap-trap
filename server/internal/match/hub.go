@@ -200,6 +200,24 @@ func (h *Hub) Room(code string) (*Room, error) {
 	return nil, ErrNoRoom
 }
 
+// Live counts the matches that are on and the players who wait for a rival.
+func (h *Hub) Live() (matches, waiting int) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for _, r := range h.rooms {
+		r.mu.Lock()
+		switch r.phase {
+		case Waiting:
+			waiting++
+		case Finished:
+		default:
+			matches++
+		}
+		r.mu.Unlock()
+	}
+	return matches, waiting
+}
+
 func (h *Hub) remove(r *Room) {
 	h.mu.Lock()
 	defer h.mu.Unlock()

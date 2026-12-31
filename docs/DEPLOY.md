@@ -42,6 +42,14 @@ docker inspect -f '{{.Name}} {{range $k,$v := .NetworkSettings.Networks}}{{$k}} 
 
 Yedekler her gece 03:00'te `deploy/backups/` içine yazılır, ayın her günü için bir dosya kalır. Aynı makinede dururlar; makine giderse yedek de gider. Yayından önce Pirateria'daki `offsite` servisi gibi dışarıya kopyalanmalıdır.
 
+## Yönetim panelini açma
+
+1. Sunucuda `openssl rand -hex 16` çıktısı `.env` içinde `ORDEK_ADMIN_PASSWORD`, `head -c 20 /dev/urandom | base32` çıktısı `ORDEK_ADMIN_TOTP` olur. İkisi de sohbete ya da depoya yazılmaz.
+2. Telefondaki doğrulama uygulamasında (Google Authenticator gibi) "kurulum anahtarı gir" seçilir, `ORDEK_ADMIN_TOTP` değeri yazılır, tür "zamana dayalı" kalır.
+3. `docker compose up -d --wait` (süren maçlar biter), sonra `https://flaptrap.site/admin/`.
+
+Panel açılmıyorsa `docker compose logs noobducky-api | grep admin` nedenini söyler. İki değerden biri değişip sunucu yeniden başlayınca eski girişler geçmez.
+
 ## Bilinmesi gerekenler
 
 - Maçlar bellektedir. Sunucu yeniden başlarsa süren maçlar silinir, hesaplar ve cüzdanlar kalır.

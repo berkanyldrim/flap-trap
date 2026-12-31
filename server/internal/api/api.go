@@ -52,6 +52,7 @@ type Config struct {
 	Stores    map[string]purchase.Store // that sell pearls, by name
 	Contact   string                    // address on the website; without it there is no website
 	Reports   string                    // address that hears of reported chats; without it they only wait in the database
+	Admin     http.Handler              // the operator's panel under /admin/; nil: there is none
 	Push      map[string]push.Sender    // by platform, "android" and "ios"
 }
 
@@ -90,8 +91,11 @@ func New(hub *match.Hub, looks *cosmetics.Catalog, players *store.Store, c Confi
 	m.HandleFunc("POST /v1/rooms/{code}/report", s.player(s.report))
 	m.HandleFunc("GET /v1/rooms/{code}/stream", s.player(s.stream))
 	m.HandleFunc("GET /j/{code}", s.invite)
+	m.HandleFunc("GET /site/{file}", siteFile)
+	if c.Admin != nil {
+		m.Handle("/admin/", c.Admin)
+	}
 	if c.Contact != "" {
-		m.HandleFunc("GET /site/{file}", siteFile)
 		for path, body := range pages(c.Contact) {
 			m.HandleFunc("GET "+path, page(body))
 		}
@@ -129,7 +133,7 @@ func fail(w http.ResponseWriter, err error, room *match.Room) {
 		{match.ErrCrowd, 503, "server_full"}, {auth.ErrBusy, 503, "server_full"}, {cosmetics.ErrLoadout, 422, "bad_loadout"},
 		{cosmetics.ErrNotForSale, 422, "not_for_sale"}, {store.ErrPoor, 409, "poor"},
 		{purchase.ErrInvalid, 422, "bad_purchase"}, {store.ErrNotYours, 409, "not_yours"},
-		{store.ErrNoPlayer, 401, "signed_out"}, {store.ErrCode, 422, "bad_code"}, {store.ErrUsername, 422, "bad_username"},
+		{store.ErrNoPlayer, 401, "signed_out"}, {store.ErrBanned, 403, "banned"}, {store.ErrCode, 422, "bad_code"}, {store.ErrUsername, 422, "bad_username"},
 		{store.ErrTaken, 409, "username_taken"}, {store.ErrSignUp, 404, "sign_up_needed"}, {oidc.ErrInvalid, 401, "bad_sign_in"},
 	} {
 		if errors.Is(err, c.err) {

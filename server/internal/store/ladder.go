@@ -31,7 +31,7 @@ func (s *Store) place(ctx context.Context, p Player) (int, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if time.Since(l.at) >= s.Fresh {
-		rows, _ := s.db.Query(ctx, `SELECT league, points, won, count(*) FROM players GROUP BY league, points, won`)
+		rows, _ := s.db.Query(ctx, `SELECT league, points, won, count(*) FROM players WHERE NOT banned GROUP BY league, points, won`)
 		steps, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (t step, err error) {
 			err = row.Scan(&t.league, &t.points, &t.won, &t.count)
 			return t, err

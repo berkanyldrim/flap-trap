@@ -198,12 +198,18 @@ Bir tavuk (şapka ve fularla, çizgisi dahil) yaklaşık 42 bin üçgendir; yeni
 
 ### Şikâyetler
 
-Yeni şikâyet `ORDEK_REPORTS_TO` adresine mail olarak haber verilir. Mağazalar makul sürede bakılmasını bekler. Bakmak ve gerekirse sohbeti kapatmak için:
+Yeni şikâyet `ORDEK_REPORTS_TO` adresine mail olarak haber verilir ve yönetim panelinin ilk sayfasında bekler. Mağazalar makul sürede bakılmasını bekler. Sohbeti kapatılan oyuncu ifade gönderebilir, yazamaz.
 
-```sql
-SELECT r.id, r.created_at, p.username AS reported, r.talk FROM reports r JOIN players p ON p.id = r.reported_id ORDER BY r.id DESC;
-UPDATE players SET muted = true WHERE username = '…'; -- ifade gönderebilir, yazamaz
-```
+## Yönetim paneli
+
+`https://flaptrap.site/admin/` (`internal/admin`) yalnızca işletenindir. Kurulumu: [DEPLOY.md](DEPLOY.md).
+
+- **Bugün:** süren maçlar, katılanlar ve bekleyen şikâyetler; yazışma okunur, sohbet kapatılır ya da şikâyet kapatılır.
+- **Oyuncular:** ad ya da e-postayla arama. Oyuncunun sayfasında ligi, cüzdan hareketleri ve hakkındaki şikâyetler durur. Bakiyesi değiştirilir (bir seferde en çok 10.000), sohbeti ya da hesabı kapatılır ve yeniden açılır.
+- **Kasa:** son 30 günde satılan İnci paketleri, satın almalar, iadeler ve panelden verilenler.
+- Kapatılan hesap her cihazdan çıkar, yeniden giremez ve sıralamada görünmez; hiçbir şeyi silinmez.
+- Giriş, en az 16 karakterlik şifre ve doğrulama uygulamasının koduyla olur. Kod bir kez geçer, bir IP 5 denemeden sonra dakikada 1 dener, oturum 12 saat sürer ve sunucu yeniden başlayınca kapanır. İkisi de ayarlı değilse panel yoktur.
+- Sayılar yalnızca sunucudaki maçları kapsar; telefonda bota karşı internetsiz oynananlar bilinmez.
 
 ## Bildirimler
 
@@ -276,6 +282,7 @@ Sunucuda (`internal/store/wallet.go`):
 | `GET /admob/ssv` | Google izlenen ödüllü reklamı imzalı bildirir |
 | `GET /app-ads.txt` | Reklamları satan AdMob hesabını söyler |
 | `GET /`, `/destek`, `/gizlilik`, `/sartlar`, `/hesap-silme` | Web sayfaları (`internal/api/pages`); İngilizceleri `/en`, `/en/support`, `/en/privacy`, `/en/terms`, `/en/delete-account` |
+| `/admin/` | Yönetim paneli |
 | `GET /j/{kod}` | Davet linkinin sayfası |
 | `GET /v1/cosmetics` | Kozmetik listesi |
 | `POST /v1/rooms` | `mode`: `friend` oda açar, `online` ve `ranked` rakip arar, `bot` sunucuda bot maçı başlatır |
