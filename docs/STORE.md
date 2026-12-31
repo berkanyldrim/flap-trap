@@ -6,7 +6,7 @@
 
 İki mağazada da aynı kimlikle açılır. Kaç İnci verdiği `config/cosmetics.json` içindeki `packs` listesinde, fiyatı mağazada durur; uygulama fiyatı mağazadan okur.
 
-| Ürün kimliği | Adı | Önerilen fiyat |
+| Ürün kimliği | Adı | Fiyat |
 |---|---|---|
 | `pearls_100` | 100 İnci | 29,99 ₺ |
 | `pearls_250` | 250 İnci | 69,99 ₺ |
