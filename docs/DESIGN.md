@@ -130,7 +130,7 @@ Görünüm oyuncak bloklarına benzer: kalın çerçeve, altta dudak, üstte par
 - **Ana menü:** maç türü sekmeleri ve tek bir OYNA. Hesabı olmayanda Bot seçili gelir, böylece hemen oynanır. Tavuğa dokununca sevinir, parmakla döner.
 - **Alt çubuk:** Mağaza, Tavuğum, Ana menü, Sıralama, Ayarlar.
 - **Maç:** üstte raunt ve boss, altında iki oyuncu: kazanılan rauntlar yumurtayla, kalan hamle ayak iziyle. Süre sırası gelenin resminin çevresinde azalır, son 3 saniyede kızarır. Kural şeridi ilk 3 maçta ya da **?** ile görünür. Online maçtan çıkarken sorulur.
-- Oyunda ekrandaki ad **Flap Trap**'tir. Paket kimliği `com.berkanyldrim.noobducky` ve depo adı eskisi gibi kalır, değişirse yüklü oyun güncellenemez.
+- Oyunda ekrandaki ad **Flap Trap**'tir. Android paket kimliği `com.berkanyldrim.noobducky` eskisi gibi kalır, değişirse yüklü oyun güncellenemez. iPhone'da daha sürüm çıkmadığı için kimlik `com.berkanyldrim.flaptrap`.
 
 ### Öğretici
 
@@ -263,6 +263,7 @@ Sunucuda (`internal/store/wallet.go`):
 | `GET /v1/leaderboard` | Dünya sıralamasının ilk 100'ü |
 | `GET /admob/ssv` | Google izlenen ödüllü reklamı imzalı bildirir |
 | `GET /app-ads.txt` | Reklamları satan AdMob hesabını söyler |
+| `GET /`, `/destek`, `/gizlilik`, `/sartlar`, `/hesap-silme` | Web sayfaları (`internal/api/pages`) |
 | `GET /j/{kod}` | Davet linkinin sayfası |
 | `GET /v1/cosmetics` | Kozmetik listesi |
 | `POST /v1/rooms` | `mode`: `friend` oda açar, `online` ve `ranked` rakip arar, `bot` sunucuda bot maçı başlatır |
@@ -341,7 +342,7 @@ Sunucuda (`internal/store/wallet.go`):
 5. ~~Hesaplar, davet linki, VS ekranı, dünya sıralaması~~
 6. ~~Temalar ve VS arka planları~~
 7. ~~Uygulamada Google ve Apple düğmeleri, Android'de Google girişi~~; ~~iPhone'da Google girişi~~, Google ve Apple kimlikleri, Apple girişi, iPhone'da davet linki
-8. ~~İfadeler, maç sohbeti, engelleme ve şikâyet, uygulama içinden hesap silme~~; Google Play bir de hesap silme isteği için web sayfası ister, alan adıyla birlikte yapılacak
+8. ~~İfadeler, maç sohbeti, engelleme ve şikâyet, uygulama içinden hesap silme~~, ~~Google Play'in istediği hesap silme sayfası~~ (`https://flaptrap.site/hesap-silme`)
 9. ~~Cüzdan, Ekmek kırıntısı, mağaza ekranı~~
 10. ~~Tahta arena, boss, kazanma sahnesi, ördek yerine tavuk~~, ~~oyunun yeni adı, ikonu ve arayüzü~~; ibik çeşitleri
 11. ~~Reklamlar, iOS derlemesi ve sunucu kurulumunun hazırlığı~~; İnci satışı ve reklamsız paket (bkz. Gelir), reklam kimlikleri, sunucunun yayına alınması ([DEPLOY.md](DEPLOY.md)), yayın

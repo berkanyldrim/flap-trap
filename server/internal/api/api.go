@@ -45,6 +45,7 @@ type Config struct {
 	Providers map[string]Verifier // by name, "google" and "apple"
 	Links     map[string]string   // files under /.well-known that tie invite links to the app
 	Ads       Ads
+	Contact   string // address on the website; without it there is no website
 	Reports   string // address that hears of reported chats; without it they only wait in the database
 }
 
@@ -80,6 +81,11 @@ func New(hub *match.Hub, looks *cosmetics.Catalog, players *store.Store, c Confi
 	m.HandleFunc("POST /v1/rooms/{code}/report", s.player(s.report))
 	m.HandleFunc("GET /v1/rooms/{code}/stream", s.player(s.stream))
 	m.HandleFunc("GET /j/{code}", s.invite)
+	if c.Contact != "" {
+		for path, body := range pages(c.Contact) {
+			m.HandleFunc("GET "+path, page(body))
+		}
+	}
 	if len(c.Ads.Units) > 0 {
 		m.HandleFunc("GET /admob/ssv", s.adWatched)
 	}
