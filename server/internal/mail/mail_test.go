@@ -8,6 +8,7 @@ import (
 	"mime/multipart"
 	"net"
 	netmail "net/mail"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -87,6 +88,15 @@ func TestSend(t *testing.T) {
 			t.Fatalf("%s: %s", want, text)
 		} else if want == "text/html" && strings.Contains(text, "<b>Can") {
 			t.Fatal("a name went into the page as HTML")
+		} else if want == "text/html" && !strings.Contains(text, "https://flaptrap.site/site/logo.png") {
+			t.Fatal("no logo")
 		}
+	}
+}
+
+// The logo in the mails is a file of the website.
+func TestLogo(t *testing.T) {
+	if _, err := os.Stat("../api/site/logo.png"); err != nil {
+		t.Fatal(err)
 	}
 }
