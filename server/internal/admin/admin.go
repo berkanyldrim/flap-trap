@@ -43,9 +43,9 @@ var notes = map[string]string{
 	"poor": "Bakiye değişmedi: oyuncunun o kadar parası yok.", "amount": "Bakiye değişmedi: 0 dışında, en çok 10.000 olan bir sayı yaz.",
 }
 
-// New builds the panel. key is the authenticator app's, in base32.
-func New(hub *match.Hub, db *store.Store, looks *cosmetics.Catalog, password, key string) (http.Handler, error) {
-	d, err := newDoor(password, key)
+// New builds the panel.
+func New(hub *match.Hub, db *store.Store, looks *cosmetics.Catalog, password string) (http.Handler, error) {
+	d, err := newDoor(password)
 	if err != nil {
 		return nil, err
 	}
@@ -56,7 +56,7 @@ func New(hub *match.Hub, db *store.Store, looks *cosmetics.Catalog, password, ke
 		"league": func(i int) string { return [...]string{"Bronz", "Gümüş", "Altın", "Platin", "Elmas"}[i] },
 		"money":  money, "why": why,
 	}
-	for _, name := range []string{"login", "today", "players", "player", "till"} {
+	for _, name := range []string{"login", "setup", "today", "players", "player", "till"} {
 		p.pages[name] = template.Must(template.New("layout.html").Funcs(words).ParseFS(files, "pages/layout.html", "pages/"+name+".html"))
 	}
 	in := http.NewServeMux()
@@ -72,6 +72,8 @@ func New(hub *match.Hub, db *store.Store, looks *cosmetics.Catalog, password, ke
 	m := http.NewServeMux()
 	m.HandleFunc("GET /admin/login", p.loginPage)
 	m.HandleFunc("POST /admin/login", p.login)
+	m.HandleFunc("GET /admin/setup", p.setup)
+	m.HandleFunc("POST /admin/setup", p.setup)
 	m.HandleFunc("/admin/", func(w http.ResponseWriter, r *http.Request) {
 		if !d.inside(r) {
 			http.Redirect(w, r, "/admin/login", http.StatusSeeOther)

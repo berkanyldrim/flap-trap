@@ -44,17 +44,10 @@ Yedekler her gece 03:00'te `deploy/backups/` içine yazılır, ayın her günü 
 
 ## Yönetim panelini açma
 
-1. Windows'ta PowerShell'e şu yapıştırılır. Panelin şifresini ve doğrulama anahtarını üretir, masaüstündeki `flaptrap-panel.txt` dosyasına yazar ve açar:
+1. Şifreyi işleten kendisi koyar: sunucuda `deploy/admin-password.sh`, ya da kendi bilgisayarından `ssh -t ubuntu@<sunucu> "sudo bash /opt/noobducky/deploy/admin-password.sh"`. Şifre sorar; boş bırakılırsa uzun bir şifre üretip bir kez gösterir. Sunucu yeniden başlar, süren maçlar biter.
+2. `https://flaptrap.site/admin/` adresinde kullanıcı adı `admin` ve bu şifreyle girilir, kod boş bırakılır. Panel anahtarı gösterir; doğrulama uygulamasına (Google Authenticator gibi) eklenip kodu yazılınca 2FA kurulmuş olur. Bunu şifreyi koyar koymaz yap: o ana kadar yalnız şifre korur.
 
-   ```powershell
-   $r=[Security.Cryptography.RandomNumberGenerator]::Create(); $a=New-Object byte[] 32; $b=New-Object byte[] 32; $r.GetBytes($a); $r.GetBytes($b); $p=[Convert]::ToBase64String($a).Replace('+','-').Replace('/','_'); $t=-join($b | ForEach-Object {'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[$_ % 32]}); $f=Join-Path ([Environment]::GetFolderPath('Desktop')) 'flaptrap-panel.txt'; Set-Content $f "ORDEK_ADMIN_PASSWORD=$p","ORDEK_ADMIN_TOTP=$t" -Encoding ascii; Invoke-Item $f
-   ```
-
-   İki satır sunucudaki `.env` dosyasına geçer (Windows satır sonları olmadan). Sohbete ya da depoya yazılmaz.
-2. Telefondaki doğrulama uygulamasında (Google Authenticator gibi) "kurulum anahtarı gir" seçilir, `ORDEK_ADMIN_TOTP` değeri yazılır, tür "zamana dayalı" kalır.
-3. `docker compose up -d --wait` (süren maçlar biter), sonra `https://flaptrap.site/admin/`. Kullanıcı adı `admin`, şifre dosyadaki `ORDEK_ADMIN_PASSWORD` değeridir. Şifre bir şifre yöneticisine alınınca dosya silinir.
-
-Panel açılmıyorsa `docker compose logs noobducky-api | grep admin` nedenini söyler. İki değerden biri değişip sunucu yeniden başlayınca eski girişler geçmez.
+Şifre değişince (aynı komut) bütün girişler kapanır, 2FA kalır. Telefon kaybolursa 2FA şununla silinir ve ilk girişte yeniden kurulur: `docker compose exec postgres psql -U noobducky -c 'DELETE FROM admin_key'`. Panel açılmıyorsa `docker compose logs noobducky-api | grep admin` nedenini söyler.
 
 ## Bilinmesi gerekenler
 

@@ -208,7 +208,7 @@ Yeni şikâyet `ORDEK_REPORTS_TO` adresine mail olarak haber verilir ve yönetim
 - **Oyuncular:** ad ya da e-postayla arama. Oyuncunun sayfasında ligi, cüzdan hareketleri ve hakkındaki şikâyetler durur. Bakiyesi değiştirilir (bir seferde en çok 10.000), sohbeti ya da hesabı kapatılır ve yeniden açılır.
 - **Kasa:** son 30 günde satılan İnci paketleri, satın almalar, iadeler ve panelden verilenler.
 - Kapatılan hesap her cihazdan çıkar, yeniden giremez ve sıralamada görünmez; hiçbir şeyi silinmez.
-- Giriş, `admin` kullanıcı adı, en az 16 karakterlik şifre ve doğrulama uygulamasının koduyla olur; üçü birden doğru olmalıdır. Kod bir kez geçer, bir IP 5 denemeden sonra dakikada 1 dener, oturum 12 saat sürer ve sunucu yeniden başlayınca kapanır. İkisi de ayarlı değilse panel yoktur.
+- Giriş, `admin` kullanıcı adı, en az 16 karakterlik şifre ve doğrulama uygulamasının koduyla olur; üçü birden doğru olmalıdır. Uygulama, şifreyle yapılan ilk girişte panelde kurulur; kurulana kadar panelin başka hiçbir sayfası açılmaz. Kod bir kez geçer, bir IP 10 denemeden sonra dakikada 1 dener, oturum 12 saat sürer ve sunucu yeniden başlayınca kapanır. Şifre ayarlı değilse panel yoktur.
 - Sayılar yalnızca sunucudaki maçları kapsar; telefonda bota karşı internetsiz oynananlar bilinmez.
 
 ## Bildirimler
