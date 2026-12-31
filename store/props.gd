@@ -25,16 +25,7 @@ func _initialize() -> void:
 	view.msaa_3d = Viewport.MSAA_4X
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(view)
-	var air := WorldEnvironment.new()
-	air.environment = Environment.new()
-	air.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	air.environment.ambient_light_color = Color(.85, .93, 1)
-	air.environment.ambient_light_energy = .9
-	view.add_child(air)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-40, -15, 0)
-	sun.light_energy = .9
-	view.add_child(sun)
+	light(view)
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.rotation_degrees.x = -8
@@ -80,8 +71,21 @@ func _initialize() -> void:
 	quit()
 
 
+static func light(view: SubViewport) -> void:
+	var air := WorldEnvironment.new()
+	air.environment = Environment.new()
+	air.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	air.environment.ambient_light_color = Color(.85, .93, 1)
+	air.environment.ambient_light_energy = .9
+	view.add_child(air)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-40, -15, 0)
+	sun.light_energy = .9
+	view.add_child(sun)
+
+
 ## Up close the bull's horns are a row of beads (bake_bull in app/tools/bake.gd): more beads on the same curve make them smooth.
-func horns(head: Node3D) -> void:
+static func horns(head: Node3D) -> void:
 	var ivory := StandardMaterial3D.new()
 	ivory.albedo_color = Color("fff3da")
 	ivory.roughness = .35

@@ -1,3 +1,79 @@
-{{define "title"}}Flap Trap{{end}}
-{{define "body"}}<p>Tavuklarla oynanan, sıra tabanlı bire bir düello. Yürü ya da uç, arkanda yumurta bırak, rakibini köşeye sıkıştır.</p>
-<p>Oyun yakında App Store'da ve Google Play'de.</p>{{end}}
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flap Trap: tavuklarla bire bir düello</title>
+<meta name="description" content="Tavuklarla oynanan, sıra tabanlı bire bir düello. Yürü ya da uç, arkanda yumurta bırak, rakibinin tepesine kon.">
+<meta name="theme-color" content="#1c5a12">
+<meta property="og:title" content="Flap Trap">
+<meta property="og:description" content="Tavuklarla bire bir düello. Yürü ya da uç, rakibinin tepesine kon.">
+<meta property="og:image" content="https://flaptrap.site/site/share.jpg">
+<link rel="canonical" href="https://flaptrap.site/">
+<link rel="icon" href="/site/icon.png">
+<link rel="apple-touch-icon" href="/site/icon.png">
+<link rel="preload" href="/site/Baloo2.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site/site.css">
+<script src="/site/corners.js" defer></script>
+<script src="/site/play.js" defer></script>
+</head>
+<body>
+<main>
+<section class="yard">
+  <div class="field" id="field">
+    <picture><source media="(max-width:900px)" srcset="/site/day_tall.webp" width="1000" height="1800"><img src="/site/day.webp" alt="" width="2400" height="1300"></picture>
+    <div id="board" role="group" aria-label="Oyun tahtası"></div>
+  </div>
+  <div class="intro">
+    <img class="logo" src="/site/logo.webp" alt="Flap Trap" width="560" height="285">
+    <h1>Köşeye sıkıştır, tepesine kon</h1>
+    <p>Tavuklarla oynanan bire bir düello. Kırmızı fularlı tavuk senin, sıra da sende.</p>
+  </div>
+  <div class="turn">
+    <p id="say" role="status">Mavi kareye yürü ya da sarı kareye uç.</p>
+    <button id="again" type="button" hidden>Tekrar oyna</button>
+  </div>
+</section>
+<section class="plank rule">
+  <h2>Yürü ya da uç</h2>
+  <p>Sırası gelen tavuk bir kare yürür ya da dümdüz üç kare uçar. Kalktığı karede yumurta kalır, oraya kimse basamaz. Hamlesi kalmayan kaybeder, rakibinin üstüne konan kazanır.</p>
+</section>
+<section class="scene night">
+  <div class="words">
+    <h2>Tahtaya davetsiz gelenler</h2>
+    <p>Maçın ortasına bir boss dalar, ikinizin de işini zorlaştırır. Vuracağı kareler önceden mor yanar. Dereceli maçta boss yoktur.</p>
+  </div>
+  <picture><source media="(max-width:900px)" srcset="/site/night_tall.webp" width="1000" height="1100"><img src="/site/night.webp" alt="Gece çiftlikte dört boss: baretli köstebek, kızgın boğa, taçlı mor kurbağa ve atkılı karga" width="2400" height="1100" loading="lazy"></picture>
+</section>
+<section class="plank">
+  <dl class="bosses">
+    <div><dt>Köstebek</dt><dd>Toprağa girer, başka bir kareden fırlar. Girdiği yer çukur olur.</dd></div>
+    <div><dt>Kızgın Boğa</dt><dd>Tahtayı boydan boya koşar, çapraz da koşar. Onu yalnızca saman balyası durdurur.</dd></div>
+    <div><dt>Kurbağa Kral</dt><dd>Zıplar. Üstünden geçtiği kareler de tehlikelidir, kalktığı kare kırılır.</dd></div>
+    <div><dt>Kara Karga</dt><dd>Tahtanın arkasına tüner, iki kareye birden taş düşürür.</dd></div>
+  </dl>
+  <ul class="powers">
+    <li><img src="/site/item_shield.webp" alt="" width="128" height="128" loading="lazy"><span><b>Kalkan</b> seni bir el korur.</span></li>
+    <li><img src="/site/item_wings.webp" alt="" width="128" height="128" loading="lazy"><span><b>Altın kanat</b> bir kez her yöne uçurur.</span></li>
+    <li><img src="/site/item_corn.webp" alt="" width="128" height="128" loading="lazy"><span><b>Mısır</b> bir hamle daha verir.</span></li>
+  </ul>
+</section>
+<section class="scene lotus">
+  <div class="words">
+    <h2>Kümesin en havalısı</h2>
+    <p>Tavuğunun türünü, rengini, yüzünü, şapkasını ve fularını sen seç. Hepsi yalnızca görünüş, kimseye üstünlük vermez.</p>
+  </div>
+  <picture><source media="(max-width:900px)" srcset="/site/lotus_tall.webp" width="1000" height="1100"><img src="/site/lotus.webp" alt="Pembe bahçede yan yana yedi tavuk: civciv, punk, korsan, kral, büyücü, viking ve hindi" width="2400" height="1100" loading="lazy"></picture>
+</section>
+<section class="scene stage">
+  <picture><source media="(max-width:900px)" srcset="/site/stage_tall.webp" width="1000" height="1100"><img src="/site/stage.webp" alt="Kazanan tavuk yüksek kürsüde, kaybedenin kafasında kırık yumurta" width="2400" height="1100" loading="lazy"></picture>
+  <div class="words">
+    <h2>Kaybedenin kafasına yumurta</h2>
+    <p>Arkadaşına bağlantıyı gönder, dokununca doğrudan odana girer. Kimse yoksa bot hazır.</p>
+    <p class="soon">Yakında App Store ve Google Play’de</p>
+  </div>
+</section>
+</main>
+<footer class="plank"><nav aria-label="Alt bağlantılar"><a href="/destek">Destek</a><a href="/gizlilik">Gizlilik</a><a href="/sartlar">Şartlar</a><a href="/hesap-silme">Hesap silme</a></nav></footer>
+</body>
+</html>

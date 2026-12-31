@@ -1,0 +1,99 @@
+@font-face{font-family:Baloo;src:url(Baloo2.woff2) format("woff2");font-weight:400 800;font-display:swap}
+@font-face{font-family:Nunito;src:url(Nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+:root{--cream:#fff6e2;--ink:#13384d;--corn:#ffc929;--side:max(24px,calc((100vw - 1240px)/2))}
+*{box-sizing:border-box;margin:0}
+body{background:#4a2417;color:var(--cream);font:500 18px/1.55 Nunito,sans-serif;overflow-x:hidden}
+img{display:block;max-width:100%;height:auto}
+h1,h2,dt,b,button,.soon{font-family:Baloo,Nunito,sans-serif;font-weight:800}
+h1,h2{line-height:1;letter-spacing:-.015em;text-wrap:balance}
+h1{font-size:clamp(40px,4.7vw,76px)}
+h2{font-size:clamp(38px,5vw,76px)}
+p{text-wrap:pretty}
+a:focus-visible,button:focus-visible{outline:4px solid #fff;outline-offset:3px}
+
+/* The farm with the board that can be played on. The picture stands on its lower edge. */
+.yard{position:relative;overflow:hidden;height:min(54.167vw,100svh);min-height:560px;background:#3f8f1c}
+.field{position:absolute;bottom:0;right:0;width:max(100vw,1034px);aspect-ratio:2400/1300;user-select:none}
+.field img{width:100%;height:100%}
+.yard::before{content:"";position:absolute;inset:0 45% 0 0;z-index:1;background:linear-gradient(90deg,#0b3a0ae0,#0b3a0ab8 60%,#0b3a0a00)}
+.intro,.turn{position:absolute;z-index:2;left:var(--side);width:min(34vw,440px)}
+.intro{top:clamp(20px,4.5vh,56px)}
+.logo{width:clamp(130px,15vw,230px);margin:0 0 clamp(14px,3vh,34px) -8px}
+.intro p{margin-top:16px;max-width:24em;font-size:clamp(17px,1.25vw,23px)}
+.turn{bottom:clamp(24px,7vh,72px)}
+#say{background:var(--cream);color:var(--ink);font-weight:700;padding:14px 18px;border-radius:4px 18px 18px;min-height:84px;display:flex;align-items:center}
+button{font-size:21px;line-height:1.2;color:var(--ink);cursor:pointer;border:0}
+#again{margin-top:12px;background:var(--corn);padding:12px 26px;border-radius:16px;box-shadow:0 5px 0 #b87d00}
+#again:active{transform:translateY(5px);box-shadow:none}
+
+#board,#board>*{position:absolute}
+#board{inset:0}
+.cell{padding:0;border:0;cursor:pointer;background:#19b4ee}
+.cell.fly{background:#ffbd12}
+.cell img{position:absolute;left:50%;top:50%;width:44%;height:auto;transform:translate(-50%,-50%);pointer-events:none}
+.cell:hover{filter:brightness(1.15)}
+.cell:focus-visible{outline:0;background:#fff}
+.cell:focus-visible img{filter:invert(1)}
+.cell.hit{background:none;border-radius:40%}
+.cell.hit img{top:0;width:62%;animation:beat .5s infinite alternate}
+.cell.hit:focus-visible{background:none;outline:4px solid #fff}
+@keyframes beat{to{transform:translate(-50%,-50%) scale(1.18)}}
+.thing{aspect-ratio:1;transform:translate(-50%,-71%);pointer-events:none}
+.thing::before{content:"";position:absolute;left:31%;top:63%;width:38%;height:15%;border-radius:50%;background:#0a2b2359}
+.thing i{position:absolute;inset:0;background-size:100% 100%}
+.bird i{background-size:800% 200%}
+.egg i{background-image:url(egg.webp)}.bale i{background-image:url(bale.webp)}
+.red i{background-image:url(red.webp)}.blue i{background-image:url(blue.webp)}
+.boom{z-index:99;transform:translate(-50%,-50%);font:800 clamp(56px,9vw,130px)/1 Baloo;color:var(--corn);-webkit-text-stroke:.14em #7a1a10;paint-order:stroke fill;pointer-events:none}
+
+/* What is written on wood */
+.plank{position:relative;padding:clamp(36px,5vw,72px) var(--side);background:#65321f url(wood.webp) 0 0/420px;background-blend-mode:multiply}
+.rule{display:grid;grid-template-columns:auto 1fr;gap:16px 7vw;align-items:center}
+.rule h2{max-width:4.2em;color:var(--corn)}
+.rule p{font-size:clamp(20px,2vw,28px);line-height:1.45;max-width:32em}
+.bosses{display:grid;grid-template-columns:repeat(4,1fr);gap:28px 36px}
+dt{font-size:27px;line-height:1.15;margin-bottom:6px}
+.powers{list-style:none;padding:0;margin-top:clamp(30px,4vw,56px);display:flex;flex-wrap:wrap;gap:16px 48px}
+.powers li{display:flex;align-items:center;gap:12px}
+.powers img{width:60px}
+.powers b{font-size:20px}
+
+.scene{position:relative}
+.scene picture img{width:100%}
+.scene .words{padding:clamp(48px,6vw,96px) var(--side) 0;position:relative;z-index:1}
+.words h2{max-width:11em}
+.words p{margin-top:16px;max-width:36em;font-size:clamp(18px,1.5vw,21px)}
+.night{background:#07035b}
+.lotus{background:#f0d0dd;color:#5c2a44}
+.night .words+picture,.lotus .words+picture{display:block;margin-top:clamp(-70px,-4vw,-10px)}
+.stage{background:#2c8a10;color:var(--ink)}
+.stage .words{position:absolute;left:var(--side);top:50%;transform:translateY(-50%);width:min(36vw,480px);padding:clamp(24px,2.8vw,44px);border-radius:10px;color:var(--cream);background:#65321f url(wood.webp) 0 0/420px;background-blend-mode:multiply}
+.stage .words h2{font-size:clamp(32px,3.5vw,54px)}
+.stage .words p{max-width:21em}
+.words .soon{font-size:clamp(20px,1.9vw,27px);line-height:1.2;color:var(--corn)}
+footer nav{display:flex;flex-wrap:wrap;gap:4px 32px}
+footer a{color:var(--cream);font-weight:700;padding:10px 0}
+
+@media(max-width:900px){
+  .yard{height:min(180vw,130vw + 195px);min-height:0}
+  .field{width:100vw;aspect-ratio:1000/1800}
+  .yard::before{inset:0 0 62%;background:linear-gradient(#0b3a0ad9,#0b3a0ab0 65%,#0b3a0a00)}
+  .intro,.turn{left:20px;right:20px;width:auto}
+  .intro{top:14px}
+  .logo{width:116px;margin-bottom:6px}
+  .intro h1{font-size:clamp(33px,9.4vw,64px)}
+  .intro p{margin-top:8px;font-size:17px;line-height:1.4}
+  .turn{bottom:16px;display:flex;gap:12px;align-items:center}
+  #say{flex:1;min-height:76px;font-size:16px;line-height:1.35;padding:10px 14px}
+  #again{margin:0;padding:14px 16px;font-size:18px;flex:none}
+  .rule{grid-template-columns:1fr}
+  .rule h2{max-width:none}
+  .bosses{grid-template-columns:1fr 1fr}
+  .night .words+picture,.lotus .words+picture{margin-top:24px}
+  .night picture img,.lotus picture img{mask-image:linear-gradient(#0000,#000 16%)}
+  .stage{background:#86d2eb}
+  .stage .words{position:relative;left:0;top:0;transform:none;width:auto;border-radius:0;padding:44px var(--side) 32px}
+  .stage{display:flex;flex-direction:column-reverse}
+}
+@media(min-width:600px) and (max-width:900px){.yard{height:calc(118vw + 180px)}.field{bottom:-14vw}}
+@media(prefers-reduced-motion:reduce){.cell.hit img{animation:none}}
