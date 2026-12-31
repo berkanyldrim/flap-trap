@@ -1,79 +1,48 @@
+{{define "stores"}}<ul class="stores">{{$en := .En}}{{range .Stores}}<li>{{if .Live}}<a href="{{.URL}}"><small>{{if $en}}Get it on{{else}}İndir{{end}}</small>{{.Name}}</a>{{else}}<span><small>{{if $en}}Coming soon{{else}}Yakında{{end}}</small>{{.Name}}</span>{{end}}</li>{{end}}</ul>{{end -}}
 <!doctype html>
-<html lang="tr">
+<html lang="{{if .En}}en{{else}}tr{{end}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Flap Trap: tavuklarla bire bir düello</title>
-<meta name="description" content="Tavuklarla oynanan, sıra tabanlı bire bir düello. Yürü ya da uç, arkanda yumurta bırak, rakibinin tepesine kon.">
-<meta name="theme-color" content="#1c5a12">
+<title>{{if .En}}Flap Trap: a chicken duel{{else}}Flap Trap: tavuk düellosu{{end}}</title>
+<meta name="description" content="{{if .En}}A turn-based one-on-one chicken duel. Walk, fly and land on your rival.{{else}}Tavuklarla oynanan, sıra tabanlı bire bir düello. Yürü, uç, rakibinin tepesine kon.{{end}}">
+<meta name="theme-color" content="#86d2eb">
 <meta property="og:title" content="Flap Trap">
-<meta property="og:description" content="Tavuklarla bire bir düello. Yürü ya da uç, rakibinin tepesine kon.">
+<meta property="og:description" content="{{if .En}}A turn-based one-on-one chicken duel.{{else}}Tavuklarla bire bir düello.{{end}}">
 <meta property="og:image" content="https://flaptrap.site/site/share.jpg">
-<link rel="canonical" href="https://flaptrap.site/">
+<link rel="canonical" href="https://flaptrap.site/{{if .En}}en{{end}}">
+<link rel="alternate" hreflang="tr" href="https://flaptrap.site/">
+<link rel="alternate" hreflang="en" href="https://flaptrap.site/en">
 <link rel="icon" href="/site/icon.png">
 <link rel="apple-touch-icon" href="/site/icon.png">
-<link rel="preload" href="/site/Baloo2.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/site/site.css">
-<script src="/site/corners.js" defer></script>
-<script src="/site/play.js" defer></script>
 </head>
 <body>
 <main>
-<section class="yard">
-  <div class="field" id="field">
-    <picture><source media="(max-width:900px)" srcset="/site/day_tall.webp" width="1000" height="1800"><img src="/site/day.webp" alt="" width="2400" height="1300"></picture>
-    <div id="board" role="group" aria-label="Oyun tahtası"></div>
-  </div>
-  <div class="intro">
+<section class="hero">
+  <picture><source media="(max-width:800px)" srcset="/site/hero_tall.webp" width="1000" height="1900"><img src="/site/hero.webp" alt="{{if .En}}A white chicken in a red scarf flies at a startled blue chicken{{else}}Kırmızı fularlı beyaz tavuk, şaşkın mavi tavuğun üstüne uçuyor{{end}}" width="2400" height="1350"></picture>
+  <div class="words">
     <img class="logo" src="/site/logo.webp" alt="Flap Trap" width="560" height="285">
-    <h1>Köşeye sıkıştır, tepesine kon</h1>
-    <p>Tavuklarla oynanan bire bir düello. Kırmızı fularlı tavuk senin, sıra da sende.</p>
-  </div>
-  <div class="turn">
-    <p id="say" role="status">Mavi kareye yürü ya da sarı kareye uç.</p>
-    <button id="again" type="button" hidden>Tekrar oyna</button>
+    <h1>{{if .En}}Two chickens, one board{{else}}İki tavuk, bir tahta{{end}}</h1>
+    {{template "stores" .}}
   </div>
 </section>
-<section class="plank rule">
-  <h2>Yürü ya da uç</h2>
-  <p>Sırası gelen tavuk bir kare yürür ya da dümdüz üç kare uçar. Kalktığı karede yumurta kalır, oraya kimse basamaz. Hamlesi kalmayan kaybeder, rakibinin üstüne konan kazanır.</p>
+<section class="night">
+  <h2>{{if .En}}Four bosses crash the duel{{else}}Dört boss düelloyu basıyor{{end}}</h2>
+  <picture><source media="(max-width:800px)" srcset="/site/night_tall.webp" width="1000" height="1100"><img src="/site/night.webp" alt="{{if .En}}A mole, a bull, a crowned frog and a crow on the farm at night{{else}}Gece çiftlikte köstebek, boğa, taçlı kurbağa ve karga{{end}}" width="2400" height="1100" loading="lazy"></picture>
 </section>
-<section class="scene night">
+<section class="lotus">
+  <h2>{{if .En}}Every chicken has its own style{{else}}Her tavuğun tarzı başka{{end}}</h2>
+  <picture><source media="(max-width:800px)" srcset="/site/lotus_tall.webp" width="1000" height="1100"><img src="/site/lotus.webp" alt="{{if .En}}Seven chickens in different hats and scarves in a pink garden{{else}}Pembe bahçede farklı şapkalar ve fularlarla yedi tavuk{{end}}" width="2400" height="1100" loading="lazy"></picture>
+</section>
+<section class="stage">
+  <picture><source media="(max-width:800px)" srcset="/site/stage_tall.webp" width="1000" height="1100"><img src="/site/stage.webp" alt="{{if .En}}The winner on the high stand, the loser with a broken egg on its head{{else}}Kazanan yüksek kürsüde, kaybedenin kafasında kırık yumurta{{end}}" width="2400" height="1100" loading="lazy"></picture>
   <div class="words">
-    <h2>Tahtaya davetsiz gelenler</h2>
-    <p>Maçın ortasına bir boss dalar, ikinizin de işini zorlaştırır. Vuracağı kareler önceden mor yanar. Dereceli maçta boss yoktur.</p>
-  </div>
-  <picture><source media="(max-width:900px)" srcset="/site/night_tall.webp" width="1000" height="1100"><img src="/site/night.webp" alt="Gece çiftlikte dört boss: baretli köstebek, kızgın boğa, taçlı mor kurbağa ve atkılı karga" width="2400" height="1100" loading="lazy"></picture>
-</section>
-<section class="plank">
-  <dl class="bosses">
-    <div><dt>Köstebek</dt><dd>Toprağa girer, başka bir kareden fırlar. Girdiği yer çukur olur.</dd></div>
-    <div><dt>Kızgın Boğa</dt><dd>Tahtayı boydan boya koşar, çapraz da koşar. Onu yalnızca saman balyası durdurur.</dd></div>
-    <div><dt>Kurbağa Kral</dt><dd>Zıplar. Üstünden geçtiği kareler de tehlikelidir, kalktığı kare kırılır.</dd></div>
-    <div><dt>Kara Karga</dt><dd>Tahtanın arkasına tüner, iki kareye birden taş düşürür.</dd></div>
-  </dl>
-  <ul class="powers">
-    <li><img src="/site/item_shield.webp" alt="" width="128" height="128" loading="lazy"><span><b>Kalkan</b> seni bir el korur.</span></li>
-    <li><img src="/site/item_wings.webp" alt="" width="128" height="128" loading="lazy"><span><b>Altın kanat</b> bir kez her yöne uçurur.</span></li>
-    <li><img src="/site/item_corn.webp" alt="" width="128" height="128" loading="lazy"><span><b>Mısır</b> bir hamle daha verir.</span></li>
-  </ul>
-</section>
-<section class="scene lotus">
-  <div class="words">
-    <h2>Kümesin en havalısı</h2>
-    <p>Tavuğunun türünü, rengini, yüzünü, şapkasını ve fularını sen seç. Hepsi yalnızca görünüş, kimseye üstünlük vermez.</p>
-  </div>
-  <picture><source media="(max-width:900px)" srcset="/site/lotus_tall.webp" width="1000" height="1100"><img src="/site/lotus.webp" alt="Pembe bahçede yan yana yedi tavuk: civciv, punk, korsan, kral, büyücü, viking ve hindi" width="2400" height="1100" loading="lazy"></picture>
-</section>
-<section class="scene stage">
-  <picture><source media="(max-width:900px)" srcset="/site/stage_tall.webp" width="1000" height="1100"><img src="/site/stage.webp" alt="Kazanan tavuk yüksek kürsüde, kaybedenin kafasında kırık yumurta" width="2400" height="1100" loading="lazy"></picture>
-  <div class="words">
-    <h2>Kaybedenin kafasına yumurta</h2>
-    <p>Arkadaşına bağlantıyı gönder, dokununca doğrudan odana girer. Kimse yoksa bot hazır.</p>
-    <p class="soon">Yakında App Store ve Google Play’de</p>
+    <h2>{{if .En}}The loser gets the egg{{else}}Yumurta kaybedene{{end}}</h2>
+    {{template "stores" .}}
   </div>
 </section>
 </main>
-<footer class="plank"><nav aria-label="Alt bağlantılar"><a href="/destek">Destek</a><a href="/gizlilik">Gizlilik</a><a href="/sartlar">Şartlar</a><a href="/hesap-silme">Hesap silme</a></nav></footer>
+<footer>{{if .En}}<a href="/" lang="tr" hreflang="tr">Türkçe</a><a href="/destek" hreflang="tr">Support</a><a href="/gizlilik" hreflang="tr">Privacy</a><a href="/sartlar" hreflang="tr">Terms</a><a href="/hesap-silme" hreflang="tr">Delete account</a>{{else}}<a href="/en" lang="en" hreflang="en">English</a><a href="/destek">Destek</a><a href="/gizlilik">Gizlilik</a><a href="/sartlar">Şartlar</a><a href="/hesap-silme">Hesap silme</a>{{end}}</footer>
 </body>
 </html>

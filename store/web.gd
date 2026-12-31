@@ -4,7 +4,6 @@ extends "shots.gd"
 
 const Props := preload("props.gd")
 const RED := {"color": "white", "neck": "scarf_red", "face": "angry"}
-const SPRITE := 320
 const FLOCK := [{"chicken": "chick", "color": "white"}, {"chicken": "punk", "color": "mint", "neck": "bell", "face": "angry"}, {"color": "caramel", "hat": "pirate", "neck": "scarf_red", "face": "cool"},
 	{"color": "white", "hat": "crown", "neck": "flag_tr", "face": "happy"}, {"chicken": "silkie", "color": "lilac", "hat": "wizard", "neck": "stars", "face": "wink"},
 	{"chicken": "rooster", "color": "orange", "hat": "viking", "neck": "medal"}, {"chicken": "turkey", "neck": "bowtie", "face": "wow"}]
@@ -36,15 +35,6 @@ func look(size: Vector2i, from: Vector3, to: Vector3, fov: float, shift := Vecto
 	main.camera.transform = Transform3D(Basis.looking_at(to - from), from)
 	main.camera.h_offset = shift.x
 	main.camera.v_offset = shift.y
-
-
-## Every corner of a tile on the picture, in thousandths of its width and height: row by row, 7 × 7.
-func corners(called: String) -> void:
-	var out := []
-	for i in 49:
-		var p: Vector2 = main.camera.unproject_position(Vector3(i % 7 - 3, .06, i / 7 - 3)) / root.get_visible_rect().size * 1000
-		out.append([snappedf(p.x, .1), snappedf(p.y, .1)])
-	FileAccess.open("%s/%s.json" % [OS.get_environment("OUT"), called], FileAccess.WRITE).store_string(JSON.stringify(out))
 
 
 func empty(straw := []) -> void:
@@ -84,14 +74,18 @@ func run() -> void:
 	menu = main.menu
 	vs = main.versus
 	var scenes := {
-		"day": func():
+		"hero": func(): # the white one lands on the blue one; the words go between them
 			empty()
-			look(Vector2i(2400, 1300), Vector3(0, 7.6, 10.6), Vector3(0, .5, -.4), 40, Vector2(-2.5, .75))
-			corners("day")
-			await take("day")
-			look(Vector2i(1000, 1800), Vector3(0, 9, 11.2), Vector3(0, 0, 0), 56, Vector2(0, 1.3))
-			corners("day_tall")
-			await take("day_tall"),
+			var red := bird(RED, Vector3.ZERO, .75, "fly", .45)
+			var blue := bird(BLUE.merged({"face": "wow"}), Vector3.ZERO, -.55)
+			red.position = Vector3(-2.15, 1.0, 1.2)
+			blue.position = Vector3(2.2, Chicken.REST, 1.2)
+			look(Vector2i(2400, 1350), Vector3(0, 1.5, 8.6), Vector3(0, 1.75, 0), 32)
+			await take("hero")
+			red.position = Vector3(-.75, .75, 1.2)
+			blue.position = Vector3(.8, Chicken.REST, 1.2)
+			look(Vector2i(1000, 1900), Vector3(0, 1.6, 8.6), Vector3(0, 2.2, 0), 44)
+			await take("hero_tall"),
 		"night": func():
 			dress("night")
 			empty()
@@ -138,59 +132,9 @@ func run() -> void:
 			await take("stage")
 			look(Vector2i(1000, 1100), Vector3(.1, 1.9, 9), Vector3(.1, 1.4, 0), 27)
 			await take("stage_tall"),
-		"sprites": sprites,
 	}
 	for s in OS.get_environment("SCENES").split(","):
 		await scenes[s].call()
 	print("DONE")
 	quit()
 
-
-## The two chickens turned eight ways, standing and flying, and what lies on the tiles.
-## Every picture is 2.4 × 2.4 tiles with the middle of the tile at half its width and 71% of its height.
-func sprites() -> void:
-	var view := SubViewport.new()
-	view.own_world_3d = true
-	view.transparent_bg = true
-	view.size = Vector2i(SPRITE, SPRITE) * 2
-	view.msaa_3d = Viewport.MSAA_4X
-	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	root.add_child(view)
-	Props.light(view)
-	var camera := Camera3D.new()
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 2.4
-	camera.rotation_degrees.x = -35
-	camera.position = Vector3(0, .06, 0) + camera.basis.y * .5 + camera.basis.z * 6
-	view.add_child(camera)
-	RenderingServer.render_loop_enabled = true
-	for b in 2:
-		var c := Chicken.new()
-		view.add_child(c)
-		c.wear([RED, BLUE][b])
-		var sheet := Image.create_empty(SPRITE * 8, SPRITE * 2, false, Image.FORMAT_RGBA8)
-		for row in 2:
-			for turn in 8:
-				pose(c, Vector3.ZERO, turn * PI / 4, ["idle", "fly"][row], [.2, .45][row])
-				sheet.blit_rect(await photo(view), Rect2i(0, 0, SPRITE, SPRITE), Vector2i(turn, row) * SPRITE)
-		sheet.save_png("%s/%s.png" % [OS.get_environment("OUT"), ["red", "blue"][b]])
-		c.free()
-	for k in ["egg", "bale"]:
-		var it: Node3D = load("res://models/%s.scn" % k).instantiate()
-		view.add_child(it)
-		it.position.y = .06
-		it.rotation.y = .6
-		if k == "egg":
-			it.scale *= Board.EGG
-		(await photo(view)).save_png("%s/%s.png" % [OS.get_environment("OUT"), k])
-		it.free()
-	print("sprites")
-
-
-func photo(view: SubViewport) -> Image:
-	for i in 3:
-		await RenderingServer.frame_post_draw
-	var image := view.get_texture().get_image()
-	image.convert(Image.FORMAT_RGBA8)
-	image.resize(SPRITE, SPRITE, Image.INTERPOLATE_LANCZOS)
-	return image

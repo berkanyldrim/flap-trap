@@ -10,7 +10,7 @@ import (
 
 func TestPages(t *testing.T) {
 	srv, _ := serve(t, Config{Contact: "help@example.com"})
-	for path, want := range map[string]string{"/": "Köşeye sıkıştır", "/destek": "mailto:help@example.com", "/gizlilik": "AdMob", "/sartlar": "Sohbet", "/hesap-silme": "help@example.com?subject"} {
+	for path, want := range map[string]string{"/": "Yakında", "/en": "Coming soon", "/destek": "mailto:help@example.com", "/gizlilik": "AdMob", "/sartlar": "Sohbet", "/hesap-silme": "help@example.com?subject"} {
 		res, err := http.Get(srv.URL + path)
 		if err != nil {
 			t.Fatal(err)
@@ -28,9 +28,8 @@ func TestPages(t *testing.T) {
 	home, _ := io.ReadAll(res.Body)
 	res.Body.Close()
 	css, _ := pageFiles.ReadFile("site/site.css")
-	js, _ := pageFiles.ReadFile("site/play.js")
-	files := regexp.MustCompile(`/site/([\w.]+\.\w+)|url\(([\w.]+)\)`).FindAllStringSubmatch(string(home)+string(css)+string(js), -1)
-	if len(files) < 20 {
+	files := regexp.MustCompile(`/site/([\w.]+\.\w+)|url\(([\w.]+)\)`).FindAllStringSubmatch(string(home)+string(css), -1)
+	if len(files) < 12 {
 		t.Errorf("only %d files on the front page", len(files))
 	}
 	for _, f := range files {

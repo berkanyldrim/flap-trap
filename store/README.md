@@ -23,4 +23,4 @@
 
 ## Web sitesi
 
-`bash store/web.sh` ana sayfanın görsellerini `server/internal/api/site` içine yeniden çizer (`web.gd` sahneleri kurar). Girişteki tahta gerçek oyundur: `play.js`, `server/internal/duel` kurallarını boss'suz ve güçsüz uygular; kural değişirse o da değişir. `node store/web_check.js <adres>` açık bir sunucuda 30 raunt oynayıp denetler.
+`bash store/web.sh` ana sayfanın görsellerini `server/internal/api/site` içine yeniden çizer (`web.gd` sahneleri kurar). Oyun bir mağazada yayına girince `server/internal/api/pages.go` içindeki `stores` listesinde o mağazanın `Live` değeri `true` yapılır; "Yakında" yazan kutu bağlantıya döner.
