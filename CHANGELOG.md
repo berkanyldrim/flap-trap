@@ -74,3 +74,4 @@
 - Server: signing in with the same new Google account twice at once no longer sometimes says that the name is taken.
 - Website: a front page of the game's own scenes, made for phones and large screens alike, with the store links ready for the release (`store/web.sh` draws its pictures). Every page is in Turkish and English, with a language switch at the top.
 - Admin panel at `/admin/`, in Turkish: reported chats to judge, players to search, mute, ban and give money to, and the latest purchases, refunds and gifts. It opens only with `ORDEK_ADMIN_PASSWORD` and `ORDEK_ADMIN_TOTP` set, and asks for a password and an authenticator app's code (docs/DEPLOY.md). A banned player is signed out everywhere, gets the new error `banned` (403) at sign-in and leaves the ranking. The mail about a report points to the panel.
+- The e-mails carry the game's logo instead of a rooster emoji.

@@ -20,6 +20,7 @@ convert "$raw/board.png" -resize 1500x -quality 86 $site/board.webp
 for f in mole bull frog crow bird{0..6} winner loser; do convert "$raw/$f.png" -resize 'x640>' -quality 86 $site/$f.webp; done
 cp app/icons/{foot,wing,egg}.svg $site/
 convert app/icons/logo.png -resize 560x -quality 86 $site/logo.webp
+convert app/icons/logo.png -resize 480x -strip PNG32:$site/logo.png # for the e-mails, not every mail app knows webp
 convert app/icon.png -resize 192x $site/icon.png
 convert "$raw/hero.png" -gravity center -crop 2438x1280+250+0 +repage -resize 1200x630! -quality 84 $site/share.jpg
 for f in Baloo2 Nunito; do
