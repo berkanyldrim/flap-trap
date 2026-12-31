@@ -22,18 +22,24 @@ Reklamsız paket mağaza ürünü değildir: 300 İnci ile oyunun içinde alın�
 1. Play Console'da ödeme profili (satıcı hesabı) açık olmalı. Pirateria ile aynı geliştirici hesabıysa hazırdır.
 2. Ürün sayfası ancak ödeme eklentisi olan bir sürüm yüklenince açılır: **Test and release → Internal testing** bölümüne bir AAB yükle.
 3. **Monetize with Play → Products → One-time products** altında dört ürünü aç, fiyatını yaz, **etkinleştir**. "Multi-quantity" kapalı kalsın: sunucu her ödemeye bir paket yazar.
-4. Sunucunun ödemeyi sorabilmesi için bir servis hesabı gerekir. Pirateria'nınki kullanılabilir: **Users and permissions** altında o hesaba Flap Trap için *View financial data* ve *Manage orders and subscriptions* izinlerini ver. Yetkinin işlemesi bir günü bulabilir.
-5. Sunucunun `.env` dosyasında `ORDEK_GOOGLE_PLAY_PACKAGE` satırını aç, `ORDEK_GOOGLE_PLAY_KEY` satırına JSON anahtarını tek satır olarak yaz (`base64 -w0 <dosya>`).
+4. Sunucunun ödemeyi sorabilmesi için bir servis hesabı gerekir. Flap Trap'e ayrı bir tane aç: **Users and permissions** altında ona yalnızca Flap Trap için *View financial data* ve *Manage orders and subscriptions* izinlerini ver. Yetkinin işlemesi bir günü bulabilir.
+5. İşleten, hesabın JSON anahtarını sunucuya kendi bilgisayarından, PowerShell ile koyar:
+
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("<dosyanın tam yolu>")) | ssh ubuntu@<sunucu> "sudo bash /opt/flaptrap/deploy/push-key.sh play"
+   ```
+
+   Sunucu yeniden başlar, süren maçlar biter. Dosya yanlışsa eski ayarlar geri gelir.
 6. **Settings → License testing** listesine kendi Gmail adresini ekle: denemede para çekilmez.
 
 ## App Store
 
 1. App Store Connect'te **Business** bölümünde *Paid Apps* sözleşmesi, banka ve vergi bilgileri tamam olmalı. Hesap başınadır.
 2. Uygulamanın **In-App Purchases** sayfasında dört ürünü **Consumable** türünde aç. Her birine Türkçe ad, fiyat ve mağaza ekranının bir resmi gerekir. İlk ürünler uygulamanın bir sürümüyle birlikte incelemeye gönderilir.
-3. **Users and Access → Integrations → In-App Purchase** altındaki anahtar hesabındır, Pirateria'nınki burada da çalışır. `.env` içinde `ORDEK_APPLE_BUNDLE_ID` satırını aç, `ORDEK_APPLE_ISSUER_ID`, `ORDEK_APPLE_PURCHASE_KEY_ID` ve `ORDEK_APPLE_PURCHASE_KEY` (`.p8` dosyası, `base64 -w0`) satırlarını doldur.
+3. **Users and Access → Integrations → In-App Purchase** altında Flap Trap'e ayrı bir anahtar aç. `.p8` dosyası yalnızca bir kez indirilebilir. Sunucuya yukarıdaki komutla konur; sondaki `play` yerine `iap <Key ID> <Issuer ID>` yazılır.
 4. TestFlight'ta ödeme penceresi açılır ama para çekilmez.
 
-Anahtar yanlış ya da eksikse sunucu açılmaz ve nedenini yazar.
+Dosya bozuksa sunucu açılmaz ve nedenini yazar. Key ID ya da Issuer ID yanlışsa açılır ama satın almalar onaylanmaz: `docker compose logs flaptrap-api` mağazanın cevabını yazar.
 
 ## Nasıl çalışır
 

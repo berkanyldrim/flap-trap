@@ -78,3 +78,4 @@
 - The Android package is `com.berkanyldrim.flaptrap` too, like the iPhone's, and invite links open the app as `flaptrap://`. Test APKs up to 0.16.0 have the old name, so the next one installs next to them: delete the old one by hand.
 - Android builds are tied to the Firebase project `flap-trap`, and `deploy/push-key.sh` puts the secret keys for notices on the server.
 - Everything is named Flap Trap now: the Go module, the settings in `project.godot`, the iPhone build, and on the server the folder `/opt/flaptrap`, the containers, the database and its backups. The live server has to move once, because Compose would otherwise start with an empty database.
+- `deploy/push-key.sh` also puts the App Store's and Google Play's purchase keys on the server (docs/STORE.md); Flap Trap has keys of its own.
