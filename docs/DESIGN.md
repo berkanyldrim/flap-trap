@@ -207,14 +207,15 @@ UPDATE players SET muted = true WHERE username = '…'; -- ifade gönderebilir, 
 
 ## Gelir
 
-Karar 25 Aralık 2026'da verildi. Cüzdan, Ekmek kırıntısı, mağaza ekranı ve reklamların kodu hazır; İnci satışı ve reklamsız paket mağaza hesaplarını, reklamlar oyunun kendi AdMob kimliklerini bekliyor ([ADS.md](ADS.md)).
+Karar 25 Aralık 2026'da verildi. Cüzdan, Ekmek kırıntısı, mağaza ekranı, İnci satışı, reklamsız paket ve reklamların kodu hazır. İnci satışı mağazalarda ürünlerin açılmasını ([STORE.md](STORE.md)), reklamlar oyunun kendi AdMob kimliklerini bekliyor ([ADS.md](ADS.md)).
 
 - **İki para:** *Ekmek kırıntısı* (oyun parası) oynayarak ve ödüllü reklamla kazanılır. *İnci* (özel para) yalnızca gerçek parayla satılır.
 - **Kazanç:** kazanan 20, kaybeden 8 Ekmek kırıntısı alır, 24 saatte en çok 300. Maçı bırakan ya da süresi üç kez dolan almaz. Sayılmayan maç (bkz. Oyuncu ve ligler) kazandırmaz. Online'da gelen bota karşı da kazanılır; menüdeki bot maçı telefonda oynandığı için kazandırmaz. Sayılar `config/cosmetics.json` içinde, `earn` altındadır.
 - **Kozmetikler** İnci ile alınır, satılık VS arka planları dahil. 5 tavuk 200 ile 350, 6 renk 80 ile 150, 6 yüz ifadesi 60 ile 120, 14 şapka 60 ile 200, 8 desenli ve 18 bayraklı fular ile papyon, çan ve madalya 40 ile 120, 16 VS arka planı 80 ile 150 İnci. Birkaç basit eşya Ekmek kırıntısıyla alınır: dokuz tavuk rengi (300 ile 600) ile gülen ve sinirli yüz (300). Her eşyanın para birimi (`currency`) ve fiyatı (`price`) `config/cosmetics.json` içinde durur; İnci fiyatları satış başlayana kadar taslaktır. Dosya değişince uygulamadaki kopyası da değişir ve sunucu yeniden başlatılır.
 - **Ödüllü reklam:** oyuncu isterse izler, Ekmek kırıntısı alır. Video başına 25, 24 saatte en çok 5 video (öneri, onay bekliyor).
 - **Geçiş reklamı:** 5 maçta bir, yalnızca maç bittikten sonra. Bota karşı maç da sayılır. Sayı sunucu ayarıdır, sürüm çıkmadan değişir.
-- **Reklamsız paket:** İnci ile bir kez alınır, geçiş reklamını kaldırır. Ödüllü reklam isteğe bağlı kalır.
+- **İnci paketleri:** 100, 250, 550 ve 1200 İnci (`packs`). Türk lirası fiyatı mağazalarda belirlenir; önerilen 29,99, 69,99, 139,99 ve 279,99 ₺ (onay bekliyor).
+- **Reklamsız paket:** İnci ile bir kez alınır (300, onay bekliyor; `ads.free`), geçiş reklamını kaldırır, hesaba bağlıdır. Ödüllü reklam isteğe bağlı kalır.
 - **Satılmaz:** maçı ya da ligi etkileyen hiçbir şey.
 
 Sunucuda (`internal/store/wallet.go`):
@@ -222,7 +223,7 @@ Sunucuda (`internal/store/wallet.go`):
 - Cüzdan sunucudadır, uygulama yalnızca gösterir. Her artış ve azalış bir deftere yazılır (`wallet_entries`: oyuncu, para birimi, miktar, sebep, tekil kaynak kimliği); bakiye `players` tablosundadır ve defterin toplamıyla tutar.
 - Tekil kaynak kimliği aynı ödemenin ya da aynı reklam ödülünün iki kez yazılmasını engeller.
 - Eşya alımı tek veritabanı işlemidir: bakiye denetlenir, düşülür, `player_items` satırı eklenir.
-- İnci ancak mağaza makbuzu sunucuda doğrulanınca, reklam ödülü ancak reklam ağının sunucuya imzalı bildirimiyle yazılır. İade edilen ödeme geri düşülür.
+- İnci ancak mağaza makbuzu sunucuda doğrulanınca, reklam ödülü ancak reklam ağının sunucuya imzalı bildirimiyle yazılır. İade edilen ödeme geri düşülür; İnci harcanmışsa bakiye eksiye iner ve sonraki alım önce borcu kapatır. Alınan eşya geri alınmaz.
 
 ## Yaklaşımlar
 
@@ -233,8 +234,8 @@ Sunucuda (`internal/store/wallet.go`):
 
 **Reklam ve satın alma (Godot)**
 - Ödüllü reklam: [Poing Studios AdMob](https://github.com/poingstudios/godot-admob-plugin), Android ve iOS.
-- Satın alma: [godot-iap](https://store.godotengine.org/asset/hyodotdev/godot-iap/), Google Play Billing ve StoreKit 2. Eklenti iOS 17 ve üstünü istiyor.
-- Sunucu doğrulaması: `pirateria-godot` içindeki `purchase` ve `admob` paketleri örnek alınır.
+- Satın alma: Android'de Godot Vakfı'nın [Google Play Billing](https://github.com/godot-sdk-integrations/godot-google-play-billing) eklentisi, iPhone'da giriş penceresi için zaten kullanılan [GodotApplePlugins](https://github.com/xibbon/GodotApplePlugins) (StoreKit 2). Önce düşünülen godot-iap üçüncü bir eklenti olurdu.
+- Sunucu doğrulaması: Pirateria'nın `purchase` ve `admob` paketleri örnek alındı.
 - **Erken kontrol:** oyunun kalanı yapılmadan önce ikisi gerçek bir Android telefonda ve iPhone'da test ürünü ve test reklamıyla denenir. Takılırsa motor kararı o noktada yeniden konuşulur.
 
 **Canlı bağlantı**
@@ -260,6 +261,7 @@ Sunucuda (`internal/store/wallet.go`):
 | `DELETE /v1/me` | Hesabı ve ona ait her şeyi siler; onay için kullanıcı adı yazılır |
 | `GET /v1/blocks`, `DELETE /v1/blocks/{ad}` | Engellenenler; engeli kaldırma |
 | `POST /v1/shop` | Bir eşyayı (`slot`, `id`) listedeki fiyatıyla alır |
+| `POST /v1/purchases` | Uygulama mağazasında ödenen İnci paketini mağazaya sorup hesaba yazar |
 | `GET /v1/leaderboard` | Dünya sıralamasının ilk 100'ü |
 | `GET /admob/ssv` | Google izlenen ödüllü reklamı imzalı bildirir |
 | `GET /app-ads.txt` | Reklamları satan AdMob hesabını söyler |

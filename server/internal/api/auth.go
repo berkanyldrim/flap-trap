@@ -37,9 +37,10 @@ type limits struct {
 	codes          *ratelimit.Limiter // asked for from one address
 	mails          *ratelimit.Limiter // that the server sends, all together
 	// By player.
-	talk  *ratelimit.Limiter // chat and emotes
-	seats *ratelimit.Limiter // rooms opened and joined: each lives on for a while
-	tell  *ratelimit.Limiter // reports, which are mailed to a person
+	talk   *ratelimit.Limiter // chat and emotes
+	seats  *ratelimit.Limiter // rooms opened and joined: each lives on for a while
+	tell   *ratelimit.Limiter // reports, which are mailed to a person
+	claims *ratelimit.Limiter // purchases, each of which asks Google or Apple
 }
 
 func newLimits() limits {
@@ -54,6 +55,7 @@ func newLimits() limits {
 		talk:    ratelimit.New(ratelimit.Rule{Every: 1500 * time.Millisecond, Burst: 4}),
 		seats:   ratelimit.New(ratelimit.Rule{Every: 3 * time.Second, Burst: 10}),
 		tell:    ratelimit.New(ratelimit.Rule{Every: 10 * time.Minute, Burst: 5}),
+		claims:  ratelimit.New(ratelimit.Rule{Every: 5 * time.Second, Burst: 20}),
 	}
 }
 

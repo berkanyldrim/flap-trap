@@ -36,7 +36,7 @@ window/handheld/orientation=1
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/ads/plugin.cfg", "res://addons/google_sign_in/plugin.cfg", "res://addons/invite_links/plugin.cfg")
+enabled=PackedStringArray("res://addons/GodotGooglePlayBilling/plugin.cfg", "res://addons/ads/plugin.cfg", "res://addons/google_sign_in/plugin.cfg", "res://addons/invite_links/plugin.cfg")
 
 [gui]
 

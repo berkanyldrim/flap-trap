@@ -44,6 +44,5 @@ Dışa aktarırken kimlikler farklı hesaplara aitse hata, deneme kimliği kalm�
 
 ## Henüz yok
 
-- Reklamsız paket İnci ile satılacak; İnci satışıyla birlikte gelir.
 - Reklamlar gerçek bir telefonda denenmedi.
 - iPhone'da izleme izni (ATT) istenmez, bu yüzden reklamlar orada telefonun reklam kimliğini kullanamaz.

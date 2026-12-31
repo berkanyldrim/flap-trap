@@ -45,6 +45,12 @@ const PROBLEMS := {
 	"wrong_name": "Tavuğunun adı bu değil.",
 	"in_match": "Önce süren maçını bitir.",
 	"poor": "Paran bu eşyaya yetmiyor.",
+	"pending": "Ödemen onaylanınca İncilerin kendiliğinden gelecek.",
+	"owed": "Bu paketin önceki ödemesi tamamlanıyor. İncilerin gelmezse ödemeyi yaptığın hesapla giriş yap.",
+	"store_failed": "Ödeme yapılamadı, tekrar dene.",
+	"claim_later": "Ödemen alındı ama sunucuya ulaşamadık. İncilerin bağlantı kurulunca eklenecek.",
+	"not_yours": "Bu ödeme başka bir Flap Trap hesabıyla yapılmış. İnciler o hesapla girince eklenir.",
+	"bad_purchase": "Mağaza bu ödemeyi onaylamadı.",
 	"server_full": "Sunucu şu an dolu, birazdan tekrar dene.",
 }
 
@@ -57,6 +63,10 @@ const STEPS := {
 	"forgot": {"title": "Şifremi unuttum", "hint": "Hesabının e-postasını yaz, yeni şifre için kod gönderelim.", "fields": ["Email"], "go": "Kod gönder", "left": ["Giriş yap", "login"]},
 	"reset": {"title": "Yeni şifre", "hint": "%s adresinde bir hesap varsa kod gönderdik. Kodu ve yeni şifreni yaz.", "fields": ["MailCode", "Password"], "go": "Şifreyi değiştir"},
 	"delete": {"title": "Hesabı sil", "hint": "Hesabın, puanların ve eşyaların kalıcı olarak silinir, geri alınamaz. Onaylamak için tavuğunun adını yaz: %s", "fields": ["Username"], "go": "Hesabı kalıcı olarak sil", "danger": true},
+}
+const NOTES := { ## under the shelf, for the chosen item
+	"versus": "Maç başlarken VS ekranında senin yarında görünür.",
+	"ads": "Maç aralarındaki reklamlar bir daha çıkmaz. Kırıntı veren videoları yine izleyebilirsin.",
 }
 const RESEND_MS := 60_000 ## the server sends no second code before
 
@@ -121,6 +131,15 @@ func _ready() -> void:
 	%Watch.pressed.connect(func() -> void: Ads.shared().watch(Online.profile.ads.user))
 	Ads.shared().changed.connect(_draw_video)
 	Ads.shared().watched.connect(_watched)
+	Till.shared().changed.connect(func() -> void:
+		if %Shop.visible:
+			_draw_offer())
+	Till.shared().stopped.connect(func(why: String) -> void:
+		if %Shop.visible:
+			say(PROBLEMS.get(why, "")))
+	Online.credited.connect(func(pearls: int, wrong: String) -> void:
+		if visible:
+			say(PROBLEMS[wrong] if wrong else "+%d İnci hesabında!" % pearls))
 	%Blocks.pressed.connect(open_blocks)
 	%Delete.pressed.connect(func() -> void:
 		show_sheet(%AccountSheet)
@@ -488,6 +507,12 @@ func _picture(tile: Button, item: Dictionary) -> Label:
 	var called: Label = tile.get_node("Box/Name")
 	called.text = item.name.tr
 	tile.accessibility_name = item.name.tr
+	if item.slot in ["pack", "ads"]:
+		tile.get_node("Box/Picture").color = Color.TRANSPARENT
+		var icon: TextureRect = tile.get_node("Box/Picture/Goods")
+		icon.show()
+		icon.texture = load("res://icons/%s.svg" % ("pearls" if item.slot == "pack" else "no_ads"))
+		return called
 	if item.slot == "versus":
 		Look.backdrop(tile.get_node("Box/Picture"), item)
 	elif item.slot != "theme":
@@ -529,6 +554,17 @@ func _add_tile(item: Dictionary, one: ButtonGroup) -> void:
 
 # ---- shop ----
 
+## What a shelf holds. The one for İnci has what the phone's store sells, and
+## what İnci buys but nobody wears.
+func _goods(slot: String) -> Array:
+	if slot != "pack":
+		return Chicken.catalog().items.filter(func(i: Dictionary) -> bool: return i.has("price") and i.slot == slot)
+	var goods: Array = Chicken.catalog().packs.map(func(p: Dictionary) -> Dictionary:
+		return {"slot": "pack", "id": p.id, "name": {"tr": "%d İnci" % p.pearls}})
+	goods.append({"slot": "ads", "id": "free", "price": Chicken.catalog().ads.free, "currency": "pearls", "name": {"tr": "Reklamsız"}})
+	return goods
+
+
 ## first: the item to show, or nothing for the first one that is not owned.
 func open_shop(first := {}) -> void:
 	show_sheet(%Shop)
@@ -540,13 +576,14 @@ func open_shop(first := {}) -> void:
 		var news := items.filter(func(i: Dictionary) -> bool: return not _owns(i))
 		first = news[0] if news else items[0]
 	var tabs := ButtonGroup.new()
-	for slot: String in SLOTS:
-		if items.any(func(i: Dictionary) -> bool: return i.slot == slot):
-			var tab := _tab(SLOTS[slot], tabs, slot == first.slot)
+	var shelf: String = "pack" if first.slot == "ads" else first.slot
+	for slot: String in ["pack"] + SLOTS.keys():
+		if slot == "pack" or items.any(func(i: Dictionary) -> bool: return i.slot == slot):
+			var tab := _tab(SLOTS.get(slot, "İnci"), tabs, slot == shelf)
 			%Shelves.add_child(tab)
 			tab.pressed.connect(_draw_shelf.bind(slot))
 	_choose(first)
-	_draw_shelf(first.slot)
+	_draw_shelf(shelf)
 	if _pays_for_videos():
 		Ads.shared().load_video()
 
@@ -556,7 +593,7 @@ func _draw_shelf(slot: String) -> void:
 	for c in %Shelf.get_children():
 		%Shelf.remove_child(c)
 		c.queue_free()
-	var items: Array = Chicken.catalog().items.filter(func(i: Dictionary) -> bool: return i.has("price") and i.slot == slot)
+	var items := _goods(slot)
 	var one := ButtonGroup.new()
 	var chosen: Button
 	for item: Dictionary in items:
@@ -616,7 +653,7 @@ func _watched() -> void:
 
 func _choose(item: Dictionary) -> void:
 	_offer = item
-	look_changed.emit(_shown(item))
+	look_changed.emit(Online.profile.loadout if item.slot in ["pack", "ads"] else _shown(item))
 	_draw_offer()
 	_preview(item)
 
@@ -631,26 +668,35 @@ func _draw_offer() -> void:
 	var p := Online.profile
 	for tile in %Shelf.get_children():
 		var item: Dictionary = tile.get_meta("item")
+		if item.slot == "pack":
+			tile.get_node("Box/Price/Icon").hide()
+			tile.get_node("Box/Price/Amount").text = Till.shared().prices.get(item.id, "Yakında")
+			continue
 		var mine := _owns(item)
 		tile.get_node("Box/Price/Icon").visible = not mine
 		tile.get_node("Box/Price/Check").visible = mine
 		tile.get_node("Box/Price/Icon").texture = load("res://icons/%s.svg" % item.currency)
 		tile.get_node("Box/Price/Amount").text = "Senin" if mine else str(int(item.price))
-	var worn: bool = Chicken.catalog()["default"].merged(p.loadout, true)[_offer.slot] == _offer.id
-	var short := int(_offer.price - p[_offer.currency])
-	%ShopNote.text = "Maç başlarken VS ekranında senin yarında görünür."
-	%ShopNote.visible = _offer.slot == "versus"
+	var worn: bool = Chicken.catalog()["default"].merged(p.loadout, true).get(_offer.slot) == _offer.id
+	var short := 0 if _offer.slot == "pack" else int(_offer.price - p[_offer.currency])
+	%ShopNote.text = NOTES.get(_offer.slot, "")
+	%ShopNote.visible = %ShopNote.text != ""
 	%Buy.disabled = false
 	if _owns(_offer):
-		%Buy.text = "Kullanıyorsun" if worn else "Kullan"
-		%Buy.disabled = worn
+		%Buy.text = "Reklamsız oynuyorsun" if _offer.slot == "ads" else "Kullanıyorsun" if worn else "Kullan"
+		%Buy.disabled = worn or _offer.slot == "ads"
 	elif not Online.url:
 		%Buy.text = "Mağaza yakında açılıyor"
 		%Buy.disabled = true
 	elif not Online.token:
 		%Buy.text = "Almak için giriş yap"
+	elif _offer.slot == "pack" or short > 0 and _offer.currency == "pearls":
+		var till := Till.shared()
+		%Buy.disabled = till.busy or not till.sells() or _offer.slot == "pack" and not till.prices.has(_offer.id)
+		%Buy.text = "Ödeme bekleniyor…" if till.busy else "İnci satışı yakında" if %Buy.disabled \
+			else "%s al: %s" % [_offer.name.tr, till.prices[_offer.id]] if _offer.slot == "pack" else "%d İnci daha gerek" % short
 	elif short > 0:
-		%Buy.text = "İnci satışı yakında" if _offer.currency == "pearls" else "%d kırıntı daha gerek" % short
+		%Buy.text = "%d kırıntı daha gerek" % short
 		%Buy.disabled = true
 	else:
 		%Buy.text = "%s al: %d %s" % [_offer.name.tr, _offer.price, "İnci" if _offer.currency == "pearls" else "kırıntı"]
@@ -661,7 +707,9 @@ func _draw_offer() -> void:
 ## Where the money comes from.
 func _tell_money(pearls: bool) -> void:
 	var earn: Dictionary = Chicken.catalog().earn
-	say("İnci ile özel eşyalar alınır. Satışı yakında başlıyor." if pearls else "Online maçı kazanan %d, kaybeden %d Ekmek kırıntısı alır. Günde en çok %d." % [earn.win, earn.loss, earn.day])
+	if pearls:
+		open_shop(_goods("pack")[0])
+	say("İnci ile özel eşyalar ve reklamsız oyun alınır." if pearls else "Online maçı kazanan %d, kaybeden %d Ekmek kırıntısı alır. Günde en çok %d." % [earn.win, earn.loss, earn.day])
 
 
 func _buy() -> void:
@@ -673,12 +721,19 @@ func _buy() -> void:
 		look_changed.emit(Online.profile.loadout)
 		sign_in_first(open_shop.bind(item))
 		return
+	if item.slot == "pack":
+		say("")
+		Till.shared().buy(item.id)
+		return
+	if item.currency == "pearls" and item.price > Online.profile.pearls:
+		open_shop(_goods("pack")[0])
+		return
 	%Buy.disabled = true
 	var wrong := await Online.buy(item)
 	if not %Shop.visible:
 		return
 	_draw_offer()
-	say(PROBLEMS.get(wrong, "Bir sorun oldu, tekrar dene.") if wrong else "%s artık senin!" % item.name.tr)
+	say(PROBLEMS.get(wrong, "Bir sorun oldu, tekrar dene.") if wrong else "Artık maç aralarında reklam yok!" if item.slot == "ads" else "%s artık senin!" % item.name.tr)
 
 
 # ---- account ----

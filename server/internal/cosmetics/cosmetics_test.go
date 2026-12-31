@@ -43,6 +43,12 @@ func TestCatalog(t *testing.T) {
 			t.Error(ref, "is for sale")
 		}
 	}
+	if it, err := c.ForSale(AdFree); err != nil || it.Currency != Pearls || it.Price <= 0 {
+		t.Error(it, err)
+	}
+	if p, err := c.Pack("pearls_100"); err != nil || p.Pearls != 100 {
+		t.Error(p, err)
+	}
 	c.Items = append(c.Items, Item{Ref: Ref{"hat", "halo"}})
 	if _, err := c.Dress(Loadout{"hat": "halo"}, nil); err == nil {
 		t.Error("wore an item without owning it")

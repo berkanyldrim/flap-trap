@@ -5,9 +5,11 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/berkanyldrim/noobducky/server/internal/admob"
+	"github.com/berkanyldrim/noobducky/server/internal/cosmetics"
 	"github.com/berkanyldrim/noobducky/server/internal/store"
 )
 
@@ -30,6 +32,9 @@ type ads struct {
 
 func (s *server) adsFor(p store.Player) ads {
 	a := ads{Every: s.looks.Ads.Every}
+	if slices.Contains(p.Owned, cosmetics.AdFree) {
+		a.Every = 0
+	}
 	if len(s.Ads.Units) > 0 {
 		a.Reward, a.Left, a.User = s.looks.Ads.Reward, max(0, s.looks.Ads.Day-p.Videos), p.ID
 	}
