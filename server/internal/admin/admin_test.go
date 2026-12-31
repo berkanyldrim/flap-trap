@@ -1,7 +1,9 @@
 package admin
 
 import (
+	"bytes"
 	"context"
+	"encoding/base32"
 	"io"
 	"net/http"
 	"net/http/cookiejar"
@@ -19,10 +21,7 @@ import (
 	"github.com/berkanyldrim/noobducky/server/internal/store/storetest"
 )
 
-const (
-	password = "correct horse battery"
-	key      = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ" // "12345678901234567890", from RFC 6238
-)
+const password = "correct horse battery"
 
 func TestCode(t *testing.T) {
 	for at, want := range map[int64]string{59: "287082", 1111111109: "081804", 2000000000: "279037"} { // RFC 6238, appendix B
@@ -33,24 +32,22 @@ func TestCode(t *testing.T) {
 }
 
 func TestDoor(t *testing.T) {
-	for _, bad := range [][2]string{{"short", key}, {password, ""}, {password, "GEZDGNBV"}, {password, "not base32!"}, {"", ""}} {
-		if _, err := newDoor(bad[0], bad[1]); err == nil {
-			t.Errorf("newDoor(%q, %q) opened", bad[0], bad[1])
-		}
+	if _, err := newDoor("short"); err == nil {
+		t.Error("a short password is taken")
 	}
-	d, err := newDoor(password, key)
+	d, err := newDoor(password)
 	if err != nil {
 		t.Fatal(err)
 	}
-	now := time.Unix(2000000000, 0)
-	if d.open(user, "wrong", "279037", now) != "" || d.open("root", password, "279037", now) != "" || d.open("", password, "279037", now) != "" || d.open(user, password, "000000", now) != "" || d.open(user, password, "", now) != "" {
-		t.Error("a wrong name, password or code opened the door")
+	if !d.knows(user, password) || d.knows("root", password) || d.knows("", password) || d.knows(user, "wrong") {
+		t.Error("the door takes the wrong name or password")
 	}
-	if d.open(user, password, "279037", now) == "" {
-		t.Error("the right ones did not, after wrong tries")
+	key, now := []byte("12345678901234567890"), time.Unix(2000000000, 0)
+	if d.spend(key, "000000", now) || d.spend(key, "", now) {
+		t.Error("a wrong code is taken")
 	}
-	if d.open(user, password, "279037", now) != "" {
-		t.Error("a code opened it twice")
+	if !d.spend(key, "279 037", now) || d.spend(key, "279037", now) {
+		t.Error("the right code is not taken exactly once")
 	}
 }
 
@@ -104,7 +101,7 @@ func TestPanel(t *testing.T) {
 	if _, err := db.Report(ctx, good, bad, []store.Said{{By: "Çakal", Text: "<script>kötü söz</script>"}}); err != nil {
 		t.Fatal(err)
 	}
-	h, err := New(match.NewHub(db.Record, nil), db, &cosmetics.Catalog{Packs: []cosmetics.Pack{{ID: "pearls_100", Pearls: 100}}}, password, key)
+	h, err := New(match.NewHub(db.Record, nil), db, &cosmetics.Catalog{Packs: []cosmetics.Pack{{ID: "pearls_100", Pearls: 100}}}, password)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,8 +120,34 @@ func TestPanel(t *testing.T) {
 	if who, _ := db.Found(ctx, bad); who.Banned {
 		t.Fatal("a stranger banned a player")
 	}
-	b.post(401, "/admin/login", url.Values{"user": {user}, "password": {password}, "code": {"1"}})
-	b.post(200, "/admin/login", url.Values{"user": {user}, "password": {password}, "code": {code([]byte("12345678901234567890"), time.Now().Unix()/codeStep)}})
+	b.post(401, "/admin/login", url.Values{"user": {user}, "password": {"wrong"}})
+
+	// The first sign-in sets up the app, and opens nothing before that.
+	page := b.post(200, "/admin/login", url.Values{"user": {user}, "password": {password}})
+	secret, err := base32.StdEncoding.DecodeString(regexp.MustCompile(`secret=([A-Z2-7]{32})`).FindStringSubmatch(page)[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page = b.get(200, "/admin/players"); strings.Contains(page, "akal") {
+		t.Error("the panel is open before the app is set up")
+	}
+	b.post(401, "/admin/setup", url.Values{"code": {"1"}})
+	if kept, _ := db.AdminKey(ctx); kept != nil {
+		t.Error("a wrong code set up the app")
+	}
+	now := time.Now().Unix() / codeStep
+	b.post(200, "/admin/setup", url.Values{"code": {code(secret, now)}})
+	if kept, _ := db.AdminKey(ctx); !bytes.Equal(kept, secret) {
+		t.Error("the app's key is not kept")
+	}
+	if first, _ := db.SetAdminKey(ctx, []byte("another")); first {
+		t.Error("a second app took the first one's place")
+	}
+
+	// From then on the password alone does not do.
+	b.post(200, "/admin/logout", nil)
+	b.post(401, "/admin/login", url.Values{"user": {user}, "password": {password}})
+	b.post(200, "/admin/login", url.Values{"user": {user}, "password": {password}, "code": {code(secret, now+1)}})
 
 	// A form from another site does nothing.
 	q, _ := http.NewRequest("POST", srv.URL+"/admin/players/"+bad+"/ban", strings.NewReader("on=1"))
@@ -133,7 +156,7 @@ func TestPanel(t *testing.T) {
 	res, err := b.http.Do(q)
 	b.read(403, "a foreign form", res, err)
 
-	page := b.get(200, "/admin/")
+	page = b.get(200, "/admin/")
 	if !strings.Contains(page, "&lt;script&gt;kötü söz") || strings.Contains(page, "<script>") {
 		t.Error("the reported chat is missing or not escaped")
 	}
@@ -198,8 +221,8 @@ func TestPanel(t *testing.T) {
 	if page = b.get(200, "/admin/"); !strings.Contains(page, `name="password"`) {
 		t.Error("still inside after signing out")
 	}
-	for range 3 {
-		b.post(401, "/admin/login", url.Values{"user": {user}, "password": {"wrong"}, "code": {"1"}})
+	for range 4 {
+		b.post(401, "/admin/login", url.Values{"user": {user}, "password": {"wrong"}})
 	}
 	b.post(429, "/admin/login", url.Values{"user": {user}, "password": {password}, "code": {"1"}})
 }

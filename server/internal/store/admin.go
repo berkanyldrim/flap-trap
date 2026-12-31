@@ -170,3 +170,18 @@ func (s *Store) Sold(ctx context.Context) (map[int]int, error) {
 	_, err = pgx.ForEachRow(rows, []any{&pearls, &count}, func() error { sold[pearls] = count; return nil })
 	return sold, err
 }
+
+// AdminKey is the key of the operator's authenticator app, nil until one is set up.
+func (s *Store) AdminKey(ctx context.Context) (key []byte, err error) {
+	err = s.db.QueryRow(ctx, `SELECT key FROM admin_key`).Scan(&key)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = nil
+	}
+	return key, err
+}
+
+// SetAdminKey keeps the first key it is given, and reports whether this was it.
+func (s *Store) SetAdminKey(ctx context.Context, key []byte) (bool, error) {
+	tag, err := s.db.Exec(ctx, `INSERT INTO admin_key (key) VALUES ($1) ON CONFLICT DO NOTHING`, key)
+	return tag.RowsAffected() == 1, err
+}

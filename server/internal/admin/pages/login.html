@@ -4,6 +4,7 @@
   {{with .}}<p class="err" role="alert">{{.}}</p>{{end}}
   <label>Kullanıcı adı<input name="user" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></label>
   <label>Şifre<input type="password" name="password" autocomplete="current-password" required></label>
-  <label>Doğrulama uygulamasındaki kod<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label>
+  <label>Doğrulama uygulamasındaki kod<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" aria-describedby="first"></label>
+  <p id="first" class="soft">İlk girişinde kodu boş bırak, 2FA'yı sonraki sayfada kurarsın.</p>
   <button class="do">Giriş yap</button>
 </form></main>{{end}}

@@ -57,6 +57,7 @@ details summary{display:inline-block;padding:10px 0;cursor:pointer;color:var(--r
 .enter form{width:min(400px,100%);padding:30px;display:grid;gap:14px;border:4px solid var(--ink);border-bottom-width:12px;border-radius:26px;background:var(--paper)}
 .enter img{width:200px;height:auto;margin:0 auto 6px}
 .enter label{display:grid;gap:4px}
+.key{padding:12px;border-radius:10px;background:var(--sky);font:800 21px/1.5 Nunito,sans-serif;letter-spacing:.06em;word-break:break-all;user-select:all}
 .enter .err{color:var(--red)}
 @media(max-width:760px){
   .bar{inset:auto 0 0;width:auto;padding:6px 6px max(6px,env(safe-area-inset-bottom));flex-direction:row;z-index:9}
@@ -73,7 +74,7 @@ details summary{display:inline-block;padding:10px 0;cursor:pointer;color:var(--r
 </style>
 </head>
 <body>
-{{if eq .Page "login"}}{{template "body" .Data}}{{else}}<div class="bar">
+{{if or (eq .Page "login") (eq .Page "setup")}}{{template "body" .Data}}{{else}}<div class="bar">
   <img src="/site/logo.webp" alt="Flap Trap" width="560" height="285">
   <nav aria-label="Panel">
     <a href="/admin/"{{if eq .Page "today"}} aria-current="page"{{end}}>Bugün</a>

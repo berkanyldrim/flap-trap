@@ -57,7 +57,7 @@ func TestPlayers(t *testing.T) {
 	if err != nil || b.Played != 5 || p.Won+b.Won != 5 {
 		t.Fatalf("%+v %v", b, err)
 	}
-	if p.Points+b.Points == 0 {
+	if p.League+b.League+p.Points+b.Points == 0 { // four wins in a row end in the next league with 0 points
 		t.Fatal("ranked wins gave no points")
 	}
 	storetest.Exec(t, db, `UPDATE players SET league = 1, points = 0 WHERE id = 'b'`)

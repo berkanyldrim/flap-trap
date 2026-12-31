@@ -10,9 +10,9 @@
 //	ORDEK_SMTP_FROM     sender, "Flap Trap <no-reply@example.com>"
 //	ORDEK_SMTP_USER, ORDEK_SMTP_PASSWORD
 //	ORDEK_CONTACT       address for players, on the website (/gizlilik, /hesap-silme …)
-//	ORDEK_ADMIN_PASSWORD, ORDEK_ADMIN_TOTP
+//	ORDEK_ADMIN_PASSWORD
 //	                    the operator's panel on /admin/ (docs/DEPLOY.md), for the user
-//	                    "admin": a password of 16 characters or more, and an authenticator app's key
+//	                    "admin": a password of 16 characters or more
 //	ORDEK_REPORTS_TO    address that is told when a player reports a chat
 //	ORDEK_GOOGLE_CLIENT_IDS, ORDEK_APPLE_CLIENT_IDS
 //	                    apps whose sign-ins are taken, comma-separated
@@ -167,9 +167,9 @@ func run() error {
 		return err
 	}
 	hub := match.NewHub(players.Record, botLook)
-	if password, key := os.Getenv("ORDEK_ADMIN_PASSWORD"), os.Getenv("ORDEK_ADMIN_TOTP"); password != "" || key != "" {
+	if password := os.Getenv("ORDEK_ADMIN_PASSWORD"); password != "" {
 		// A mistake here closes the panel, not the game.
-		if panel, err := admin.New(hub, players, looks, password, key); err != nil {
+		if panel, err := admin.New(hub, players, looks, password); err != nil {
 			slog.Error("no admin panel", "err", err)
 		} else {
 			c.Admin = panel

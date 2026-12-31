@@ -1,0 +1,10 @@
+{{define "title"}}2FA kurulumu{{end}}
+{{define "body"}}<main class="enter"><form method="post" action="/admin/setup">
+  <h1>2FA'yı kur</h1>
+  {{with .Error}}<p class="err" role="alert">{{.}}</p>{{end}}
+  <p>Telefonundaki doğrulama uygulamasında (Google Authenticator gibi) hesap eklerken "Kurulum anahtarı gir" seçeneğine dokun. Hesap adına Flap Trap, anahtara şunu yaz:</p>
+  <p class="key">{{.Key}}</p>
+  <p>Telefondan bakıyorsan <a href="{{.Link}}">doğrudan uygulamaya ekle</a>.</p>
+  <label>Uygulamanın gösterdiği kod<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required autofocus></label>
+  <button class="do">Kur ve gir</button>
+</form></main>{{end}}
