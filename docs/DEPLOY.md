@@ -1,6 +1,6 @@
 # Sunucuyu yayına alma
 
-**Henüz yayında değil.** Bu belge hazır kurulumu anlatır; Beko alan adını alıp onay verince uygulanır.
+Adres `https://flaptrap.site`: oyunun sunucusu, davet linkleri ve web sayfaları (`/gizlilik`, `/sartlar`, `/hesap-silme`, `/destek`) aynı yerdedir. Beko kurulumu 31 Aralık 2026'da onayladı.
 
 Oyun, Pirateria'nın çalıştığı ücretsiz Oracle makinesine (Ampere A1, 2 OCPU, 12 GB) yanına kurulur. HTTPS'i Pirateria'nın Caddy'si sağlar. Kendi veritabanı, kendi yedeği ve bellek sınırı vardır; iki oyun birbirinin verisine dokunmaz. Kurulum `deploy/` içindedir:
 
@@ -13,7 +13,7 @@ Oyun, Pirateria'nın çalıştığı ücretsiz Oracle makinesine (Ampere A1, 2 O
 
 ## İlk kurulum
 
-1. **Alan adı:** DNS'e sunucunun IPv4 adresini gösteren bir A kaydı ekle, örneğin `api.<alan adı>`.
+1. **Alan adı:** Cloudflare'de sunucunun IPv4 adresini gösteren iki A kaydı: `@` ve `www`. İkisi de **DNS only** (gri bulut) olmalı: turuncu bulutta sunucu herkesi Cloudflare'in adresinden gelmiş görür ve sınırlar yanlış kişiye işler.
 2. **Depo:** sunucuda özel depo için salt okunur bir *deploy key* gerekir (Pirateria'nın `docs/DEPLOY.md` dosyası, 2. bölüm). Bir anahtar tek depoya eklenebilir, bu yüzden Flap Trap için ikinci bir anahtar üretilir.
 
    ```sh
@@ -35,19 +35,18 @@ Oyun, Pirateria'nın çalıştığı ücretsiz Oracle makinesine (Ampere A1, 2 O
    docker compose up -d --build --wait
    ```
 
-5. **Caddy:** `noobducky.caddy` dosyasındaki adresi gerçeğiyle değiştirip kopyala, önce denetle, sonra yükle. Denetleme hata verirse yükleme; Pirateria eski ayarla çalışmayı sürdürür.
+5. **Caddy:** `noobducky.caddy` dosyasını kopyala, önce denetle, sonra yükle. Denetleme hata verirse yükleme; Pirateria eski ayarla çalışmayı sürdürür.
 
    ```sh
    mkdir -p /opt/pirateria/deploy/sites
    cp noobducky.caddy /opt/pirateria/deploy/sites/
-   nano /opt/pirateria/deploy/sites/noobducky.caddy
    cd /opt/pirateria/deploy
    docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile
    docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
    ```
 
-6. **Denetle:** `https://api.<alan adı>/healthz` `ok` demeli.
-7. **Uygulama:** `app/project.godot` içinde `noobducky/server_url` bu adres olur ve yeni sürüm çıkarılır.
+6. **Denetle:** `https://flaptrap.site/healthz` `ok` demeli.
+7. **Uygulama:** adres `app/project.godot` içinde `noobducky/server_url` ayarındadır; değişirse yeni sürüm çıkarılır.
 
 ## Günlük işler
 

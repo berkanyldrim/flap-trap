@@ -66,3 +66,4 @@
 - App: the lesson no longer starts with the score of the last bot match, which could draw the curtain of the celebration over it.
 - Store pictures for the App Store and Google Play in Turkish and English, made from the real game by `node store/build.js`.
 - The iPhone app's bundle ID is `com.berkanyldrim.flaptrap`; no iPhone build had been uploaded with the old one. Android keeps its own.
+- Website on the server for the stores and players: front page, support, privacy policy, terms and how to delete an account (`ORDEK_CONTACT` is the address on it). The app and the server setup now use `https://flaptrap.site`.
