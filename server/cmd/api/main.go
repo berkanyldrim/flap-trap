@@ -9,6 +9,7 @@
 //	ORDEK_SMTP_ADDR     mail server, host:port, for sign-up and new passwords
 //	ORDEK_SMTP_FROM     sender, "Flap Trap <no-reply@example.com>"
 //	ORDEK_SMTP_USER, ORDEK_SMTP_PASSWORD
+//	ORDEK_CONTACT       address for players, on the website (/gizlilik, /hesap-silme …)
 //	ORDEK_REPORTS_TO    address that is told when a player reports a chat
 //	ORDEK_GOOGLE_CLIENT_IDS, ORDEK_APPLE_CLIENT_IDS
 //	                    apps whose sign-ins are taken, comma-separated
@@ -89,7 +90,7 @@ func stores() (map[string]purchase.Store, error) {
 }
 
 func config() api.Config {
-	c := api.Config{Reports: os.Getenv("ORDEK_REPORTS_TO"), Providers: map[string]api.Verifier{}, Links: api.Links(list("ORDEK_ANDROID_CERTS"), os.Getenv("ORDEK_APPLE_APP_ID"))}
+	c := api.Config{Contact: os.Getenv("ORDEK_CONTACT"), Reports: os.Getenv("ORDEK_REPORTS_TO"), Providers: map[string]api.Verifier{}, Links: api.Links(list("ORDEK_ANDROID_CERTS"), os.Getenv("ORDEK_APPLE_APP_ID"))}
 	c.Ads = api.Ads{Verifier: admob.NewVerifier(admob.KeysURL), Units: list("ORDEK_ADMOB_AD_UNITS"), Publisher: os.Getenv("ORDEK_ADMOB_PUBLISHER_ID")}
 	if addr := os.Getenv("ORDEK_SMTP_ADDR"); addr != "" {
 		c.Mail = mail.SMTP{Addr: addr, From: cmp.Or(os.Getenv("ORDEK_SMTP_FROM"), "Flap Trap <no-reply@localhost>"),
