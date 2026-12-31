@@ -1,6 +1,6 @@
 # Sunucuyu yayına alma
 
-Adres `https://flaptrap.site`: oyunun sunucusu, davet linkleri ve web sayfaları (`/gizlilik`, `/sartlar`, `/hesap-silme`, `/destek`) aynı yerdedir. Beko kurulumu 31 Aralık 2026'da onayladı.
+Adres `https://flaptrap.site`: oyunun sunucusu, davet linkleri ve web sayfaları (`/en`, `/gizlilik`, `/sartlar`, `/hesap-silme`, `/destek`) aynı yerdedir. Beko kurulumu 31 Aralık 2026'da onayladı.
 
 Oyun, Oracle makinesinde (Ampere A1, 2 OCPU, 12 GB) Pirateria ve Halı Saha Kralı ile yan yana durur, ama **onlarla hiçbir bağı yoktur**: kendi klasörü, ağı, veritabanı, yedeği ve bellek sınırı vardır. İnternete kendi Cloudflare Tunnel'ı ile çıkar; makinede kapı açmaz, başka oyunun Caddy'sini, ağını ve klasörünü kullanmaz.
 
@@ -16,7 +16,7 @@ Kurulum `deploy/` içindedir: `docker-compose.yml` (PostgreSQL, sunucu, tünel, 
 4. **Komşular, önce:** aşağıdaki denetim başlatmadan önce bir kez yapılır.
 5. **Başlat:** `docker compose up -d --build --wait`. Veritabanı şeması kendiliğinden kurulur.
 6. **Komşular, sonra:** aynı denetim. Biri bile değiştiyse hemen `docker compose stop`.
-7. **Denetle:** `https://flaptrap.site/healthz` `ok` demeli. Canlı maç yayını ve oyuncu adresinin (`X-Forwarded-For`) tünelden doğru geldiği de denenir.
+7. **Denetle:** `https://flaptrap.site/en` sayfasında "Two chickens, one board" yazmalı (`ORDEK_CONTACT` boşsa sayfa açılmaz). Canlı maç yayını ve oyuncu adresinin (`X-Forwarded-For`) tünelden doğru geldiği de denenir.
 
 ## Komşuları denetleme
 

@@ -69,3 +69,4 @@
 - Website on the server for the stores and players: front page, support, privacy policy, terms and how to delete an account (`ORDEK_CONTACT` is the address on it). The app and the server setup now use `https://flaptrap.site`.
 - The address for players is support@flaptrap.site.
 - Server setup: Flap Trap reaches the internet through a Cloudflare Tunnel of its own and shares no network, proxy or folder with the other games on the machine. The first setup's shared network took Pirateria's calls for up to 40 minutes.
+- Website: a front page of the game's own scenes in Turkish and English (`/en`), with the store links ready for the release (`store/web.sh` draws its pictures).
