@@ -14,7 +14,7 @@ func _exit_tree() -> void:
 
 ## android/build is made from Godot's template and not in the repo, so the source goes in at every export.
 class Source extends EditorExportPlugin:
-	const INTO := "res://android/build/src/main/java/com/berkanyldrim/noobducky"
+	const INTO := "res://android/build/src/main/java/com/berkanyldrim/flaptrap"
 
 	func _get_name() -> String:
 		return "GoogleSignIn"

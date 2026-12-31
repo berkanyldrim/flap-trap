@@ -1,4 +1,4 @@
-package com.berkanyldrim.noobducky;
+package com.berkanyldrim.flaptrap;
 
 import android.app.Activity;
 import android.os.CancellationSignal;

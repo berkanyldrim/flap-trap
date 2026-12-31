@@ -185,7 +185,7 @@ func ask_google() -> Dictionary:
 	var client: String = ProjectSettings.get_setting("noobducky/google_client_id", "")
 	if not client or not Engine.has_singleton("AndroidRuntime"):
 		return {"error": "no_provider"}
-	var google: JavaClass = Engine.get_singleton("JavaClassWrapper").wrap("com.berkanyldrim.noobducky.GoogleSignIn")
+	var google: JavaClass = Engine.get_singleton("JavaClassWrapper").wrap("com.berkanyldrim.flaptrap.GoogleSignIn")
 	google.start(Engine.get_singleton("AndroidRuntime").getActivity(), client, nonce.sha256_text())
 	while google.answer() == "":
 		await get_tree().process_frame

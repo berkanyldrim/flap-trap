@@ -252,7 +252,7 @@ func TestInvitePage(t *testing.T) {
 		}
 		return string(b)
 	}
-	if page := get(200, "/j/ABC234"); !strings.Contains(page, `href="noobducky://j/ABC234"`) {
+	if page := get(200, "/j/ABC234"); !strings.Contains(page, `href="flaptrap://j/ABC234"`) {
 		t.Fatal(page)
 	}
 	get(404, "/j/%3Cb%3Exyz")

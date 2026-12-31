@@ -130,7 +130,7 @@ Görünüm oyuncak bloklarına benzer: kalın çerçeve, altta dudak, üstte par
 - **Ana menü:** maç türü sekmeleri ve tek bir OYNA. Hesabı olmayanda Bot seçili gelir, böylece hemen oynanır. Tavuğa dokununca sevinir, parmakla döner.
 - **Alt çubuk:** Mağaza, Tavuğum, Ana menü, Sıralama, Ayarlar.
 - **Maç:** üstte raunt ve boss, altında iki oyuncu: kazanılan rauntlar yumurtayla, kalan hamle ayak iziyle. Süre sırası gelenin resminin çevresinde azalır, son 3 saniyede kızarır. Kural şeridi ilk 3 maçta ya da **?** ile görünür. Online maçtan çıkarken sorulur.
-- Oyunda ekrandaki ad **Flap Trap**'tir. Android paket kimliği `com.berkanyldrim.noobducky` eskisi gibi kalır, değişirse yüklü oyun güncellenemez. iPhone'da daha sürüm çıkmadığı için kimlik `com.berkanyldrim.flaptrap`.
+- Oyunda ekrandaki ad **Flap Trap**'tir. Android'de de iPhone'da da kimliği `com.berkanyldrim.flaptrap`'tir. Mağazada yayımlandıktan sonra değiştirilemez.
 
 ### Öğretici
 
@@ -346,7 +346,7 @@ Sunucuda (`internal/store/wallet.go`):
 
 - **Google, Android:** Google'ın kendi penceresi açılır (Credential Manager). Kodu `app/addons/google_sign_in` içindedir, her dışa aktarmada Android sürümüne eklenir. Yeni oyuncu ardından tavuğunun adını seçer.
 - Google Cloud'da iki kimlik gerekir:
-  - **Android:** paket adı `com.berkanyldrim.noobducky` ve imzanın SHA-1'i. Kodda yazmaz. Play Store imzası için ikinci bir tane açılır.
+  - **Android:** paket adı `com.berkanyldrim.flaptrap` ve imzanın SHA-1'i. Kodda yazmaz. Play Store imzası için ikinci bir tane açılır.
   - **Web application:** kimliği `noobducky/google_client_id` ayarına ve sunucuda `ORDEK_GOOGLE_CLIENT_IDS` değişkenine yazılır. Gizli anahtarı (client secret) kullanılmaz.
 - **Google, iPhone:** Google'ın sayfası telefonun giriş penceresinde açılır. iOS türünde üçüncü bir kimlik ister ([IOS.md](IOS.md)).
 - **Apple:** eklentinin yeni sürümünü bekliyor, App Store'dan önce gerekir ([IOS.md](IOS.md)). Android'de ayrıca sunucuda bir web sayfası gerekir.

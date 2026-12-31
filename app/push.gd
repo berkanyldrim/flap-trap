@@ -45,7 +45,7 @@ static func tapped() -> String:
 
 
 static func _java() -> JavaClass:
-	return Engine.get_singleton("JavaClassWrapper").wrap("com.berkanyldrim.noobducky.Push")
+	return Engine.get_singleton("JavaClassWrapper").wrap("com.berkanyldrim.flaptrap.Push")
 
 
 static func _activity() -> Object:

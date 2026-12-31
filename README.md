@@ -28,7 +28,7 @@ godot --headless --path app -s tests/till.gd      # İnci satın alma
 godot --headless --path app -s tests/tap.gd       # tahtaya dokunma
 godot --headless --path app -s tests/lesson.gd    # öğretici baştan sona
 godot --path app -s tools/bake.gd                 # modelleri yeniden üretir
-godot --headless --path app --install-android-build-template --export-release Android build/noobducky.apk
+godot --headless --path app --install-android-build-template --export-release Android build/flap-trap.apk
 ```
 
 Telefonda denenecek APK da `--export-release` ile çıkar: `--export-debug` oyunu yavaşlatır. Anahtar `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER` ve `_PASSWORD` ile verilir.
