@@ -275,7 +275,7 @@ Sunucuda (`internal/store/wallet.go`):
 | `GET /v1/leaderboard` | Dünya sıralamasının ilk 100'ü |
 | `GET /admob/ssv` | Google izlenen ödüllü reklamı imzalı bildirir |
 | `GET /app-ads.txt` | Reklamları satan AdMob hesabını söyler |
-| `GET /`, `/destek`, `/gizlilik`, `/sartlar`, `/hesap-silme` | Web sayfaları (`internal/api/pages`) |
+| `GET /`, `/destek`, `/gizlilik`, `/sartlar`, `/hesap-silme` | Web sayfaları (`internal/api/pages`); İngilizceleri `/en`, `/en/support`, `/en/privacy`, `/en/terms`, `/en/delete-account` |
 | `GET /j/{kod}` | Davet linkinin sayfası |
 | `GET /v1/cosmetics` | Kozmetik listesi |
 | `POST /v1/rooms` | `mode`: `friend` oda açar, `online` ve `ranked` rakip arar, `bot` sunucuda bot maçı başlatır |

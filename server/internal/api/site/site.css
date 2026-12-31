@@ -1,43 +1,99 @@
 @font-face{font-family:Baloo;src:url(Baloo2.woff2) format("woff2");font-weight:400 800;font-display:swap}
 @font-face{font-family:Nunito;src:url(Nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
-:root{--ink:#13384d;--cream:#fff6e2}
+/* The colours of the game's day theme. --side keeps the content in 1440 px on wide screens. */
+:root{--paper:#fffdf7;--ink:#13384d;--corn:#ffc929;--side:max(20px,5vw,calc((100vw - 1440px)/2))}
 *{box-sizing:border-box;margin:0}
-body{background:#4a2417;color:var(--ink);font:600 17px/1.5 Nunito,sans-serif}
-section{position:relative}
-img{display:block;width:100%;height:auto}
-h1,h2,.stores li>*{font-family:Baloo,Nunito,sans-serif;font-weight:800;line-height:1}
-h1,h2{letter-spacing:-.015em;text-align:center;text-wrap:balance}
-h1{font-size:clamp(30px,3.3vw,58px)}
-h2{font-size:clamp(36px,5vw,84px);padding:clamp(48px,6vw,100px) 24px 0;position:relative;z-index:1}
-.hero{background:#86d2eb;padding-top:4vw}
-.hero .words{position:absolute;inset:clamp(16px,2.6vw,48px) 0 auto;display:grid;justify-items:center;gap:clamp(12px,1.3vw,24px)}
-.logo{width:clamp(200px,20vw,370px)}
-.stores{list-style:none;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
-.stores li>*{display:block;min-width:164px;padding:12px 22px 11px;border-radius:14px;background:var(--ink);color:#fff;font-size:23px;text-decoration:none}
+body{background:var(--paper);color:var(--ink);font:600 18px/1.55 Nunito,sans-serif}
+img{display:block;max-width:100%;height:auto}
+ul{list-style:none;padding:0}
+h1,h2,b,.stores li>*{font-family:Baloo,Nunito,sans-serif;font-weight:800}
+h1,h2{line-height:1;letter-spacing:-.015em;text-wrap:balance}
+h1{font-size:clamp(38px,4.3vw,76px)}
+h2{font-size:clamp(38px,4.2vw,72px)}
+a{color:inherit}
+a:focus-visible{outline:4px solid var(--corn);outline-offset:3px;border-radius:6px}
+
+header{position:sticky;top:0;z-index:9;height:76px;display:flex;align-items:center;justify-content:space-between;padding:0 var(--side);background:var(--paper)}
+.logo img{width:108px}
+.lang{display:flex;border:3px solid var(--ink);border-radius:14px;overflow:hidden;line-height:1}
+.lang>*{padding:11px 15px 9px;font:700 17px/1 Baloo,sans-serif;text-decoration:none}
+.lang b{background:var(--ink);color:#fff}
+.lang a:hover{background:var(--corn)}
+.lang a:focus-visible{outline-offset:-4px;outline-color:var(--ink)}
+
+.stores{display:flex;flex-wrap:wrap;gap:12px}
+.stores li>*{display:block;min-width:158px;padding:12px 20px 9px;border-radius:14px;background:var(--ink);color:#fff;font-size:23px;line-height:1.05;text-decoration:none}
 .stores small{display:block;font:700 14px/1.3 Nunito,sans-serif;color:#cfe6f0}
 .stores a:hover{background:#0b2433}
-a:focus-visible{outline:4px solid #ffc929;outline-offset:3px}
-.night{background:#07035b;color:var(--cream)}
-.lotus{background:#f0d0dd;color:#5c2a44}
-/* The top of these pictures is sky in the colour of the section */
-.night picture,.lotus picture{display:block;margin-top:clamp(-60px,-3vw,-10px)}
-.stage{background:#86d2eb}
-.stage .words{position:absolute;left:0;top:0;width:36%;padding:5vw 0 0 5vw;display:grid;justify-items:start;gap:24px}
-.stage h2{padding:0;text-align:left;font-size:clamp(32px,3.6vw,68px)}
-.stage .stores{justify-content:start}
-footer{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 28px;padding:28px 24px}
-footer a{color:var(--cream);padding:10px 0}
-@media(max-width:1000px){.hero .stores li>*{min-width:0;padding:9px 14px 8px;font-size:19px}.logo{width:180px}}
-@media(max-width:800px){
-  .hero{padding:0}
-  .logo{width:200px}
-  .hero .words{inset:24px 16px auto}
-  .hero h1{font-size:clamp(28px,8vw,56px)}
-  .stores li>*{min-width:0;padding:11px 17px 10px;font-size:20px}
-  .night picture,.lotus picture{margin-top:20px}
-  .night img,.lotus img{mask-image:linear-gradient(#0000,#000 16%)}
-  .stage{display:flex;flex-direction:column-reverse}
-  .stage .words{position:static;width:auto;padding:44px 16px 32px;justify-items:center}
-  .stage h2{text-align:center;font-size:clamp(36px,10vw,64px)}
-  .stage .stores{justify-content:center}
+
+.hero{position:relative;height:min(100svh - 76px,52vw,1040px);min-height:500px;background:#86d2eb}
+.hero picture img{position:absolute;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
+.card{position:absolute;left:var(--side);top:50%;transform:translateY(-50%);width:min(34vw,540px);padding:clamp(22px,2.4vw,42px);background:var(--paper);border:4px solid var(--ink);border-bottom-width:12px;border-radius:26px}
+.card p{margin:14px 0 24px;font-size:clamp(17px,1.4vw,24px);line-height:1.4}
+
+.how{display:grid;grid-template-columns:5fr 7fr;gap:5vw;align-items:center;padding:clamp(56px,7vw,130px) var(--side)}
+.how ul{margin-top:36px;display:grid;gap:18px;font-size:clamp(18px,1.4vw,24px);line-height:1.35}
+.how li{display:flex;align-items:center;gap:16px}
+.how li img{width:60px;height:60px;padding:11px;border-radius:14px;flex:none}
+.how b{font-size:1.1em}
+.walk{background:#19b4ee}.fly{background:#f2ac00}.how li .egg{padding:4px;background:#438f80}
+
+/* Heading in the sky, the characters on the ground. The trees take the lower 77% of the
+   picture (3200 x 1100), so the height leaves room for the heading above them. */
+.yard{--wide:max(100vw,1500px);display:flex;flex-direction:column;justify-content:space-between;min-height:calc(var(--wide)*.265 + clamp(48px,5vw,90px) + clamp(38px,4.2vw,72px) + 24px);padding:clamp(48px,5vw,90px) var(--side) 28px;text-align:center;background:var(--sky) 50% 100%/var(--wide) auto no-repeat}
+.night{--sky:#07035b;color:#fff;background-image:url(night.webp)}
+.lotus{--sky:#f0d0dd;color:#5c2a44;background-image:url(lotus.webp)}
+.cast{display:flex;justify-content:center;align-items:end;gap:clamp(16px,4vw,72px);margin-top:clamp(40px,5vw,110px)}
+.cast li{flex:0 1 310px}
+.cast img{margin:auto;max-height:clamp(180px,20vw,400px);width:auto}
+.night b{display:inline-block;margin-top:16px;padding:8px 18px 5px;border-radius:12px;background:var(--paper);color:var(--ink);font-size:clamp(17px,1.4vw,23px);line-height:1.2}
+.flock{gap:0}
+.flock li{flex:0 1 auto;margin:0 -.3vw}
+.flock img{max-height:clamp(120px,17vw,350px)}
+
+.end{display:grid;grid-template-columns:5fr auto 3fr;gap:2vw;align-items:end;padding:clamp(48px,5vw,90px) var(--side) 0;background:var(--corn);text-align:center;overflow:hidden}
+.end div{align-self:center;padding-bottom:clamp(48px,5vw,90px);max-width:min(40vw,560px)}
+.end .stores{justify-content:center;margin-top:28px}
+.end img{justify-self:center;max-height:clamp(200px,24vw,430px);width:auto;margin-bottom:-14px}
+.end div+img{max-height:clamp(150px,18vw,320px)}
+
+footer{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 32px;padding:30px var(--side);background:var(--ink);color:#fff}
+footer a{padding:10px 0;text-decoration:none}
+footer a:hover{text-decoration:underline}
+
+.text{max-width:800px;min-height:calc(100svh - 180px);margin:0 auto;padding:clamp(32px,4vw,72px) 20px 80px;font-weight:500}
+.text h1{font-size:clamp(36px,4vw,60px);margin-bottom:22px}
+.text h2{font-size:26px;letter-spacing:0;margin:34px 0 6px}
+.text p,.text ul,.text ol{margin:8px 0}
+.text ul,.text ol{padding-left:24px}.text ul{list-style:disc}
+.text li{margin:6px 0}
+.text a{font-weight:700;overflow-wrap:anywhere;color:#0b5a78}
+
+@media(max-width:1000px){
+  .hero{height:auto;min-height:0;background:var(--paper)}
+  .hero picture img{position:static;height:auto}
+  .card{position:static;transform:none;width:auto;border:0;border-radius:0;text-align:center;padding:36px 20px 0}
+  .card .stores{justify-content:center}
+  .how{grid-template-columns:1fr;gap:44px}
+  .how .words{justify-self:center}
+  .end{grid-template-columns:3fr 2fr;padding-inline:16px;gap:0 10px}
+  .end div{grid-area:1/1/2/3;max-width:none;padding-bottom:32px}
+  .end img{max-height:260px}
+  .end div+img{max-height:180px}
+}
+@media(max-width:700px){
+  header{height:64px}
+  .logo img{width:88px}
+  .hero{background:#86d2eb}
+  .card{position:absolute;inset:0 0 auto;padding:26px 16px 0;background:none}
+  .card p{margin:10px 0 18px}
+  .stores li>*{min-width:0;padding:11px 16px 8px;font-size:20px}
+  .yard{--wide:1150px}
+  .cast{flex-wrap:wrap;gap:26px 0}
+  .night .cast li{flex:0 0 50%}
+  .cast img{max-height:170px}
+  .flock{gap:0}
+  .flock li{flex:0 0 33.3%;margin:0}
+  .flock li:nth-child(-n+4){flex-basis:25%}
+  .flock img{max-height:135px;max-width:112%;margin-inline:-6%}
 }

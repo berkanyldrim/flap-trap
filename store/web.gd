@@ -51,11 +51,14 @@ func empty(straw := []) -> void:
 	sky.sky_horizon_color = Look.color("sky")
 
 
-func take(called: String) -> void:
-	await secs(2.5)
-	main.board.mark(0, 0, PackedInt32Array())
+func take(called: String, cut := false) -> void:
+	await secs(1.5)
 	RenderingServer.render_loop_enabled = true
 	await save(called)
+	if cut:
+		var path := "%s/%s.png" % [OS.get_environment("OUT"), called]
+		var image := Image.load_from_file(path)
+		image.get_region(image.get_used_rect()).save_png(path)
 	RenderingServer.render_loop_enabled = false
 	print(called)
 
@@ -74,67 +77,71 @@ func run() -> void:
 	menu = main.menu
 	vs = main.versus
 	var scenes := {
-		"hero": func(): # the white one lands on the blue one; the words go between them
+		"hero": func(): # the white one lands on the blue one; the words go on their left, on phones above them
 			empty()
-			var red := bird(RED, Vector3.ZERO, .75, "fly", .45)
-			var blue := bird(BLUE.merged({"face": "wow"}), Vector3.ZERO, -.55)
-			red.position = Vector3(-2.15, 1.0, 1.2)
-			blue.position = Vector3(2.2, Chicken.REST, 1.2)
-			look(Vector2i(2400, 1350), Vector3(0, 1.5, 8.6), Vector3(0, 1.75, 0), 32)
+			var red := bird(RED, Vector3(.35, 1.25, 1.2), .75, "fly", .45)
+			var blue := bird(BLUE.merged({"face": "wow"}), Vector3(2.35, 0, 1.2), -.55)
+			look(Vector2i(3200, 1280), Vector3(0, 1.5, 8.6), Vector3(0, 1.45, 0), 29)
 			await take("hero")
 			red.position = Vector3(-.75, .75, 1.2)
 			blue.position = Vector3(.8, Chicken.REST, 1.2)
 			look(Vector2i(1000, 1900), Vector3(0, 1.6, 8.6), Vector3(0, 2.2, 0), 44)
 			await take("hero_tall"),
+		"board": func():
+			snap({"pos": [20, 23], "blocked": [1, 34, 16, 19, 3, 9, 10, 8, 13, 26, 27, 33, 31]})
+			await secs(2.5)
+			bare()
+			main.board.show()
+			look(Vector2i(2000, 1700), Vector3(0, 9.4, 9.8), Vector3(0, 0, .1), 34)
+			await take("board", true),
 		"night": func():
 			dress("night")
 			empty()
-			var all := []
-			for k in ["mole", "bull", "frog", "crow"]:
-				all.append(load("res://models/%s.scn" % k).instantiate())
-				main.add_child(all[-1])
-			Props.horns(all[1].find_child("head", true, false))
-			for i in 4:
-				all[i].position = Vector3(i * 1.5 - 2.25, .06, .3)
-				all[i].rotation.y = (1.5 - i) * .12
-			look(Vector2i(2400, 1100), Vector3(0, 1.5, 8.6), Vector3(0, 1.2, 0), 26)
-			await take("night")
-			for i in 4:
-				all[i].position = Vector3(i % 2 * 1.7 - .85, .06, i / 2 * 2.3 - .6)
-			look(Vector2i(1000, 1100), Vector3(0, 4.2, 9), Vector3(0, .75, 0), 29)
-			await take("night_tall"),
+			main.board.hide()
+			look(Vector2i(3200, 1100), Vector3(0, 1.5, 8.6), Vector3(0, 1.9, 0), 26)
+			await take("night"),
 		"lotus": func():
 			dress("lotus")
 			empty()
-			var all := []
-			for on: Dictionary in FLOCK:
-				all.append(bird(on, Vector3.ZERO))
-			for i in 7:
-				all[i].position = Vector3((i - 3) * .98, Chicken.REST, absf(i - 3) * -.2 + 1)
-				all[i].rotation.y = (3 - i) * .1
-			look(Vector2i(2400, 1100), Vector3(0, 1.4, 9.2), Vector3(0, 1.15, 0), 26)
-			await take("lotus")
-			for i in 7: # four in front of three
-				var back := i % 2
-				all[i].position = Vector3((i - 3) * .52, Chicken.REST, 1.6 - 2.4 * back)
-			look(Vector2i(1000, 1100), Vector3(0, 3.9, 9.6), Vector3(0, .8, 0), 28)
-			await take("lotus_tall"),
-		"stage": func():
+			main.board.hide()
+			look(Vector2i(3200, 1100), Vector3(0, 1.5, 8.6), Vector3(0, 1.9, 0), 26)
+			await take("lotus"),
+		"cast": func():
 			empty()
-			main.set_stage(true)
-			var nobody: Array[String] = ["", ""]
-			main.stage.open(main.chickens, 0, nobody, true)
-			pose(main.chickens[0], Stage.WINNER, .2, "win", .05)
-			pose(main.chickens[1], Stage.LOSER, -.35, "sad", .5)
-			for c in main.chickens:
-				c.show()
-			look(Vector2i(2400, 1100), Vector3(.1, 1.9, 8.5), Vector3(.1, 1.35, 0), 30, Vector2(-2.75, 0))
-			await take("stage")
-			look(Vector2i(1000, 1100), Vector3(.1, 1.9, 9), Vector3(.1, 1.4, 0), 27)
-			await take("stage_tall"),
+			bare()
+			look(Vector2i(1100, 1100), Vector3(0, 1.0, 8), Vector3(0, .75, 0), 16)
+			for k in ["mole", "bull", "frog", "crow"]:
+				var m: Node3D = load("res://models/%s.scn" % k).instantiate()
+				main.add_child(m)
+				if k == "bull":
+					Props.horns(m.find_child("head", true, false))
+				m.rotation.y = .25
+				await take(k, true)
+				m.free()
+			for i in FLOCK.size():
+				var c := bird(FLOCK[i], Vector3.ZERO, (3 - i) * .1)
+				await take("bird%d" % i, true)
+				c.free()
+			var champion := bird(RED.merged({"hat": "crown", "face": "happy"}, true), Vector3.ZERO, .3, "win", .05)
+			await take("winner", true)
+			champion.free()
+			var loser := bird(BLUE, Vector3.ZERO, -.35, "sad", .5)
+			loser.egg(0)
+			await take("loser", true),
 	}
 	for s in OS.get_environment("SCENES").split(","):
 		await scenes[s].call()
 	print("DONE")
 	quit()
 
+
+## Only what stands on the board, with nothing behind it.
+func bare() -> void:
+	for n in ["Garden", "Extra", "Board", "Shafts", "Motes", "Panels", "Vignette"]:
+		main.get_node(n).hide()
+	main._you.hide()
+	var air: Environment = main.get_node("Air").environment
+	air.background_mode = Environment.BG_CLEAR_COLOR
+	air.glow_enabled = false
+	air.fog_enabled = false
+	root.transparent_bg = true

@@ -20,24 +20,36 @@ var stores = []struct {
 	{"Google Play", "https://play.google.com/store/apps/details?id=com.berkanyldrim.noobducky", false},
 }
 
+// A sitePage is one page in one language. Path is its address, Other the same
+// page in the other language, Contact the address to write to.
+type sitePage struct {
+	Path, Other, Contact string
+	En, Home             bool
+	Stores               any
+}
+
 // pages are the website: what the stores and players need to read, by path.
-// contact is the address on them.
 func pages(contact string) map[string][]byte {
 	out := map[string][]byte{}
-	add := func(path string, data any, files ...string) {
-		for i, f := range files {
-			files[i] = "pages/" + f + ".html"
+	for _, p := range []struct{ tr, en, trFile, enFile string }{
+		{"/", "/en", "home", "home"},
+		{"/destek", "/en/support", "destek", "support"},
+		{"/gizlilik", "/en/privacy", "gizlilik", "privacy"},
+		{"/sartlar", "/en/terms", "sartlar", "terms"},
+		{"/hesap-silme", "/en/delete-account", "hesap-silme", "delete-account"},
+	} {
+		add := func(path, other, file string, en bool) {
+			var b bytes.Buffer
+			if err := template.Must(template.ParseFS(pageFiles, "pages/layout.html", "pages/"+file+".html")).Execute(&b, sitePage{path, other, contact, en, file == "home", stores}); err != nil {
+				panic(err) // at the start
+			}
+			if path == "/" {
+				path = "/{$}"
+			}
+			out[path] = b.Bytes()
 		}
-		var b bytes.Buffer
-		if err := template.Must(template.ParseFS(pageFiles, files...)).Execute(&b, data); err != nil {
-			panic(err) // at the start
-		}
-		out[path] = b.Bytes()
-	}
-	add("/{$}", map[string]any{"Stores": stores, "En": false}, "home")
-	add("/en", map[string]any{"Stores": stores, "En": true}, "home")
-	for _, name := range []string{"destek", "gizlilik", "sartlar", "hesap-silme"} {
-		add("/"+name, contact, "layout", name)
+		add(p.tr, p.en, p.trFile, false)
+		add(p.en, p.tr, p.enFile, true)
 	}
 	return out
 }
@@ -52,7 +64,7 @@ func page(body []byte) http.HandlerFunc {
 	}
 }
 
-// siteFile sends the front page's pictures and fonts.
+// siteFile sends the website's pictures, fonts and styles.
 func siteFile(w http.ResponseWriter, r *http.Request) {
 	h := w.Header()
 	h.Set("Cache-Control", "public, max-age=3600")
