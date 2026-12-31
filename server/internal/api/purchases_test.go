@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/berkanyldrim/noobducky/server/internal/purchase"
+	"github.com/berkanyldrim/flap-trap/server/internal/purchase"
 )
 
 // till is an app store: its purchases by proof, all of one product.

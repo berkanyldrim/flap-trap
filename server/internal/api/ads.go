@@ -8,9 +8,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/berkanyldrim/noobducky/server/internal/admob"
-	"github.com/berkanyldrim/noobducky/server/internal/cosmetics"
-	"github.com/berkanyldrim/noobducky/server/internal/store"
+	"github.com/berkanyldrim/flap-trap/server/internal/admob"
+	"github.com/berkanyldrim/flap-trap/server/internal/cosmetics"
+	"github.com/berkanyldrim/flap-trap/server/internal/store"
 )
 
 // Ads is the game's AdMob account. Without units nobody is offered a video.

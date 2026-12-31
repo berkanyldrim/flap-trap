@@ -1,7 +1,7 @@
-# Copy to /opt/pirateria/deploy/sites/noobducky.caddy on the server
+# Copy to /opt/pirateria/deploy/sites/flaptrap.caddy on the server
 # (docs/DEPLOY.md). The website, the invite links and the game's calls.
 flaptrap.site {
-	reverse_proxy noobducky-api:8080 {
+	reverse_proxy flaptrap-api:8080 {
 		# the live match is a stream
 		flush_interval -1
 	}

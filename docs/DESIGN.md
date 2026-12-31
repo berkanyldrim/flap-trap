@@ -347,7 +347,7 @@ Sunucuda (`internal/store/wallet.go`):
 - **Google, Android:** Google'ın kendi penceresi açılır (Credential Manager). Kodu `app/addons/google_sign_in` içindedir, her dışa aktarmada Android sürümüne eklenir. Yeni oyuncu ardından tavuğunun adını seçer.
 - Google Cloud'da iki kimlik gerekir:
   - **Android:** paket adı `com.berkanyldrim.flaptrap` ve imzanın SHA-1'i. Kodda yazmaz. Play Store imzası için ikinci bir tane açılır.
-  - **Web application:** kimliği `noobducky/google_client_id` ayarına ve sunucuda `ORDEK_GOOGLE_CLIENT_IDS` değişkenine yazılır. Gizli anahtarı (client secret) kullanılmaz.
+  - **Web application:** kimliği `flaptrap/google_client_id` ayarına ve sunucuda `ORDEK_GOOGLE_CLIENT_IDS` değişkenine yazılır. Gizli anahtarı (client secret) kullanılmaz.
 - **Google, iPhone:** Google'ın sayfası telefonun giriş penceresinde açılır. iOS türünde üçüncü bir kimlik ister ([IOS.md](IOS.md)).
 - **Apple:** eklentinin yeni sürümünü bekliyor, App Store'dan önce gerekir ([IOS.md](IOS.md)). Android'de ayrıca sunucuda bir web sayfası gerekir.
 - Kimlikler yazılana kadar düğmeler görünür ve girişin henüz açılmadığını söyler.

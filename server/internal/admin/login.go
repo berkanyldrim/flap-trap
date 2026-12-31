@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/berkanyldrim/noobducky/server/internal/ratelimit"
+	"github.com/berkanyldrim/flap-trap/server/internal/ratelimit"
 )
 
 const (

@@ -59,8 +59,8 @@ jobs:
         run: |
           mkdir -p build/ios
           "$GODOT" --headless --path app --import
-          "$GODOT" --headless --path app --export-release "iOS" ../build/ios/NoobDucky.ipa
-          test -d build/ios/NoobDucky.xcodeproj
+          "$GODOT" --headless --path app --export-release "iOS" ../build/ios/FlapTrap.ipa
+          test -d build/ios/FlapTrap.xcodeproj
 
       - name: Write the App Store Connect key
         run: |
@@ -76,9 +76,9 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild archive \
-            -project NoobDucky.xcodeproj -scheme NoobDucky -configuration Release \
+            -project FlapTrap.xcodeproj -scheme FlapTrap -configuration Release \
             -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/NoobDucky.xcarchive" \
+            -archivePath "$RUNNER_TEMP/FlapTrap.xcarchive" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
@@ -89,7 +89,7 @@ jobs:
       # entitlements; without them here iOS would give no address for notices.
       - name: Sign the archive ad hoc
         run: |
-          archive="$RUNNER_TEMP/NoobDucky.xcarchive"
+          archive="$RUNNER_TEMP/FlapTrap.xcarchive"
           app=$(find "$archive/Products/Applications" -maxdepth 1 -name '*.app' | head -1)
           rm -rf "$archive/Signatures"
           find "$app" -mindepth 2 -depth \( -name '*.framework' -o -name '*.dylib' \) -print0 |
@@ -97,13 +97,13 @@ jobs:
               echo "Re-signing ${code#"$app/"}"
               codesign --force --sign - "$code"
             done
-          codesign --force --sign - --entitlements build/ios/NoobDucky/NoobDucky.entitlements "$app"
+          codesign --force --sign - --entitlements build/ios/FlapTrap/FlapTrap.entitlements "$app"
           codesign -d --entitlements :- "$app" | grep -q aps-environment
 
       - name: Sign for the App Store and upload
         run: |
           xcodebuild -exportArchive \
-            -archivePath "$RUNNER_TEMP/NoobDucky.xcarchive" \
+            -archivePath "$RUNNER_TEMP/FlapTrap.xcarchive" \
             -exportOptionsPlist ios/ExportOptions.plist \
             -exportPath "$RUNNER_TEMP/export" \
             -allowProvisioningUpdates \

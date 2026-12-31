@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/berkanyldrim/noobducky/server/internal/push"
+	"github.com/berkanyldrim/flap-trap/server/internal/push"
 )
 
 type sent struct {

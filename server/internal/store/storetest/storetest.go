@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/berkanyldrim/noobducky/server/internal/store"
+	"github.com/berkanyldrim/flap-trap/server/internal/store"
 )
 
 // EnvURL is a PostgreSQL server where tests may create and drop databases.

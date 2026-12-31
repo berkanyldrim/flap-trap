@@ -13,11 +13,11 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/berkanyldrim/noobducky/server/internal/auth"
-	"github.com/berkanyldrim/noobducky/server/internal/mail"
-	"github.com/berkanyldrim/noobducky/server/internal/oidc"
-	"github.com/berkanyldrim/noobducky/server/internal/ratelimit"
-	"github.com/berkanyldrim/noobducky/server/internal/store"
+	"github.com/berkanyldrim/flap-trap/server/internal/auth"
+	"github.com/berkanyldrim/flap-trap/server/internal/mail"
+	"github.com/berkanyldrim/flap-trap/server/internal/oidc"
+	"github.com/berkanyldrim/flap-trap/server/internal/ratelimit"
+	"github.com/berkanyldrim/flap-trap/server/internal/store"
 )
 
 // Verifier checks the identity tokens of Google or Apple (oidc.Provider).

@@ -21,7 +21,7 @@ if ! base64 -d <<< "$key" 2>/dev/null | grep -c -- "$expected" >/dev/null; then
   exit 1
 fi
 
-start() { docker compose up -d --no-build --no-deps --wait noobducky-api; }
+start() { docker compose up -d --no-build --no-deps --wait flaptrap-api; }
 umask 077
 { grep -vE "^($names)=" .env; printf '\n%s\n' "$lines"; } > .env.new
 cp -p .env .env.old

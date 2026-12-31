@@ -3,8 +3,8 @@ package api
 import (
 	"net/http"
 
-	"github.com/berkanyldrim/noobducky/server/internal/mail"
-	"github.com/berkanyldrim/noobducky/server/internal/store"
+	"github.com/berkanyldrim/flap-trap/server/internal/mail"
+	"github.com/berkanyldrim/flap-trap/server/internal/store"
 )
 
 /* ---- chat, blocks and reports ---- */

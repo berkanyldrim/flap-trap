@@ -7,8 +7,8 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/berkanyldrim/noobducky/server/internal/duel"
-	"github.com/berkanyldrim/noobducky/server/internal/league"
+	"github.com/berkanyldrim/flap-trap/server/internal/duel"
+	"github.com/berkanyldrim/flap-trap/server/internal/league"
 )
 
 func newHub() *Hub {

@@ -6,19 +6,19 @@
 # "edge" has a name no other game would use.
 # Images are pinned; raise them on purpose (PostgreSQL within 17 only).
 # The limits keep a fault here from slowing the other games down.
-name: noobducky
+name: flaptrap
 
 services:
   postgres:
     image: postgres:17.11
     environment:
-      POSTGRES_USER: noobducky
+      POSTGRES_USER: flaptrap
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
-      POSTGRES_DB: noobducky
+      POSTGRES_DB: flaptrap
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U noobducky -d noobducky"]
+      test: ["CMD-SHELL", "pg_isready -U flaptrap -d flaptrap"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -26,14 +26,15 @@ services:
     restart: unless-stopped
 
   # Updates the database schema by itself when it starts.
-  noobducky-api:
-    image: noobducky:latest
+  flaptrap-api:
+    container_name: flaptrap-api # else flaptrap-flaptrap-api-1
+    image: flaptrap:latest
     build:
       context: ..
       dockerfile: deploy/Dockerfile
     env_file: .env
     environment:
-      ORDEK_DATABASE_URL: postgres://noobducky:${POSTGRES_PASSWORD}@postgres:5432/noobducky?sslmode=disable
+      ORDEK_DATABASE_URL: postgres://flaptrap:${POSTGRES_PASSWORD}@postgres:5432/flaptrap?sslmode=disable
     # A fixed address: a free one could be 172.30.0.2, without which
     # Pirateria's Caddy does not start.
     networks:
@@ -59,9 +60,9 @@ services:
     image: postgres:17.11
     environment:
       PGHOST: postgres
-      PGUSER: noobducky
+      PGUSER: flaptrap
       PGPASSWORD: ${POSTGRES_PASSWORD}
-      PGDATABASE: noobducky
+      PGDATABASE: flaptrap
     volumes:
       - ./backups:/backups
     entrypoint: ["/bin/sh", "-c"]
@@ -70,7 +71,7 @@ services:
         while true; do
           sleep $$(( $$(date -d "03:00 tomorrow" +%s) - $$(date +%s) ))
           if pg_dump -Fc -f /backups/part; then
-            mv /backups/part /backups/noobducky-$$(date +%d).dump && echo "backup done"
+            mv /backups/part /backups/flaptrap-$$(date +%d).dump && echo "backup done"
           else
             echo "backup failed"
           fi

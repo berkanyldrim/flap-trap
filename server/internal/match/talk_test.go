@@ -9,7 +9,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/berkanyldrim/noobducky/server/internal/duel"
+	"github.com/berkanyldrim/flap-trap/server/internal/duel"
 )
 
 func TestTalk(t *testing.T) {

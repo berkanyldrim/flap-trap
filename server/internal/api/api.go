@@ -14,17 +14,17 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/berkanyldrim/noobducky/server/internal/auth"
-	"github.com/berkanyldrim/noobducky/server/internal/cosmetics"
-	"github.com/berkanyldrim/noobducky/server/internal/duel"
-	"github.com/berkanyldrim/noobducky/server/internal/league"
-	"github.com/berkanyldrim/noobducky/server/internal/mail"
-	"github.com/berkanyldrim/noobducky/server/internal/match"
-	"github.com/berkanyldrim/noobducky/server/internal/oidc"
-	"github.com/berkanyldrim/noobducky/server/internal/purchase"
-	"github.com/berkanyldrim/noobducky/server/internal/push"
-	"github.com/berkanyldrim/noobducky/server/internal/store"
-	"github.com/berkanyldrim/noobducky/server/internal/words"
+	"github.com/berkanyldrim/flap-trap/server/internal/auth"
+	"github.com/berkanyldrim/flap-trap/server/internal/cosmetics"
+	"github.com/berkanyldrim/flap-trap/server/internal/duel"
+	"github.com/berkanyldrim/flap-trap/server/internal/league"
+	"github.com/berkanyldrim/flap-trap/server/internal/mail"
+	"github.com/berkanyldrim/flap-trap/server/internal/match"
+	"github.com/berkanyldrim/flap-trap/server/internal/oidc"
+	"github.com/berkanyldrim/flap-trap/server/internal/purchase"
+	"github.com/berkanyldrim/flap-trap/server/internal/push"
+	"github.com/berkanyldrim/flap-trap/server/internal/store"
+	"github.com/berkanyldrim/flap-trap/server/internal/words"
 )
 
 const (

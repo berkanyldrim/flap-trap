@@ -14,9 +14,9 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 
-	"github.com/berkanyldrim/noobducky/server/internal/cosmetics"
-	"github.com/berkanyldrim/noobducky/server/internal/league"
-	"github.com/berkanyldrim/noobducky/server/internal/match"
+	"github.com/berkanyldrim/flap-trap/server/internal/cosmetics"
+	"github.com/berkanyldrim/flap-trap/server/internal/league"
+	"github.com/berkanyldrim/flap-trap/server/internal/match"
 )
 
 var ErrNoPlayer = errors.New("store: no such player")
