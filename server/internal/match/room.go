@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/berkanyldrim/noobducky/server/internal/cosmetics"
-	"github.com/berkanyldrim/noobducky/server/internal/duel"
-	"github.com/berkanyldrim/noobducky/server/internal/league"
+	"github.com/berkanyldrim/flap-trap/server/internal/cosmetics"
+	"github.com/berkanyldrim/flap-trap/server/internal/duel"
+	"github.com/berkanyldrim/flap-trap/server/internal/league"
 )
 
 const (

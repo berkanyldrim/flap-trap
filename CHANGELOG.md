@@ -69,7 +69,7 @@
 - The iPhone app's bundle ID is `com.berkanyldrim.flaptrap`; no iPhone build had been uploaded with the old one. Android keeps its own.
 - Website on the server for the stores and players: front page, support, privacy policy, terms and how to delete an account (`ORDEK_CONTACT` is the address on it). The app and the server setup now use `https://flaptrap.site`.
 - The address for players is support@flaptrap.site.
-- Server setup: the service on the network shared with the other games is named `noobducky-api`. As `api` it took Pirateria's calls for up to 40 minutes.
+- Server setup: the service on the network shared with the other games has a name of its own. As `api` it took Pirateria's calls for up to 40 minutes.
 - Notices on the phone, for a player who has left the app: a friend has come to their room, or it is their turn in a match. A tap leads back to the room. Android gets them through Firebase, the iPhone straight from Apple; both wait for their keys (docs/PUSH.md). New call `PUT /v1/phone`, and `join` also brings a player back to their own online match. The iPhone build now needs Push Notifications on the App ID.
 - Server: signing in with the same new Google account twice at once no longer sometimes says that the name is taken.
 - Website: a front page of the game's own scenes, made for phones and large screens alike, with the store links ready for the release (`store/web.sh` draws its pictures). Every page is in Turkish and English, with a language switch at the top.
@@ -77,3 +77,4 @@
 - The e-mails carry the game's logo instead of a rooster emoji.
 - The Android package is `com.berkanyldrim.flaptrap` too, like the iPhone's, and invite links open the app as `flaptrap://`. Test APKs up to 0.16.0 have the old name, so the next one installs next to them: delete the old one by hand.
 - Android builds are tied to the Firebase project `flap-trap`, and `deploy/push-key.sh` puts the secret keys for notices on the server.
+- Everything is named Flap Trap now: the Go module, the settings in `project.godot`, the iPhone build, and on the server the folder `/opt/flaptrap`, the containers, the database and its backups. The live server has to move once, because Compose would otherwise start with an empty database.

@@ -9,7 +9,7 @@ Hangi durumda bildirim gittiği [DESIGN.md](DESIGN.md) içinde, "Bildirimler" ba
 3. **Project settings → Service accounts → Generate new private key.** Bu dosya **gizlidir**, depoya konmaz. İşleten onu sunucuya kendi bilgisayarından, PowerShell ile koyar:
 
    ```powershell
-   [Convert]::ToBase64String([IO.File]::ReadAllBytes("<dosyanın tam yolu>")) | ssh ubuntu@<sunucu> "sudo bash /opt/noobducky/deploy/push-key.sh fcm"
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("<dosyanın tam yolu>")) | ssh ubuntu@<sunucu> "sudo bash /opt/flaptrap/deploy/push-key.sh fcm"
    ```
 
    Sunucu yeniden başlar, süren maçlar biter. Anahtar yanlışsa eski ayarlar geri gelir.

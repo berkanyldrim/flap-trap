@@ -6,7 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/berkanyldrim/noobducky/server/internal/cosmetics"
+	"github.com/berkanyldrim/flap-trap/server/internal/cosmetics"
 )
 
 var (

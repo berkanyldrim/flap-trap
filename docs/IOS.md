@@ -16,7 +16,7 @@ En düşük sürüm **iOS 17**, çünkü giriş penceresini açan eklenti bunu i
 
 ## Google ile giriş
 
-Google'ın sayfası telefonun kendi giriş penceresinde (`ASWebAuthenticationSession`) açılır. Google Cloud'da **iOS** türünde bir kimlik aç (paket kimliği yukarıdaki) ve iki yere yaz: `app/project.godot` içinde `noobducky/google_ios_client_id`, sunucuda `ORDEK_GOOGLE_CLIENT_IDS` (web kimliğinin yanına, virgülle).
+Google'ın sayfası telefonun kendi giriş penceresinde (`ASWebAuthenticationSession`) açılır. Google Cloud'da **iOS** türünde bir kimlik aç (paket kimliği yukarıdaki) ve iki yere yaz: `app/project.godot` içinde `flaptrap/google_ios_client_id`, sunucuda `ORDEK_GOOGLE_CLIENT_IDS` (web kimliğinin yanına, virgülle).
 
 ## Apple ile giriş
 
@@ -31,5 +31,5 @@ TestFlight'ta iç denemeye engel değildir, **App Store'a çıkmadan önce gerek
 ## Notlar
 
 - Davet linki iPhone'da uygulamayı açmaz; arkadaşın kodu elle yazar.
-- Yerelde denemek için: `bash app/tools/ios_plugins.sh`, `godot --headless --path app --import`, `mkdir -p build/ios`, `godot --headless --path app --export-release iOS ../build/ios/NoobDucky.ipa`. Linux'ta Xcode projesi çıkar, `.ipa` yalnızca macOS'ta.
+- Yerelde denemek için: `bash app/tools/ios_plugins.sh`, `godot --headless --path app --import`, `mkdir -p build/ios`, `godot --headless --path app --export-release iOS ../build/ios/FlapTrap.ipa`. Linux'ta Xcode projesi çıkar, `.ipa` yalnızca macOS'ta.
 - İş akışı bu depoda henüz çalıştırılmadı; gizli değerleri bekliyor.

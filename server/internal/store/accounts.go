@@ -16,9 +16,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/berkanyldrim/noobducky/server/internal/auth"
-	"github.com/berkanyldrim/noobducky/server/internal/oidc"
-	"github.com/berkanyldrim/noobducky/server/internal/words"
+	"github.com/berkanyldrim/flap-trap/server/internal/auth"
+	"github.com/berkanyldrim/flap-trap/server/internal/oidc"
+	"github.com/berkanyldrim/flap-trap/server/internal/words"
 )
 
 var (
@@ -56,7 +56,7 @@ type NewPlayer struct {
 var (
 	usernameRule = regexp.MustCompile(`^[A-Za-z0-9_çğıöşüÇĞİÖŞÜ]{3,16}$`)
 	unmark       = strings.NewReplacer("ç", "c", "Ç", "c", "ğ", "g", "Ğ", "g", "ı", "i", "İ", "i", "ö", "o", "Ö", "o", "ş", "s", "Ş", "s", "ü", "u", "Ü", "u")
-	reserved     = []string{"bot", "admin", "destek", "noobducky", "noob_ducky", "flaptrap", "flap_trap"}
+	reserved     = []string{"bot", "admin", "destek", "flaptrap", "flap_trap"}
 )
 
 // usernameKey is equal for names that look alike, so nobody can pass for

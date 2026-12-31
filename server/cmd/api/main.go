@@ -50,16 +50,16 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/berkanyldrim/noobducky/server/internal/admin"
-	"github.com/berkanyldrim/noobducky/server/internal/admob"
-	"github.com/berkanyldrim/noobducky/server/internal/api"
-	"github.com/berkanyldrim/noobducky/server/internal/cosmetics"
-	"github.com/berkanyldrim/noobducky/server/internal/mail"
-	"github.com/berkanyldrim/noobducky/server/internal/match"
-	"github.com/berkanyldrim/noobducky/server/internal/oidc"
-	"github.com/berkanyldrim/noobducky/server/internal/purchase"
-	"github.com/berkanyldrim/noobducky/server/internal/push"
-	"github.com/berkanyldrim/noobducky/server/internal/store"
+	"github.com/berkanyldrim/flap-trap/server/internal/admin"
+	"github.com/berkanyldrim/flap-trap/server/internal/admob"
+	"github.com/berkanyldrim/flap-trap/server/internal/api"
+	"github.com/berkanyldrim/flap-trap/server/internal/cosmetics"
+	"github.com/berkanyldrim/flap-trap/server/internal/mail"
+	"github.com/berkanyldrim/flap-trap/server/internal/match"
+	"github.com/berkanyldrim/flap-trap/server/internal/oidc"
+	"github.com/berkanyldrim/flap-trap/server/internal/purchase"
+	"github.com/berkanyldrim/flap-trap/server/internal/push"
+	"github.com/berkanyldrim/flap-trap/server/internal/store"
 )
 
 func main() {

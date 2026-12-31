@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/berkanyldrim/noobducky/server/internal/admob"
+	"github.com/berkanyldrim/flap-trap/server/internal/admob"
 )
 
 // believer takes the query's word for it, unless it says it is forged.

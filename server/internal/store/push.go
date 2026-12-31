@@ -5,7 +5,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/berkanyldrim/noobducky/server/internal/auth"
+	"github.com/berkanyldrim/flap-trap/server/internal/auth"
 )
 
 // Phone is where notices for a player go.

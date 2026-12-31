@@ -19,5 +19,5 @@ umask 077
 grep -v '^ORDEK_ADMIN_PASSWORD=' .env > .env.new
 printf '\nORDEK_ADMIN_PASSWORD=%s\n' "$password" >> .env.new
 mv .env.new .env
-docker compose up -d --no-build --no-deps --wait noobducky-api
+docker compose up -d --no-build --no-deps --wait flaptrap-api
 echo "Tamam. https://flaptrap.site/admin/ adresine admin kullanıcı adı ve bu şifreyle gir."

@@ -19,7 +19,7 @@ const LEAGUES := {
 	"diamond": ["Elmas", Color("5b9df0")],
 }
 
-var url: String = OS.get_environment("ORDEK_SERVER") if OS.has_environment("ORDEK_SERVER") else ProjectSettings.get_setting("noobducky/server_url", "")
+var url: String = OS.get_environment("ORDEK_SERVER") if OS.has_environment("ORDEK_SERVER") else ProjectSettings.get_setting("flaptrap/server_url", "")
 var token := "" ## of the session; empty when nobody is signed in
 var profile := NOBODY.duplicate(true)
 var agreed := false ## to the rules of the chat
@@ -182,7 +182,7 @@ func ask_google() -> Dictionary:
 	var nonce := Crypto.new().generate_random_bytes(16).hex_encode()
 	if ClassDB.class_exists("ASWebAuthenticationSession") and OS.has_feature("ios"):
 		return await _ask_google_ios(nonce)
-	var client: String = ProjectSettings.get_setting("noobducky/google_client_id", "")
+	var client: String = ProjectSettings.get_setting("flaptrap/google_client_id", "")
 	if not client or not Engine.has_singleton("AndroidRuntime"):
 		return {"error": "no_provider"}
 	var google: JavaClass = Engine.get_singleton("JavaClassWrapper").wrap("com.berkanyldrim.flaptrap.GoogleSignIn")
@@ -196,7 +196,7 @@ func ask_google() -> Dictionary:
 ## On the iPhone Google's page opens in a window of the phone's browser and
 ## answers with a code, which Google changes for the token (OAuth with PKCE).
 func _ask_google_ios(nonce: String) -> Dictionary:
-	var client: String = ProjectSettings.get_setting("noobducky/google_ios_client_id", "")
+	var client: String = ProjectSettings.get_setting("flaptrap/google_ios_client_id", "")
 	if not client:
 		return {"error": "no_provider"}
 	var scheme := "com.googleusercontent.apps." + client.trim_suffix(".apps.googleusercontent.com")

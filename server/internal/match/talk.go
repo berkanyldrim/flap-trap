@@ -5,7 +5,7 @@ import (
 	"slices"
 	"unicode/utf8"
 
-	"github.com/berkanyldrim/noobducky/server/internal/words"
+	"github.com/berkanyldrim/flap-trap/server/internal/words"
 )
 
 const (

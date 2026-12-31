@@ -13,7 +13,7 @@ func _exit_tree() -> void:
 
 
 ## Writes into the Android manifest which links open the app: flaptrap://j/CODE,
-## and the server's https links once noobducky/server_url is set.
+## and the server's https links once flaptrap/server_url is set.
 class Links extends EditorExportPlugin:
 	func _get_name() -> String:
 		return "InviteLinks"
@@ -23,7 +23,7 @@ class Links extends EditorExportPlugin:
 
 	func _get_android_manifest_activity_element_contents(_platform: EditorExportPlatform, _debug: bool) -> String:
 		var filters := _filter("", '<data android:scheme="flaptrap" android:host="j" />')
-		var url: String = ProjectSettings.get_setting("noobducky/server_url", "")
+		var url: String = ProjectSettings.get_setting("flaptrap/server_url", "")
 		if url.begins_with("https://"):
 			filters += _filter(' android:autoVerify="true"', '<data android:scheme="https" android:host="%s" android:pathPrefix="/j/" />' % url.trim_prefix("https://").get_slice("/", 0).get_slice(":", 0).xml_escape(true))
 		return filters

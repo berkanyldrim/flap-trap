@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/berkanyldrim/noobducky/server/internal/cosmetics"
-	"github.com/berkanyldrim/noobducky/server/internal/match"
-	"github.com/berkanyldrim/noobducky/server/internal/store"
+	"github.com/berkanyldrim/flap-trap/server/internal/cosmetics"
+	"github.com/berkanyldrim/flap-trap/server/internal/match"
+	"github.com/berkanyldrim/flap-trap/server/internal/store"
 )
 
 //go:embed pages

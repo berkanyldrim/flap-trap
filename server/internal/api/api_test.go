@@ -14,11 +14,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/berkanyldrim/noobducky/server/internal/cosmetics"
-	"github.com/berkanyldrim/noobducky/server/internal/mail"
-	"github.com/berkanyldrim/noobducky/server/internal/match"
-	"github.com/berkanyldrim/noobducky/server/internal/oidc"
-	"github.com/berkanyldrim/noobducky/server/internal/store/storetest"
+	"github.com/berkanyldrim/flap-trap/server/internal/cosmetics"
+	"github.com/berkanyldrim/flap-trap/server/internal/mail"
+	"github.com/berkanyldrim/flap-trap/server/internal/match"
+	"github.com/berkanyldrim/flap-trap/server/internal/oidc"
+	"github.com/berkanyldrim/flap-trap/server/internal/store/storetest"
 )
 
 type client struct {

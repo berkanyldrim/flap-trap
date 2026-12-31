@@ -8,12 +8,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/berkanyldrim/noobducky/server/internal/cosmetics"
-	"github.com/berkanyldrim/noobducky/server/internal/league"
-	"github.com/berkanyldrim/noobducky/server/internal/match"
-	"github.com/berkanyldrim/noobducky/server/internal/oidc"
-	"github.com/berkanyldrim/noobducky/server/internal/store"
-	"github.com/berkanyldrim/noobducky/server/internal/store/storetest"
+	"github.com/berkanyldrim/flap-trap/server/internal/cosmetics"
+	"github.com/berkanyldrim/flap-trap/server/internal/league"
+	"github.com/berkanyldrim/flap-trap/server/internal/match"
+	"github.com/berkanyldrim/flap-trap/server/internal/oidc"
+	"github.com/berkanyldrim/flap-trap/server/internal/store"
+	"github.com/berkanyldrim/flap-trap/server/internal/store/storetest"
 )
 
 func TestPlayers(t *testing.T) {

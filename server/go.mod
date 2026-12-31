@@ -1,4 +1,4 @@
-module github.com/berkanyldrim/noobducky/server
+module github.com/berkanyldrim/flap-trap/server
 
 go 1.26.0
 
