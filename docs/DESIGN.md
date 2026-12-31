@@ -210,7 +210,7 @@ UPDATE players SET muted = true WHERE username = '…'; -- ifade gönderebilir, 
 Karar 25 Aralık 2026'da verildi. Cüzdan, Ekmek kırıntısı, mağaza ekranı ve reklamların kodu hazır; İnci satışı ve reklamsız paket mağaza hesaplarını, reklamlar oyunun kendi AdMob kimliklerini bekliyor ([ADS.md](ADS.md)).
 
 - **İki para:** *Ekmek kırıntısı* (oyun parası) oynayarak ve ödüllü reklamla kazanılır. *İnci* (özel para) yalnızca gerçek parayla satılır.
-- **Kazanç:** kazanan 20, kaybeden 8 Ekmek kırıntısı alır, 24 saatte en çok 300. Maçı bırakan ya da süresi üç kez dolan almaz. Online'da gelen bota karşı da kazanılır; menüdeki bot maçı telefonda oynandığı için kazandırmaz. Sayılar `config/cosmetics.json` içinde, `earn` altındadır.
+- **Kazanç:** kazanan 20, kaybeden 8 Ekmek kırıntısı alır, 24 saatte en çok 300. Maçı bırakan ya da süresi üç kez dolan almaz. Sayılmayan maç (bkz. Oyuncu ve ligler) kazandırmaz. Online'da gelen bota karşı da kazanılır; menüdeki bot maçı telefonda oynandığı için kazandırmaz. Sayılar `config/cosmetics.json` içinde, `earn` altındadır.
 - **Kozmetikler** İnci ile alınır, satılık VS arka planları dahil. 5 tavuk 200 ile 350, 6 renk 80 ile 150, 6 yüz ifadesi 60 ile 120, 14 şapka 60 ile 200, 8 desenli ve 18 bayraklı fular ile papyon, çan ve madalya 40 ile 120, 16 VS arka planı 80 ile 150 İnci. Birkaç basit eşya Ekmek kırıntısıyla alınır: dokuz tavuk rengi (300 ile 600) ile gülen ve sinirli yüz (300). Her eşyanın para birimi (`currency`) ve fiyatı (`price`) `config/cosmetics.json` içinde durur; İnci fiyatları satış başlayana kadar taslaktır. Dosya değişince uygulamadaki kopyası da değişir ve sunucu yeniden başlatılır.
 - **Ödüllü reklam:** oyuncu isterse izler, Ekmek kırıntısı alır. Video başına 25, 24 saatte en çok 5 video (öneri, onay bekliyor).
 - **Geçiş reklamı:** 5 maçta bir, yalnızca maç bittikten sonra. Bota karşı maç da sayılır. Sayı sunucu ayarıdır, sürüm çıkmadan değişir.
@@ -286,6 +286,11 @@ Sunucuda (`internal/store/wallet.go`):
   - 100 puanda üst lige çıkılır, artan puan taşınır.
   - Puan önce 0'da durur. 0 puandayken kaybeden bir alt lige 90 puanla düşer.
   - Bronz'dan aşağısı yok, Elmas'ta puan sınırsız artar.
+- İki hesabı olan biri kendini yükseltmesin diye:
+  - Rakip kendi 3 hamlesini yapmadan bırakırsa kazanan puan, galibiyet ve kırıntı almaz. Bırakan yine puan kaybeder.
+  - Aynı iki oyuncunun 24 saatte ilk 5 maçı sayılır (arkadaş maçları dahil), sonrakiler iki tarafa da bir şey yazmaz. Sayım `matches` tablosundadır.
+- Maç biterken veritabanı cevap vermezse sunucu kaydı yaklaşık bir dakika boyunca yeniden dener.
+- Arkadaş maçı, davet eden ya da gelen başka bir uygulamadaysa ikisi de oyuna dönene kadar başlamaz. Uygulama arka plana geçince canlı bağlantıyı kapatır, sunucu bunu böyle anlar.
 - Dereceli maça bot girmez. Online'da 10 saniyede rakip çıkmazsa bot gelir, adı "Bot" yazar.
 - Eşleşme şimdilik lige bakmaz; oyuncu sayısı artınca yakın ligler eşleştirilecek.
 

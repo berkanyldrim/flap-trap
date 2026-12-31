@@ -3,7 +3,6 @@ package store
 
 import (
 	"context"
-	"crypto/rand"
 	"embed"
 	"errors"
 	"fmt"
@@ -24,6 +23,8 @@ var ErrNoPlayer = errors.New("store: no such player")
 
 //go:embed migrations/*.sql
 var migrations embed.FS
+
+const meetings = 5 // matches a day that count between the same two players
 
 type Store struct {
 	db     *pgxpool.Pool
@@ -116,17 +117,36 @@ func (s *Store) Edit(ctx context.Context, id, name string, look cosmetics.Loadou
 }
 
 // Record saves a finished match and pays for it; it is the hub's match.Record.
-// A ranked match moves both on the ladder. One against a bot only pays.
-func (s *Store) Record(m match.Mode, winner, loser string, forfeit bool) (out [2]match.Outcome, err error) {
+// A ranked match moves both on the ladder. One against a bot only pays. The same
+// match again is an error, and changes nothing.
+func (s *Store) Record(m match.Ended) (out [2]match.Outcome, err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	game := rand.Text()
+	people := m.Winner != "" && m.Loser != ""
+	var unpaid match.Unpaid
 	err = pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		// One order for everybody, so that two matches ending at once cannot deadlock.
-		if _, err := tx.Exec(ctx, `SELECT 1 FROM players WHERE id IN ($1, $2) ORDER BY id FOR UPDATE`, winner, loser); err != nil {
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM players WHERE id IN ($1, $2) ORDER BY id FOR UPDATE`, m.Winner, m.Loser); err != nil {
 			return err
 		}
-		for i, id := range [2]string{winner, loser} {
+		if people {
+			var met int
+			if err := tx.QueryRow(ctx, `
+				SELECT count(*) FROM matches WHERE ended_at > now() - interval '1 day'
+				AND (winner_id = $1 AND loser_id = $2 OR winner_id = $2 AND loser_id = $1)`, m.Winner, m.Loser).Scan(&met); err != nil {
+				return err
+			}
+			switch {
+			case met >= meetings:
+				unpaid = match.Again
+			case m.Short:
+				unpaid = match.Short
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO matches (id, winner_id, loser_id) VALUES ($1, $2, $3)`, m.ID, m.Winner, m.Loser); err != nil {
+				return err
+			}
+		}
+		for i, id := range [2]string{m.Winner, m.Loser} {
 			if id == "" { // a bot
 				continue
 			}
@@ -134,26 +154,30 @@ func (s *Store) Record(m match.Mode, winner, loser string, forfeit bool) (out [2
 			if !won {
 				pays = s.Earn.Loss
 			}
-			if winner != "" && loser != "" {
+			counts := unpaid == "" || unpaid == match.Short && !won // whoever gives up still loses
+			out[i].Unpaid = unpaid
+			if people {
 				var st league.Standing
 				if err := tx.QueryRow(ctx, `SELECT league, points FROM players WHERE id = $1`, id).Scan(&st.League, &st.Points); err != nil {
 					return err
 				}
-				if m == match.Ranked {
+				if m.Mode == match.Ranked && counts {
 					st = st.After(won)
 				}
 				out[i].Rank = st.Rank()
-				if _, err := tx.Exec(ctx, `
-					UPDATE players SET league = $2, points = $3, played = played + 1, won = won + $4::bool::int
-					WHERE id = $1`, id, st.League, st.Points, won); err != nil {
-					return err
+				if counts {
+					if _, err := tx.Exec(ctx, `
+						UPDATE players SET league = $2, points = $3, played = played + 1, won = won + $4::bool::int
+						WHERE id = $1`, id, st.League, st.Points, won); err != nil {
+						return err
+					}
 				}
 			}
-			if !won && forfeit {
+			if !counts || !won && m.Forfeit {
 				continue
 			}
 			var err error
-			if out[i].Earned, err = s.earn(ctx, tx, id, game, pays); err != nil {
+			if out[i].Earned, err = s.earn(ctx, tx, id, m.ID, pays); err != nil {
 				return err
 			}
 		}

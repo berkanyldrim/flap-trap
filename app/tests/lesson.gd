@@ -51,7 +51,9 @@ func run() -> void:
 		d.play(from)
 		check(not Lesson.moves(Lesson.STEPS[1], d).is_empty() and not d.moves(0).has(d.pos[1]), "it can fly on from %d, not onto the rival" % from)
 
+	main.score.assign([2, 0]) # a match with the bot is over
 	main.welcome()
+	check(main.score.max() == 0, "the lesson does not end the last match again")
 	check(main.mode == "lesson", "a new player starts with the lesson")
 	for step in last:
 		if not await reaches(step):

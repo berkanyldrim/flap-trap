@@ -3,9 +3,10 @@
 package match
 
 import (
+	"crypto/rand"
 	"errors"
 	"log/slog"
-	"math/rand/v2"
+	mrand "math/rand/v2"
 	"runtime/debug"
 	"slices"
 	"sync"
@@ -27,7 +28,9 @@ const (
 	seekWait   = 10 * time.Second // for a rival, before a bot sits down
 	afterEnd   = time.Minute
 	winsNeeded = 2
-	maxMissed  = 3 // turns in a row
+	maxMissed  = 3                // turns in a row
+	fewMoves   = 3                // a loser who gives up before so many moves of their own gave no match
+	saveWait   = 32 * time.Second // the longest pause between two tries to save a match
 )
 
 var (
@@ -82,6 +85,7 @@ type Result struct {
 	// where a ranked match left the players, and the crumbs they earned.
 	Ranks  *[2]league.Rank `json:"ranks,omitempty"`
 	Earned *[2]int         `json:"earned,omitempty"`
+	Unpaid Unpaid          `json:"unpaid,omitempty"`
 }
 
 // Boss is in the way in every mode but ranked.
@@ -135,7 +139,7 @@ type Room struct {
 	mode Mode
 
 	mu      sync.Mutex
-	rng     *rand.Rand
+	rng     *mrand.Rand
 	players []Player
 	state   duel.State
 	phase   Phase
@@ -146,6 +150,8 @@ type Room struct {
 	boss    int // the first round's, less one; each round has the next
 	score   [2]int
 	missed  [2]int
+	moved   [2]int  // moves the players made themselves
+	away    [2]bool // stopped watching: the app is closed or in the background
 	last    *Last
 	result  *Result
 	due     time.Time
@@ -159,7 +165,7 @@ type Room struct {
 
 func newRoom(h *Hub, code string, m Mode, host Player) *Room {
 	r := &Room{hub: h, code: code, mode: m, players: []Player{host}, phase: Waiting,
-		rng: rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64()))}
+		rng: mrand.New(mrand.NewPCG(mrand.Uint64(), mrand.Uint64()))}
 	r.first, r.boss = r.rng.IntN(2), r.rng.IntN(len(duel.Bosses))
 	r.bales = duel.Bales(r.rng)
 	r.mu.Lock()
@@ -181,8 +187,14 @@ func (r *Room) Join(p Player) error {
 	if r.seat(p.ID) >= 0 {
 		return nil
 	}
-	if r.phase != Waiting {
+	if r.phase != Waiting || len(r.players) == 2 {
 		return ErrFull
+	}
+	if r.mode == Friend && r.away[0] { // sending the invite: the match must not run without them
+		r.players = append(r.players, p)
+		r.away[1] = false
+		r.changed(joinWait, r.close)
+		return nil
 	}
 	r.start(p)
 	return nil
@@ -197,7 +209,7 @@ func (r *Room) leave(playerID string) error {
 	case seat < 0:
 		return ErrNotHere
 	case r.phase == Waiting:
-		r.close()
+		r.quit(seat)
 	case r.phase != Finished:
 		r.forfeit(seat)
 	}
@@ -219,6 +231,7 @@ func (r *Room) Move(playerID string, seq, to int) error {
 		return err
 	}
 	r.missed[seat] = 0
+	r.moved[seat]++
 	return nil
 }
 
@@ -237,11 +250,16 @@ func (r *Room) Watch(playerID string) (<-chan Snapshot, func(), error) {
 	ch := make(chan Snapshot, 1)
 	r.watch[seat] = ch
 	ch <- r.snapshot(seat)
+	r.away[seat] = false
+	if r.phase == Waiting && len(r.players) == 2 && !r.away[1-seat] {
+		r.begin()
+	}
 	return ch, func() {
 		r.mu.Lock()
 		defer r.mu.Unlock()
 		if r.watch[seat] == ch {
 			r.watch[seat] = nil
+			r.away[seat] = true
 			close(ch)
 			if r.phase == Waiting && r.mode != Friend {
 				r.close() // nobody should be matched with someone who left
@@ -258,9 +276,27 @@ func (r *Room) seat(playerID string) int {
 
 func (r *Room) bot(l duel.Level) Player { return Player{Name: "Bot", Bot: l, Loadout: r.hub.botLook} }
 
+// quit empties a seat before the match starts. Without its host a room is over.
+func (r *Room) quit(seat int) {
+	if seat == 0 {
+		r.close()
+		return
+	}
+	if ch := r.watch[seat]; ch != nil {
+		close(ch)
+		r.watch[seat] = nil
+	}
+	r.players = r.players[:1:1]
+	r.changed(joinWait, r.close)
+}
+
 func (r *Room) start(p Player) {
 	r.players = append(r.players, p)
-	r.quiet = r.players[0].avoids(p)
+	r.begin()
+}
+
+func (r *Room) begin() {
+	r.quiet = r.players[0].avoids(r.players[1])
 	if r.mode == Practice {
 		r.startRound()
 		return
@@ -365,13 +401,23 @@ func (r *Room) finish() {
 }
 
 // save records the match without holding the room, then tells the players
-// what it brought them.
+// what it brought them. It tries for about a minute while the database is away.
 func (r *Room) save(res Result) {
-	out, err := r.hub.record(r.mode, r.players[res.Winner].ID, r.players[1-res.Winner].ID, res.Reason == "forfeit") // seats no longer change
+	loser := 1 - res.Winner
+	forfeit := res.Reason == "forfeit"
+	m := Ended{ID: rand.Text(), Mode: r.mode, Winner: r.players[res.Winner].ID, Loser: r.players[loser].ID, // seats no longer change
+		Forfeit: forfeit, Short: forfeit && r.moved[loser] < fewMoves}
+	out, err := r.hub.record(m)
+	for wait := time.Second; err != nil && wait <= saveWait; wait *= 2 {
+		slog.Warn("match not recorded yet", "mode", r.mode, "err", err)
+		time.Sleep(wait)
+		out, err = r.hub.record(m)
+	}
 	if err != nil {
 		slog.Error("match not recorded", "mode", r.mode, "err", err)
 		return
 	}
+	res.Unpaid = out[0].Unpaid
 	if res.Winner == 1 {
 		out[0], out[1] = out[1], out[0]
 	}

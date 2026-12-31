@@ -3,11 +3,13 @@ package store_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/berkanyldrim/noobducky/server/internal/cosmetics"
+	"github.com/berkanyldrim/noobducky/server/internal/league"
 	"github.com/berkanyldrim/noobducky/server/internal/match"
 	"github.com/berkanyldrim/noobducky/server/internal/oidc"
 	"github.com/berkanyldrim/noobducky/server/internal/store"
@@ -26,10 +28,14 @@ func TestPlayers(t *testing.T) {
 	if err := s.Edit(ctx, "a", "Ann", cosmetics.Loadout{"hat": "straw"}); err != nil {
 		t.Fatal(err)
 	}
-	if now, err := s.Record(match.Friend, "a", "b", false); err != nil || now[0].Rank.Points != 0 {
+	if now, err := s.Record(match.Ended{ID: "first", Mode: match.Friend, Winner: "a", Loser: "b"}); err != nil || now[0].Rank.Points != 0 {
 		t.Fatal(now, err)
 	}
-	// a and b beat each other at the same time: no deadlock, no lost update
+	if _, err := s.Record(match.Ended{ID: "first", Mode: match.Friend, Winner: "a", Loser: "b"}); err == nil {
+		t.Fatal("one match counted twice")
+	}
+	// a and b beat each other at the same time: no deadlock, no lost update, and
+	// no more than five matches a day count
 	var wg sync.WaitGroup
 	for i := range 20 {
 		wg.Go(func() {
@@ -37,17 +43,21 @@ func TestPlayers(t *testing.T) {
 			if i%2 == 1 {
 				w, l = l, w
 			}
-			if _, err := s.Record(match.Ranked, w, l, false); err != nil {
+			if _, err := s.Record(match.Ended{ID: fmt.Sprint(i), Mode: match.Ranked, Winner: w, Loser: l}); err != nil {
 				t.Error(err)
 			}
 		})
 	}
 	wg.Wait()
 	p, err := s.Player(ctx, "a")
-	if err != nil || p.Name != "Ann" || p.Loadout["hat"] != "straw" || p.Played != 21 || p.Won != 11 || len(p.Owned) != 0 {
+	if err != nil || p.Name != "Ann" || p.Loadout["hat"] != "straw" || p.Played != 5 || len(p.Owned) != 0 {
 		t.Fatalf("%+v %v", p, err)
 	}
-	if p.League == 0 && p.Points == 0 {
+	b, err := s.Player(ctx, "b")
+	if err != nil || b.Played != 5 || p.Won+b.Won != 5 {
+		t.Fatalf("%+v %v", b, err)
+	}
+	if p.Points+b.Points == 0 {
 		t.Fatal("ranked wins gave no points")
 	}
 	storetest.Exec(t, db, `UPDATE players SET league = 1, points = 0 WHERE id = 'b'`)
@@ -136,9 +146,11 @@ func TestWallet(t *testing.T) {
 	for _, id := range []string{"a", "b"} {
 		storetest.Exec(t, db, `INSERT INTO players (id, username, username_key, name) VALUES ($1, $1, $1, 'x')`, id)
 	}
+	game := 0
 	play := func(winner, loser string, forfeit bool, want ...int) {
 		t.Helper()
-		out, err := s.Record(match.Online, winner, loser, forfeit)
+		game++
+		out, err := s.Record(match.Ended{ID: fmt.Sprint(game), Mode: match.Online, Winner: winner, Loser: loser, Forfeit: forfeit})
 		if err != nil || out[0].Earned != want[0] || out[1].Earned != want[1] {
 			t.Fatal(out, err)
 		}
@@ -189,4 +201,18 @@ func TestWallet(t *testing.T) {
 	}
 	// 70 earned, 60 spent
 	storetest.Exec(t, db, `DO $$ BEGIN ASSERT (SELECT sum(amount) FROM wallet_entries WHERE player_id = 'a') = 10; END $$`)
+}
+
+// A rival who gives up at once loses points, but lifts nobody.
+func TestShortMatch(t *testing.T) {
+	s, db := storetest.NewURL(t)
+	s.Earn = cosmetics.Earn{Win: 20, Loss: 8, Day: 300}
+	storetest.Exec(t, db, `INSERT INTO players (id, username, username_key, name, points) VALUES ('a', 'a', 'a', 'x', 50), ('b', 'b', 'b', 'x', 50)`)
+	out, err := s.Record(match.Ended{ID: "1", Mode: match.Ranked, Winner: "a", Loser: "b", Forfeit: true, Short: true})
+	if err != nil || out[0] != (match.Outcome{Rank: league.Standing{Points: 50}.Rank(), Unpaid: match.Short}) || out[1].Rank.Points != 30 || out[1].Earned != 0 {
+		t.Fatal(out, err)
+	}
+	if a, err := s.Player(t.Context(), "a"); err != nil || a.Won != 0 || a.Crumbs != 0 {
+		t.Fatalf("%+v %v", a, err)
+	}
 }

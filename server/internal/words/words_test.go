@@ -6,6 +6,9 @@ func TestClean(t *testing.T) {
 	for in, want := range map[string]string{
 		"  iyi   oyun!\n":                        "iyi oyun!",
 		"sık sık oynarım, sıkıldım":              "sık sık oynarım, sıkıldım",
+		"köşeye sıkıştım, SIKIŞTIM":              "köşeye sıkıştım, SIKIŞTIM",
+		"sıktığın yer sıkışık":                   "sıktığın yer sıkışık",
+		"sikiş SIKIS sıktır sıkıorospu":          "*** *** *** ***",
 		"got it, I am classic":                   "got it, I am classic",
 		"amk ya":                                 "*** ya",
 		"S1KT1R git":                             "*** git",
@@ -24,7 +27,7 @@ func TestClean(t *testing.T) {
 }
 
 func TestRude(t *testing.T) {
-	for name, want := range map[string]bool{"Vakvak": false, "Paytak_1": false, "Sıkıcı": false, "x_0r0spu_x": true, "amk": true, "Fuck You": true} {
+	for name, want := range map[string]bool{"Vakvak": false, "Paytak_1": false, "Sıkıcı": false, "Sıkıştım": false, "SIKIS": true, "x_0r0spu_x": true, "amk": true, "Fuck You": true} {
 		if Rude(name) != want {
 			t.Errorf("Rude(%q) = %v", name, !want)
 		}
