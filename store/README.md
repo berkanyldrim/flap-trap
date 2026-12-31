@@ -6,6 +6,7 @@
 - `props.gd`: tavuklar, boss'lar ve eşyalar, arka plansız.
 - `build.js`: sekiz kare tek uzun resim olarak kurulur (`wall`), eşyalar bu yüzden yan kareye taşabilir. Başlıklar `HEADS`, renkler `PAPER`, geniş görseller `poster` içinde.
 - `art`: boş telefon ve tablet, ekranın köşeleri yanındaki json dosyasında. hali-saha-krali deposundaki `store/art/models.py` ile çizildi.
+- `pearls.py`: İnci paketlerinin App Store Connect'teki **Image** alanı için 1024 × 1024 görselleri: `python3 store/pearls.py <çıktı klasörü> [100|250|550|1200]` (`pip install bpy`, `DRAFT=1` hızlı taslak). Apple üstünde [yazı istemiyor ve sol alt köşeye uygulama ikonunu koyuyor](https://developer.apple.com/app-store/promoting-in-app-purchases/).
 
 | Klasör | Ölçü | Nereye |
 |---|---|---|
