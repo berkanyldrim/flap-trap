@@ -10,7 +10,8 @@ import (
 
 func TestPages(t *testing.T) {
 	srv, _ := serve(t, Config{Contact: "help@example.com"})
-	for path, want := range map[string]string{"/": "Yakında", "/en": "Coming soon", "/destek": "mailto:help@example.com", "/gizlilik": "AdMob", "/sartlar": "Sohbet", "/hesap-silme": "help@example.com?subject"} {
+	for path, want := range map[string]string{"/": "Yakında", "/en": "Coming soon", "/destek": "mailto:help@example.com", "/gizlilik": "AdMob", "/sartlar": "Sohbet", "/hesap-silme": "help@example.com?subject",
+		"/en/support": "mailto:help@example.com", "/en/privacy": "AdMob", "/en/terms": "Chat", "/en/delete-account": "help@example.com?subject"} {
 		res, err := http.Get(srv.URL + path)
 		if err != nil {
 			t.Fatal(err)
@@ -19,6 +20,14 @@ func TestPages(t *testing.T) {
 		res.Body.Close()
 		if res.StatusCode != 200 || !strings.Contains(string(body), want) || !strings.HasSuffix(strings.TrimSpace(string(body)), "</html>") {
 			t.Errorf("%s = %d %s", path, res.StatusCode, body)
+		}
+		// The switch at the top leads to the same page in the other language.
+		if other := regexp.MustCompile(`class="lang">.*?<a href="([^"]+)"`).FindSubmatch(body); other == nil {
+			t.Errorf("%s has no language switch", path)
+		} else if res, err := http.Get(srv.URL + string(other[1])); err != nil || res.StatusCode != 200 || strings.HasPrefix(path, "/en") == strings.HasPrefix(string(other[1]), "/en") {
+			t.Errorf("%s switches to %s", path, other[1])
+		} else {
+			res.Body.Close()
 		}
 	}
 	res, err := http.Get(srv.URL + "/")

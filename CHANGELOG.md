@@ -72,4 +72,4 @@
 - Server setup: the service on the network shared with the other games is named `noobducky-api`. As `api` it took Pirateria's calls for up to 40 minutes.
 - Notices on the phone, for a player who has left the app: a friend has come to their room, or it is their turn in a match. A tap leads back to the room. Android gets them through Firebase, the iPhone straight from Apple; both wait for their keys (docs/PUSH.md). New call `PUT /v1/phone`, and `join` also brings a player back to their own online match. The iPhone build now needs Push Notifications on the App ID.
 - Server: signing in with the same new Google account twice at once no longer sometimes says that the name is taken.
-- Website: a front page of the game's own scenes in Turkish and English (`/en`), with the store links ready for the release (`store/web.sh` draws its pictures).
+- Website: a front page of the game's own scenes, made for phones and large screens alike, with the store links ready for the release (`store/web.sh` draws its pictures). Every page is in Turkish and English, with a language switch at the top.

@@ -1,48 +1,43 @@
-{{define "stores"}}<ul class="stores">{{$en := .En}}{{range .Stores}}<li>{{if .Live}}<a href="{{.URL}}"><small>{{if $en}}Get it on{{else}}İndir{{end}}</small>{{.Name}}</a>{{else}}<span><small>{{if $en}}Coming soon{{else}}Yakında{{end}}</small>{{.Name}}</span>{{end}}</li>{{end}}</ul>{{end -}}
-<!doctype html>
-<html lang="{{if .En}}en{{else}}tr{{end}}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{if .En}}Flap Trap: a chicken duel{{else}}Flap Trap: tavuk düellosu{{end}}</title>
-<meta name="description" content="{{if .En}}A turn-based one-on-one chicken duel. Walk, fly and land on your rival.{{else}}Tavuklarla oynanan, sıra tabanlı bire bir düello. Yürü, uç, rakibinin tepesine kon.{{end}}">
-<meta name="theme-color" content="#86d2eb">
-<meta property="og:title" content="Flap Trap">
-<meta property="og:description" content="{{if .En}}A turn-based one-on-one chicken duel.{{else}}Tavuklarla bire bir düello.{{end}}">
-<meta property="og:image" content="https://flaptrap.site/site/share.jpg">
-<link rel="canonical" href="https://flaptrap.site/{{if .En}}en{{end}}">
-<link rel="alternate" hreflang="tr" href="https://flaptrap.site/">
-<link rel="alternate" hreflang="en" href="https://flaptrap.site/en">
-<link rel="icon" href="/site/icon.png">
-<link rel="apple-touch-icon" href="/site/icon.png">
-<link rel="stylesheet" href="/site/site.css">
-</head>
-<body>
-<main>
+{{define "title"}}Flap Trap: {{if .En}}a chicken duel{{else}}tavuk düellosu{{end}}{{end}}
+{{define "body"}}<main>
 <section class="hero">
-  <picture><source media="(max-width:800px)" srcset="/site/hero_tall.webp" width="1000" height="1900"><img src="/site/hero.webp" alt="{{if .En}}A white chicken in a red scarf flies at a startled blue chicken{{else}}Kırmızı fularlı beyaz tavuk, şaşkın mavi tavuğun üstüne uçuyor{{end}}" width="2400" height="1350"></picture>
-  <div class="words">
-    <img class="logo" src="/site/logo.webp" alt="Flap Trap" width="560" height="285">
-    <h1>{{if .En}}Two chickens, one board{{else}}İki tavuk, bir tahta{{end}}</h1>
+  <picture><source media="(max-width:700px)" srcset="/site/hero_tall.webp" width="1000" height="1900"><img src="/site/hero.webp" alt="{{if .En}}A white chicken in a red scarf flies at a startled blue chicken{{else}}Kırmızı fularlı beyaz tavuk, şaşkın mavi tavuğun üstüne uçuyor{{end}}" width="3200" height="1280"></picture>
+  <div class="card">
+    <h1>{{if .En}}Walk, fly, land on your rival{{else}}Yürü, uç, tepesine kon{{end}}</h1>
+    <p>{{if .En}}A one-on-one duel between two chickens on a farm.{{else}}Çiftlikte iki tavuğun bire bir düellosu.{{end}}</p>
     {{template "stores" .}}
   </div>
 </section>
-<section class="night">
-  <h2>{{if .En}}Four bosses crash the duel{{else}}Dört boss düelloyu basıyor{{end}}</h2>
-  <picture><source media="(max-width:800px)" srcset="/site/night_tall.webp" width="1000" height="1100"><img src="/site/night.webp" alt="{{if .En}}A mole, a bull, a crowned frog and a crow on the farm at night{{else}}Gece çiftlikte köstebek, boğa, taçlı kurbağa ve karga{{end}}" width="2400" height="1100" loading="lazy"></picture>
-</section>
-<section class="lotus">
-  <h2>{{if .En}}Every chicken has its own style{{else}}Her tavuğun tarzı başka{{end}}</h2>
-  <picture><source media="(max-width:800px)" srcset="/site/lotus_tall.webp" width="1000" height="1100"><img src="/site/lotus.webp" alt="{{if .En}}Seven chickens in different hats and scarves in a pink garden{{else}}Pembe bahçede farklı şapkalar ve fularlarla yedi tavuk{{end}}" width="2400" height="1100" loading="lazy"></picture>
-</section>
-<section class="stage">
-  <picture><source media="(max-width:800px)" srcset="/site/stage_tall.webp" width="1000" height="1100"><img src="/site/stage.webp" alt="{{if .En}}The winner on the high stand, the loser with a broken egg on its head{{else}}Kazanan yüksek kürsüde, kaybedenin kafasında kırık yumurta{{end}}" width="2400" height="1100" loading="lazy"></picture>
+<section class="how">
   <div class="words">
-    <h2>{{if .En}}The loser gets the egg{{else}}Yumurta kaybedene{{end}}</h2>
+    <h2>{{if .En}}One board, one winner{{else}}Tek tahta, tek kazanan{{end}}</h2>
+    <ul>
+      <li><img class="walk" src="/site/foot.svg" alt="" width="128" height="128">{{if .En}}<span><b>Walk</b> one tile in any direction.</span>{{else}}<span><b>Yürü:</b> her yöne bir kare.</span>{{end}}</li>
+      <li><img class="fly" src="/site/wing.svg" alt="" width="128" height="128">{{if .En}}<span><b>Fly</b> three tiles in a straight line.</span>{{else}}<span><b>Uç:</b> düz çizgide üç kare.</span>{{end}}</li>
+      <li><img class="egg" src="/site/egg.svg" alt="" width="128" height="128">{{if .En}}<span><b>Leave an egg.</b> Nobody can step there again.</span>{{else}}<span><b>Yumurta bırak:</b> oraya kimse basamaz.</span>{{end}}</li>
+    </ul>
+  </div>
+  <img class="board" src="/site/board.webp" alt="{{if .En}}The game board: two chickens, eggs, straw bales and the tiles to move to{{else}}Oyun tahtası: iki tavuk, yumurtalar, saman balyaları ve gidilecek kareler{{end}}" width="1500" height="935" loading="lazy">
+</section>
+<section class="yard night">
+  <h2>{{if .En}}Bosses crash the match{{else}}Maçı bosslar basar{{end}}</h2>
+  <ul class="cast">
+    <li><img src="/site/mole.webp" alt="" loading="lazy"><b>{{if .En}}Mole{{else}}Köstebek{{end}}</b></li>
+    <li><img src="/site/bull.webp" alt="" loading="lazy"><b>{{if .En}}Angry Bull{{else}}Kızgın Boğa{{end}}</b></li>
+    <li><img src="/site/frog.webp" alt="" loading="lazy"><b>{{if .En}}Frog King{{else}}Kurbağa Kral{{end}}</b></li>
+    <li><img src="/site/crow.webp" alt="" loading="lazy"><b>{{if .En}}Black Crow{{else}}Kara Karga{{end}}</b></li>
+  </ul>
+</section>
+<section class="yard lotus">
+  <h2>{{if .En}}Dress up your chicken{{else}}Tavuğunu giydir{{end}}</h2>
+  <ul class="cast flock" role="img" aria-label="{{if .En}}Seven chickens in different hats and scarves{{else}}Farklı şapkalar ve fularlarla yedi tavuk{{end}}">{{range $i := 7}}<li><img src="/site/bird{{$i}}.webp" alt="" loading="lazy"></li>{{end}}</ul>
+</section>
+<section class="end">
+  <img src="/site/winner.webp" alt="{{if .En}}The winner with a crown{{else}}Taçlı kazanan tavuk{{end}}" loading="lazy">
+  <div>
+    <h2>{{if .En}}The winner takes the crown{{else}}Kazanan tacı takar{{end}}</h2>
     {{template "stores" .}}
   </div>
+  <img src="/site/loser.webp" alt="{{if .En}}The loser with a broken egg on its head{{else}}Kafasında yumurta kırılan kaybeden tavuk{{end}}" loading="lazy">
 </section>
-</main>
-<footer>{{if .En}}<a href="/" lang="tr" hreflang="tr">Türkçe</a><a href="/destek" hreflang="tr">Support</a><a href="/gizlilik" hreflang="tr">Privacy</a><a href="/sartlar" hreflang="tr">Terms</a><a href="/hesap-silme" hreflang="tr">Delete account</a>{{else}}<a href="/en" lang="en" hreflang="en">English</a><a href="/destek">Destek</a><a href="/gizlilik">Gizlilik</a><a href="/sartlar">Şartlar</a><a href="/hesap-silme">Hesap silme</a>{{end}}</footer>
-</body>
-</html>
+</main>{{end}}

@@ -23,4 +23,4 @@
 
 ## Web sitesi
 
-`bash store/web.sh` ana sayfanın görsellerini `server/internal/api/site` içine yeniden çizer (`web.gd` sahneleri kurar). Oyun bir mağazada yayına girince `server/internal/api/pages.go` içindeki `stores` listesinde o mağazanın `Live` değeri `true` yapılır; "Yakında" yazan kutu bağlantıya döner.
+`bash store/web.sh` sitenin görsellerini `server/internal/api/site` içine yeniden çizer (`web.gd` sahneleri kurar). Oyun bir mağazada yayına girince `server/internal/api/pages.go` içindeki `stores` listesinde o mağazanın `Live` değeri `true` yapılır; "Yakında" yazan kutu bağlantıya döner. Her sayfanın Türkçesi ve İngilizcesi `server/internal/api/pages` içindedir; birini değiştirirsen ötekini de değiştir. `site.css` değişince `layout.html` içinde adının sonundaki sayıyı artır, yoksa tarayıcı bir saat eskisini kullanır.

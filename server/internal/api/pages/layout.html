@@ -1,12 +1,29 @@
+{{define "stores"}}<ul class="stores">{{$en := .En}}{{range .Stores}}<li>{{if .Live}}<a href="{{.URL}}"><small>{{if $en}}Get it on{{else}}İndir{{end}}</small>{{.Name}}</a>{{else}}<span><small>{{if $en}}Coming soon{{else}}Yakında{{end}}</small>{{.Name}}</span>{{end}}</li>{{end}}</ul>{{end -}}
 <!doctype html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{template "title" .}} · Flap Trap</title>
-<style>
-body{margin:0;background:#7dd3ed;color:#12444b;font:17px/1.6 "Trebuchet MS",Verdana,sans-serif}
-main{background:#fffaf0;border-bottom:6px solid #ffce2e;border-radius:24px;padding:28px;margin:24px auto;max-width:640px;box-sizing:border-box}
-h1{margin:0 0 8px;font-size:28px;line-height:1.2}h2{margin:24px 0 4px;font-size:20px}p,ul,ol{margin:8px 0}
-a{color:#0b5a78;font-weight:700;overflow-wrap:anywhere}nav{max-width:640px;margin:0 auto 24px;text-align:center}nav a{color:#12444b;margin:0 8px;display:inline-block;padding:8px 0}
-@media(max-width:672px){main{margin:16px}}
-</style></head><body><main><h1>{{template "title" .}}</h1>
+<html lang="{{if .En}}en{{else}}tr{{end}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{template "title" .}}{{if not .Home}} · Flap Trap{{end}}</title>
+{{if .Home}}<meta name="description" content="{{if .En}}A turn-based one-on-one chicken duel. Walk, fly and land on your rival.{{else}}Tavuklarla oynanan, sıra tabanlı bire bir düello. Yürü, uç, rakibinin tepesine kon.{{end}}">
+<meta property="og:title" content="Flap Trap">
+<meta property="og:description" content="{{if .En}}A turn-based one-on-one chicken duel.{{else}}Tavuklarla bire bir düello.{{end}}">
+<meta property="og:image" content="https://flaptrap.site/site/share.jpg">
+{{end}}<meta name="theme-color" content="#fffdf7">
+<link rel="canonical" href="https://flaptrap.site{{.Path}}">
+<link rel="alternate" hreflang="{{if .En}}tr{{else}}en{{end}}" href="https://flaptrap.site{{.Other}}">
+<link rel="icon" href="/site/icon.png">
+<link rel="apple-touch-icon" href="/site/icon.png">
+<link rel="stylesheet" href="/site/site.css?3">
+</head>
+<body>
+<header>
+  <a class="logo" href="{{if .En}}/en{{else}}/{{end}}"><img src="/site/logo.webp" alt="Flap Trap" width="560" height="285"></a>
+  <nav aria-label="{{if .En}}Language{{else}}Dil{{end}}" class="lang">{{if .En}}<a href="{{.Other}}" lang="tr" hreflang="tr">Türkçe</a><b aria-current="true">English</b>{{else}}<b aria-current="true">Türkçe</b><a href="{{.Other}}" lang="en" hreflang="en">English</a>{{end}}</nav>
+</header>
+{{if .Home}}{{template "body" .}}{{else}}<main class="text"><h1>{{template "title" .}}</h1>
 {{template "body" .}}
-</main><nav><a href="/">Flap Trap</a><a href="/destek">Destek</a><a href="/gizlilik">Gizlilik</a><a href="/sartlar">Şartlar</a><a href="/hesap-silme">Hesap silme</a></nav></body></html>
+</main>{{end}}
+<footer>{{if .En}}<a href="/en">Flap Trap</a><a href="/en/support">Support</a><a href="/en/privacy">Privacy</a><a href="/en/terms">Terms</a><a href="/en/delete-account">Delete account</a>{{else}}<a href="/">Flap Trap</a><a href="/destek">Destek</a><a href="/gizlilik">Gizlilik</a><a href="/sartlar">Şartlar</a><a href="/hesap-silme">Hesap silme</a>{{end}}</footer>
+</body>
+</html>

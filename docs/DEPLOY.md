@@ -1,6 +1,6 @@
 # Sunucuyu yayına alma
 
-Adres `https://flaptrap.site`: oyunun sunucusu, davet linkleri ve web sayfaları (`/en`, `/gizlilik`, `/sartlar`, `/hesap-silme`, `/destek`) aynı yerdedir. Beko kurulumu 31 Aralık 2026'da onayladı.
+Adres `https://flaptrap.site`: oyunun sunucusu, davet linkleri ve web sayfaları (`/gizlilik`, `/sartlar`, `/hesap-silme`, `/destek`; İngilizceleri `/en` altında) aynı yerdedir. Beko kurulumu 31 Aralık 2026'da onayladı.
 
 Oyun, Oracle makinesinde (Ampere A1, 2 OCPU, 12 GB) Pirateria ve Halı Saha Kralı ile yan yana durur. Kendi klasörü, veritabanı, yedeği ve bellek sınırı vardır. Ortak olan tek şey web kapısıdır: 80 ve 443'ü tek program tutabildiği için HTTPS'i Pirateria'nın Caddy'si verir ve isteği `edge` ağından buraya iletir. Halı Saha Kralı'nın sitesi de böyle çalışır. Beko bunu tünele (Cloudflare Tunnel) tercih etti.
 
@@ -17,7 +17,7 @@ Kurulum `deploy/` içindedir: `docker-compose.yml` (PostgreSQL, sunucu, günlük
 5. **Başlat:** `docker compose up -d --build --wait`. Veritabanı şeması kendiliğinden kurulur.
 6. **Caddy:** `noobducky.caddy` dosyası `/opt/pirateria/deploy/sites/` içine kopyalanır (31 Aralık 2026'dan beri orada). Değişirse önce o klasörde `docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile`, yalnız "Valid configuration" çıkarsa aynı komutun `caddy reload` hali.
 7. **Komşular, sonra:** aynı denetim. Biri bile değiştiyse hemen `docker compose stop`.
-8. **Denetle:** `https://flaptrap.site/en` sayfasında "Two chickens, one board" yazmalı (`ORDEK_CONTACT` boşsa sayfa açılmaz).
+8. **Denetle:** `https://flaptrap.site/en` sayfasında "Walk, fly, land on your rival" yazmalı (`ORDEK_CONTACT` boşsa sayfa açılmaz).
 
 ## Komşuları denetleme
 
