@@ -82,6 +82,7 @@ func New(hub *match.Hub, looks *cosmetics.Catalog, players *store.Store, c Confi
 	m.HandleFunc("GET /v1/rooms/{code}/stream", s.player(s.stream))
 	m.HandleFunc("GET /j/{code}", s.invite)
 	if c.Contact != "" {
+		m.HandleFunc("GET /site/{file}", siteFile)
 		for path, body := range pages(c.Contact) {
 			m.HandleFunc("GET "+path, page(body))
 		}
