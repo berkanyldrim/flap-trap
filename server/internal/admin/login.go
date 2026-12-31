@@ -19,12 +19,13 @@ import (
 )
 
 const (
+	user     = "admin"
 	cookie   = "flaptrap_admin"
 	stay     = 12 * time.Hour
 	codeStep = 30 // seconds an authenticator's code lasts
 )
 
-// door lets the operator in, with a password and an authenticator app's code.
+// door lets the operator in, with a name, a password and an authenticator app's code.
 type door struct {
 	password string
 	key      []byte
@@ -56,8 +57,8 @@ func code(key []byte, step int64) string {
 }
 
 // open starts a session, or returns "". A clock may be one step off.
-func (d *door) open(password, digits string, now time.Time) string {
-	right := subtle.ConstantTimeCompare([]byte(password), []byte(d.password)) == 1
+func (d *door) open(name, password, digits string, now time.Time) string {
+	right := name == user && subtle.ConstantTimeCompare([]byte(password), []byte(d.password)) == 1
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	step := now.Unix() / codeStep
@@ -98,10 +99,10 @@ func (p *panel) login(w http.ResponseWriter, r *http.Request) {
 		p.show(w, r, 429, "login", "Çok fazla deneme oldu. Birkaç dakika sonra tekrar dene.")
 		return
 	}
-	token := p.door.open(r.PostFormValue("password"), strings.ReplaceAll(r.PostFormValue("code"), " ", ""), time.Now())
+	token := p.door.open(r.PostFormValue("user"), r.PostFormValue("password"), strings.ReplaceAll(r.PostFormValue("code"), " ", ""), time.Now())
 	if token == "" {
 		slog.Warn("admin: sign-in refused", "ip", ip)
-		p.show(w, r, 401, "login", "Şifre ya da kod yanlış. Her kod bir kez kullanılır; yenisini bekleyip tekrar dene.")
+		p.show(w, r, 401, "login", "Kullanıcı adı, şifre ya da kod yanlış. Her kod bir kez kullanılır; yenisini bekleyip tekrar dene.")
 		return
 	}
 	slog.Info("admin: signed in", "ip", ip)
