@@ -81,7 +81,7 @@ func _initialize() -> void:
 
 
 ## Up close the bull's horns are a row of beads (bake_bull in app/tools/bake.gd): more beads on the same curve make them smooth.
-func horns(head: Node3D) -> void:
+static func horns(head: Node3D) -> void:
 	var ivory := StandardMaterial3D.new()
 	ivory.albedo_color = Color("fff3da")
 	ivory.roughness = .35

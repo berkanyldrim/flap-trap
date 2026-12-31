@@ -22,6 +22,7 @@ import (
 	"github.com/berkanyldrim/noobducky/server/internal/match"
 	"github.com/berkanyldrim/noobducky/server/internal/oidc"
 	"github.com/berkanyldrim/noobducky/server/internal/purchase"
+	"github.com/berkanyldrim/noobducky/server/internal/push"
 	"github.com/berkanyldrim/noobducky/server/internal/store"
 	"github.com/berkanyldrim/noobducky/server/internal/words"
 )
@@ -51,6 +52,7 @@ type Config struct {
 	Stores    map[string]purchase.Store // that sell pearls, by name
 	Contact   string                    // address on the website; without it there is no website
 	Reports   string                    // address that hears of reported chats; without it they only wait in the database
+	Push      map[string]push.Sender    // by platform, "android" and "ios"
 }
 
 // New builds the handler.
@@ -60,6 +62,7 @@ func New(hub *match.Hub, looks *cosmetics.Catalog, players *store.Store, c Confi
 		panic(err) // at the start, with nothing else to hash
 	}
 	s := &server{c, hub, looks, players, nobody, newLimits()}
+	hub.Call = s.call
 	m := http.NewServeMux()
 	m.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
 	m.HandleFunc("GET /v1/cosmetics", func(w http.ResponseWriter, _ *http.Request) { reply(w, 200, s.looks.Raw) })
@@ -72,6 +75,7 @@ func New(hub *match.Hub, looks *cosmetics.Catalog, players *store.Store, c Confi
 	m.HandleFunc("GET /v1/me", s.player(s.me))
 	m.HandleFunc("PUT /v1/me", s.player(s.edit))
 	m.HandleFunc("DELETE /v1/me", s.player(s.erase))
+	m.HandleFunc("PUT /v1/phone", s.player(s.phone))
 	m.HandleFunc("GET /v1/blocks", s.player(s.blocks))
 	m.HandleFunc("DELETE /v1/blocks/{username}", s.player(s.unblock))
 	m.HandleFunc("POST /v1/shop", s.player(s.buy))
@@ -87,6 +91,7 @@ func New(hub *match.Hub, looks *cosmetics.Catalog, players *store.Store, c Confi
 	m.HandleFunc("GET /v1/rooms/{code}/stream", s.player(s.stream))
 	m.HandleFunc("GET /j/{code}", s.invite)
 	if c.Contact != "" {
+		m.HandleFunc("GET /site/{file}", siteFile)
 		for path, body := range pages(c.Contact) {
 			m.HandleFunc("GET "+path, page(body))
 		}

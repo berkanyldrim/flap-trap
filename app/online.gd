@@ -38,10 +38,16 @@ var _retry_at := 0
 var _heard := 0 ## when the stream last said something
 var _buf := PackedByteArray()
 var _away := false ## the app is in the background
+var _reached := "" ## the session and the phone's address that the server knows
 
 
 func _ready() -> void:
 	Till.shared().claimed.connect(_claim)
+	if Push.platform():
+		var often := Timer.new()
+		often.timeout.connect(_tell_phone)
+		add_child(often)
+		often.start(1.0)
 	if OS.has_environment("ORDEK_FRESH"): # tests: two players on one machine
 		return
 	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(ACCOUNT)) if FileAccess.file_exists(ACCOUNT) else null
@@ -297,6 +303,20 @@ func _claim(claim: Dictionary) -> void:
 		credited.emit(gained, "" if paid else "not_yours" if res.status == 409 else "bad_purchase" if res.status == 422 else "claim_later")
 
 
+## Tells the server where to send notices, as soon as the phone has an address.
+func _tell_phone() -> void:
+	var phone := Push.token() if token else ""
+	if not phone or _reached == token + phone:
+		return
+	var now := token + phone
+	_reached = now # not again while this is on its way
+	var res := await ask(HTTPClient.METHOD_PUT, "/v1/phone", {"platform": Push.platform(), "token": phone})
+	if res.status != 204 and _reached == now:
+		await get_tree().create_timer(30).timeout
+		if _reached == now:
+			_reached = ""
+
+
 func agree() -> void:
 	agreed = true
 	_save()
@@ -335,8 +355,11 @@ static func room_in(text: String) -> String:
 	return code if code.length() == 6 else ""
 
 
-## The room of the link that opened the app, once.
+## The room of the link or the notice that opened the app, once.
 func opened_with() -> String:
+	var called := Push.tapped()
+	if called:
+		return called if called != room else "" # already there
 	if not Engine.has_singleton("AndroidRuntime"):
 		return "" # shortcut: the iPhone needs a deep link plugin for this, add it with the iOS build
 	var intent: Variant = Engine.get_singleton("AndroidRuntime").getActivity().getIntent()
@@ -402,6 +425,8 @@ func watch(code: String) -> void:
 
 
 func unwatch() -> void:
+	if room:
+		Push.tapped() # a notice about the room that is over now
 	room = ""
 	cut = false
 	_http.close()
