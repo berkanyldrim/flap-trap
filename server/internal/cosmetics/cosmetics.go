@@ -49,7 +49,18 @@ type Ads struct {
 	Every  int `json:"every"`  // matches from one full-screen ad to the next, 0 for none
 	Reward int `json:"reward"` // crumbs for a video
 	Day    int `json:"day"`    // videos that pay in 24 hours
+	Free   int `json:"free"`   // pearls to be rid of the full-screen ones for good
 }
+
+// Pack is what the app stores sell. The ID is the product's in both of them,
+// and they set the price.
+type Pack struct {
+	ID     string `json:"id"`
+	Pearls int    `json:"pearls"`
+}
+
+// AdFree is sold like an item, but is not worn.
+var AdFree = Ref{"ads", "free"}
 
 type Catalog struct {
 	Slots   []string `json:"slots"`
@@ -57,6 +68,7 @@ type Catalog struct {
 	Items   []Item   `json:"items"`
 	Earn    Earn     `json:"earn"`
 	Ads     Ads      `json:"ads"`
+	Packs   []Pack   `json:"packs"`
 
 	Raw json.RawMessage `json:"-"` // served to clients as is
 }
@@ -84,8 +96,13 @@ func Parse(raw []byte) (*Catalog, error) {
 	if e := c.Earn; e.Loss < 0 || e.Win < e.Loss || e.Day < e.Win {
 		return nil, fmt.Errorf("cosmetics: bad earnings %+v", e)
 	}
-	if a := c.Ads; a.Every < 0 || a.Day < 0 || a.Reward < 0 || a.Day > 0 && a.Reward == 0 {
+	if a := c.Ads; a.Every < 0 || a.Day < 0 || a.Reward < 0 || a.Day > 0 && a.Reward == 0 || a.Free < 0 {
 		return nil, fmt.Errorf("cosmetics: bad ads %+v", a)
+	}
+	for i, p := range c.Packs {
+		if p.ID == "" || p.Pearls <= 0 || slices.ContainsFunc(c.Packs[:i], func(o Pack) bool { return o.ID == p.ID }) {
+			return nil, fmt.Errorf("cosmetics: bad or repeated pack %+v", p)
+		}
 	}
 	if _, err := c.Dress(c.Default, nil); err != nil {
 		return nil, fmt.Errorf("cosmetics: default loadout: %w", err)
@@ -103,11 +120,23 @@ func (c *Catalog) find(ref Ref) (Item, bool) {
 
 // ForSale finds an item that has a price.
 func (c *Catalog) ForSale(ref Ref) (Item, error) {
+	if ref == AdFree && c.Ads.Free > 0 {
+		return Item{Ref: ref, Price: c.Ads.Free, Currency: Pearls}, nil
+	}
 	it, ok := c.find(ref)
 	if !ok || it.Starter {
 		return it, ErrNotForSale
 	}
 	return it, nil
+}
+
+// Pack finds what an app store sells under an ID.
+func (c *Catalog) Pack(id string) (Pack, error) {
+	i := slices.IndexFunc(c.Packs, func(p Pack) bool { return p.ID == id })
+	if i < 0 {
+		return Pack{}, ErrNotForSale
+	}
+	return c.Packs[i], nil
 }
 
 // Dress checks a player's choice and fills the slots it leaves out. Only

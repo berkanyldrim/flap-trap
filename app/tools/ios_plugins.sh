@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fetches the two iPhone plugins that are too big for the repository: AdMob
-# (its scripts are in addons/admob) and Apple's sign-in window. Not needed for
-# Android. Pinned: raise a version together with its checksum.
+# (its scripts are in addons/admob) and Apple's sign-in window and store. Not
+# needed for Android. Pinned: raise a version together with its checksum.
 set -euo pipefail
 cd "$(dirname "$0")/../addons"
 tmp=$(mktemp -d)
@@ -19,10 +19,10 @@ apple=2d9c470e5ad3cddf49bc35f18a3defcd60f30a40
 fetch "https://github.com/xibbon/GodotApplePlugins/releases/download/build-$apple/GodotApplePlugins-addons-$apple.zip" \
 	befe7a1266c35fd8f040bb49beb0694ed4bee54222e23d8a2a11698d7f679a63 apple
 
-rm -rf admob/ios/bin GodotApplePluginsAuthenticationServices GodotApplePluginsRuntime
+rm -rf admob/ios/bin GodotApplePluginsAuthenticationServices GodotApplePluginsStoreKit GodotApplePluginsRuntime
 mkdir -p admob/ios/bin
 cp -R "$tmp/admob/package.gd" "$tmp/admob/ads" admob/ios/bin/
-cp -R "$tmp"/apple/dist/addons/GodotApplePlugins{AuthenticationServices,Runtime} .
+cp -R "$tmp"/apple/dist/addons/GodotApplePlugins{AuthenticationServices,StoreKit,Runtime} .
 # Compiler notes that Godot would take for game data: 170 MB in the app.
 find GodotApplePlugins* -name '*.abi.json' -delete
 echo "iPhone plugins installed"

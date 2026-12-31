@@ -24,6 +24,7 @@ godot --path app
 ORDEK_SERVER=http://localhost:8080 godot --path app   # kendi sunucunla
 godot --headless --path app -s tests/check.gd     # kurallar, botlar, kozmetik şartları
 godot --headless --path app -s tests/ads.gd       # reklamların zamanı ve ödülü
+godot --headless --path app -s tests/till.gd      # İnci satın alma
 godot --headless --path app -s tests/tap.gd       # tahtaya dokunma
 godot --headless --path app -s tests/lesson.gd    # öğretici baştan sona
 godot --path app -s tools/bake.gd                 # modelleri yeniden üretir
@@ -32,4 +33,4 @@ godot --headless --path app --install-android-build-template --export-release An
 
 Telefonda denenecek APK da `--export-release` ile çıkar: `--export-debug` oyunu yavaşlatır. Anahtar `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER` ve `_PASSWORD` ile verilir.
 
-Uygulamanın bağlandığı adres `app/project.godot` içindeki `noobducky/server_url` ayarıdır. Boşken yalnızca bota karşı oynanır. Davet linklerinin adresi de budur; değişince Android sürümü yeniden çıkarılmalıdır. Google girişi için `noobducky/google_client_id` ayarına Google'ın web kimliği yazılır (bkz. `docs/DESIGN.md`). Reklamlar: [docs/ADS.md](docs/ADS.md), bildirimler: [docs/PUSH.md](docs/PUSH.md), iPhone sürümü: [docs/IOS.md](docs/IOS.md).
+Uygulamanın bağlandığı adres `app/project.godot` içindeki `noobducky/server_url` ayarıdır. Boşken yalnızca bota karşı oynanır. Davet linklerinin adresi de budur; değişince Android sürümü yeniden çıkarılmalıdır. Google girişi için `noobducky/google_client_id` ayarına Google'ın web kimliği yazılır (bkz. `docs/DESIGN.md`). Reklamlar: [docs/ADS.md](docs/ADS.md), İnci satışı: [docs/STORE.md](docs/STORE.md), bildirimler: [docs/PUSH.md](docs/PUSH.md), iPhone sürümü: [docs/IOS.md](docs/IOS.md).

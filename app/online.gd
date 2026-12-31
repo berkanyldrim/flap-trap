@@ -6,6 +6,7 @@ signal profile_changed
 signal snapshot(s: Dictionary) ## every state of the match being watched
 signal room_closed ## the watched match is gone
 signal cut_off ## `cut` changed
+signal credited(pearls: int, wrong: String) ## a purchase of pearls reached the server, or what kept it
 
 const ACCOUNT := "user://account.json"
 const SILENCE_MS := 7_000 ## the server says something every 3 s; a phone that changes networks is told nothing
@@ -41,6 +42,7 @@ var _reached := "" ## the session and the phone's address that the server knows
 
 
 func _ready() -> void:
+	Till.shared().claimed.connect(_claim)
 	if Push.platform():
 		var often := Timer.new()
 		often.timeout.connect(_tell_phone)
@@ -153,6 +155,8 @@ func sync() -> bool:
 		profile = res.body
 	_save()
 	profile_changed.emit()
+	if Till.shared().store in res.body.get("stores", []):
+		Till.shared().open(res.body.account, Chicken.catalog().packs.map(func(p: Dictionary) -> String: return p.id))
 	return true
 
 
@@ -260,10 +264,43 @@ func buy(item: Dictionary) -> String:
 	var res := await ask(HTTPClient.METHOD_POST, "/v1/shop", {"slot": item.slot, "id": item.id})
 	if res.status != 200:
 		return res.body.get("error", "offline")
-	for key in ["owned", "crumbs", "pearls"]:
-		profile[key] = res.body[key]
-	edit(profile.name, profile.loadout.merged({item.slot: item.id}, true))
+	_take_wallet(res.body)
+	if item.slot != "ads":
+		edit(profile.name, profile.loadout.merged({item.slot: item.id}, true))
+	else: # nothing to wear
+		_save()
+		profile_changed.emit()
 	return ""
+
+
+func _take_wallet(from: Dictionary) -> void:
+	for key in ["owned", "crumbs", "pearls", "ads"]:
+		profile[key] = from[key]
+
+
+## Tells the server of a paid purchase. The money is spent, so a server that
+## cannot answer is asked a few more times now, and at every sync after that.
+func _claim(claim: Dictionary) -> void:
+	var used := token
+	var res := {"status": 0, "body": {}}
+	for wait: int in [0, 3, 10]:
+		if wait:
+			await get_tree().create_timer(wait).timeout
+		if not used or used != token:
+			break
+		res = await ask(HTTPClient.METHOD_POST, "/v1/purchases", {"store": claim.store, "product": claim.product, "proof": claim.proof})
+		if res.status in [200, 401, 409, 422]:
+			break
+	var paid: bool = res.status == 200
+	var gained := 0
+	if paid and used == token:
+		gained = int(res.body.pearls - profile.pearls)
+		_take_wallet(res.body)
+		_save()
+		profile_changed.emit()
+	Till.shared().settle(claim, paid, not res.status in [409, 422])
+	if paid or claim.asked:
+		credited.emit(gained, "" if paid else "not_yours" if res.status == 409 else "bad_purchase" if res.status == 422 else "claim_later")
 
 
 ## Tells the server where to send notices, as soon as the phone has an address.

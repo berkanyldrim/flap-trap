@@ -2,7 +2,8 @@
   "slots": ["chicken", "color", "face", "hat", "neck", "splash", "theme", "versus"],
   "default": {"chicken": "classic", "color": "white", "face": "none", "hat": "none", "neck": "scarf_blue", "splash": "dust", "theme": "sun", "versus": "rays"},
   "earn": {"win": 20, "loss": 8, "day": 300},
-  "ads": {"every": 5, "reward": 25, "day": 5},
+  "ads": {"every": 5, "reward": 25, "day": 5, "free": 300},
+  "packs": [{"id": "pearls_100", "pearls": 100}, {"id": "pearls_250", "pearls": 250}, {"id": "pearls_550", "pearls": 550}, {"id": "pearls_1200", "pearls": 1200}],
   "items": [
     {"id": "classic", "slot": "chicken", "starter": true, "name": {"tr": "Klasik Tavuk", "en": "Classic Chicken"}},
     {"id": "chick", "slot": "chicken", "price": 200, "currency": "pearls", "name": {"tr": "Civciv", "en": "Chick"}},

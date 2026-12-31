@@ -203,6 +203,63 @@ func TestWallet(t *testing.T) {
 	storetest.Exec(t, db, `DO $$ BEGIN ASSERT (SELECT sum(amount) FROM wallet_entries WHERE player_id = 'a') = 10; END $$`)
 }
 
+func TestPurchases(t *testing.T) {
+	s, db := storetest.NewURL(t)
+	ctx := t.Context()
+	for _, id := range []string{"a", "b"} {
+		storetest.Exec(t, db, `INSERT INTO players (id, username, username_key, name) VALUES ($1, $1, $1, 'x')`, id)
+	}
+	pearls := func(want int) {
+		t.Helper()
+		if p, err := s.Player(ctx, "a"); err != nil || p.Pearls != want {
+			t.Fatalf("%d pearls, want %d (%v)", p.Pearls, want, err)
+		}
+	}
+	atOnce := func(do func() error) {
+		t.Helper()
+		var wg sync.WaitGroup
+		for range 10 {
+			wg.Go(func() {
+				if err := do(); err != nil {
+					t.Error(err)
+				}
+			})
+		}
+		wg.Wait()
+	}
+	atOnce(func() error { return s.Credit(ctx, "a", "google", "GPA.1", 100) })
+	pearls(100)
+	if err := s.Credit(ctx, "b", "google", "GPA.1", 100); !errors.Is(err, store.ErrNotYours) {
+		t.Fatal("one purchase paid two players", err)
+	}
+	if err := s.Credit(ctx, "a", "apple", "7", 250); err != nil {
+		t.Fatal(err)
+	}
+	if ids, err := s.Purchases(ctx, "google"); err != nil || len(ids) != 1 || ids[0] != "GPA.1" {
+		t.Fatal(ids, err)
+	}
+	if err := s.Buy(ctx, "a", cosmetics.Item{Ref: cosmetics.AdFree, Price: 300, Currency: cosmetics.Pearls}); err != nil {
+		t.Fatal(err)
+	}
+	// spent, then refunded: a debt that the next purchase pays off
+	atOnce(func() error { return s.Refund(ctx, "google", "GPA.1") })
+	pearls(-50)
+	if ids, err := s.Purchases(ctx, "google"); err != nil || len(ids) != 0 {
+		t.Fatal(ids, err)
+	}
+	if err := s.Refund(ctx, "google", "never here"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Credit(ctx, "a", "apple", "8", 20); err != nil {
+		t.Fatal(err)
+	}
+	pearls(-30)
+	if err := s.Credit(ctx, "a", "google", "GPA.1", 100); err != nil { // told of the refunded one again
+		t.Fatal(err)
+	}
+	pearls(-30)
+}
+
 // A rival who gives up at once loses points, but lifts nobody.
 func TestShortMatch(t *testing.T) {
 	s, db := storetest.NewURL(t)

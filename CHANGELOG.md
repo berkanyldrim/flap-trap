@@ -65,6 +65,7 @@
 - Server: saving a finished match is tried again for about a minute while the database does not answer. The chat filter lets "sıkıştım", "sıkışık" and "sıktığım" through, and nobody can be called "FlapTrap".
 - App: the lesson no longer starts with the score of the last bot match, which could draw the curtain of the celebration over it.
 - Store pictures for the App Store and Google Play in Turkish and English, made from the real game by `node store/build.js`.
+- İnci can be sold through Google Play and the App Store: four packs in a new tab of the shop, paid out only after the server has asked the store (`POST /v1/purchases`), once each, and taken back when the store refunds them. The shop also sells the game without full-screen ads for 300 İnci. Nothing is sold until the products and keys of docs/STORE.md exist. The profile has new fields `stores` and `account`, the catalog `packs` and `ads.free`.
 - The iPhone app's bundle ID is `com.berkanyldrim.flaptrap`; no iPhone build had been uploaded with the old one. Android keeps its own.
 - Website on the server for the stores and players: front page, support, privacy policy, terms and how to delete an account (`ORDEK_CONTACT` is the address on it). The app and the server setup now use `https://flaptrap.site`.
 - The address for players is support@flaptrap.site.

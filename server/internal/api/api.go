@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -19,6 +21,7 @@ import (
 	"github.com/berkanyldrim/noobducky/server/internal/mail"
 	"github.com/berkanyldrim/noobducky/server/internal/match"
 	"github.com/berkanyldrim/noobducky/server/internal/oidc"
+	"github.com/berkanyldrim/noobducky/server/internal/purchase"
 	"github.com/berkanyldrim/noobducky/server/internal/push"
 	"github.com/berkanyldrim/noobducky/server/internal/store"
 	"github.com/berkanyldrim/noobducky/server/internal/words"
@@ -46,9 +49,10 @@ type Config struct {
 	Providers map[string]Verifier // by name, "google" and "apple"
 	Links     map[string]string   // files under /.well-known that tie invite links to the app
 	Ads       Ads
-	Contact   string                 // address on the website; without it there is no website
-	Reports   string                 // address that hears of reported chats; without it they only wait in the database
-	Push      map[string]push.Sender // by platform, "android" and "ios"
+	Stores    map[string]purchase.Store // that sell pearls, by name
+	Contact   string                    // address on the website; without it there is no website
+	Reports   string                    // address that hears of reported chats; without it they only wait in the database
+	Push      map[string]push.Sender    // by platform, "android" and "ios"
 }
 
 // New builds the handler.
@@ -75,6 +79,7 @@ func New(hub *match.Hub, looks *cosmetics.Catalog, players *store.Store, c Confi
 	m.HandleFunc("GET /v1/blocks", s.player(s.blocks))
 	m.HandleFunc("DELETE /v1/blocks/{username}", s.player(s.unblock))
 	m.HandleFunc("POST /v1/shop", s.player(s.buy))
+	m.HandleFunc("POST /v1/purchases", s.player(s.purchased))
 	m.HandleFunc("GET /v1/leaderboard", s.player(s.leaderboard))
 	m.HandleFunc("POST /v1/rooms", s.player(s.open))
 	m.HandleFunc("POST /v1/rooms/{code}/join", s.player(s.join))
@@ -123,6 +128,7 @@ func fail(w http.ResponseWriter, err error, room *match.Room) {
 		{match.ErrText, 422, "bad_text"}, {match.ErrQuiet, 403, "no_chat"}, {store.ErrMismatch, 422, "wrong_name"},
 		{match.ErrCrowd, 503, "server_full"}, {auth.ErrBusy, 503, "server_full"}, {cosmetics.ErrLoadout, 422, "bad_loadout"},
 		{cosmetics.ErrNotForSale, 422, "not_for_sale"}, {store.ErrPoor, 409, "poor"},
+		{purchase.ErrInvalid, 422, "bad_purchase"}, {store.ErrNotYours, 409, "not_yours"},
 		{store.ErrNoPlayer, 401, "signed_out"}, {store.ErrCode, 422, "bad_code"}, {store.ErrUsername, 422, "bad_username"},
 		{store.ErrTaken, 409, "username_taken"}, {store.ErrSignUp, 404, "sign_up_needed"}, {oidc.ErrInvalid, 401, "bad_sign_in"},
 	} {
@@ -172,6 +178,8 @@ type profile struct {
 	Crumbs   int               `json:"crumbs"`
 	Pearls   int               `json:"pearls"`
 	Ads      ads               `json:"ads"`
+	Stores   []string          `json:"stores,omitempty"` // whose purchases can be checked
+	Account  string            `json:"account"`          // whom a purchase is for
 }
 
 // load reads a player, dressed. An item that left the catalog must not lock
@@ -195,7 +203,8 @@ func (s *server) me(w http.ResponseWriter, r *http.Request, id string) {
 		fail(w, err, nil)
 		return
 	}
-	reply(w, 200, profile{p.Username, p.Name, p.Loadout, p.Owned, p.Rank(), p.Played, p.Won, p.Place, p.Crumbs, p.Pearls, s.adsFor(p)})
+	reply(w, 200, profile{p.Username, p.Name, p.Loadout, p.Owned, p.Rank(), p.Played, p.Won, p.Place, p.Crumbs, p.Pearls, s.adsFor(p),
+		slices.Sorted(maps.Keys(s.Stores)), purchase.Account(id)})
 }
 
 func cleanName(name string) (string, bool) {
@@ -245,6 +254,46 @@ func (s *server) buy(w http.ResponseWriter, r *http.Request, id string) {
 		fail(w, err, nil)
 		return
 	}
+	s.me(w, r, id)
+}
+
+// purchased pays for pearls that were bought in an app store, and answers with
+// the profile. Only then does the app tell the store that the player has them,
+// so a purchase that got lost on the way comes again.
+func (s *server) purchased(w http.ResponseWriter, r *http.Request, id string) {
+	var q struct {
+		Store   string `json:"store"`
+		Product string `json:"product"`
+		Proof   string `json:"proof"` // the purchase token at Google, the transaction ID at Apple
+	}
+	if !read(w, r, &q) || !allow(w, s.claims, id) {
+		return
+	}
+	shop, open := s.Stores[q.Store]
+	if !open {
+		reply(w, 503, failure{Error: "no_store"})
+		return
+	}
+	pack, err := s.looks.Pack(q.Product)
+	if err == nil && q.Proof == "" {
+		err = purchase.ErrInvalid
+	}
+	var bought purchase.Purchase
+	if err == nil {
+		bought, err = shop.Check(r.Context(), pack.ID, q.Proof)
+	}
+	if err == nil && bought.Account != purchase.Account(id) {
+		err = store.ErrNotYours
+	}
+	if err == nil {
+		err = s.players.Credit(r.Context(), id, q.Store, bought.ID, pack.Pearls)
+	}
+	if err != nil {
+		slog.Warn("purchase not paid", "store", q.Store, "product", q.Product, "purchase", bought.ID, "err", err)
+		fail(w, err, nil)
+		return
+	}
+	slog.Info("purchase paid", "store", q.Store, "product", q.Product, "purchase", bought.ID)
 	s.me(w, r, id)
 }
 
