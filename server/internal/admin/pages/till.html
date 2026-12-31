@@ -1,0 +1,9 @@
+{{define "title"}}Kasa{{end}}
+{{define "body"}}<h1>Kasa</h1>
+<h2>Son 30 günde satılan paketler</h2>
+<p class="soft">İade edilenler sayılmaz. Kesin gelir Google Play Console ve App Store Connect'te yazar.</p>
+{{$sold := .Sold}}<dl class="facts">{{range .Packs}}<div><dt>{{.Pearls}} İnci</dt><dd>{{index $sold .Pearls}} adet</dd></div>{{end}}</dl>
+<h2>Son hareketler</h2>
+{{if .List}}<div class="scroll"><table><tr><th>Zaman</th><th>Oyuncu</th><th>Ne oldu</th><th class="num">Miktar</th></tr>
+{{range .List}}<tr><td>{{time .At}}</td><td><a href="/admin/players/{{.PlayerID}}">{{.Username}}</a></td><td>{{why .}}</td><td class="num">{{printf "%+d" .Amount}} {{money .Currency}}</td></tr>{{end}}</table></div>
+{{else}}<p class="soft">Henüz satın alma, iade ya da panelden verilen para yok.</p>{{end}}{{end}}

@@ -103,7 +103,7 @@ func (s *Store) Player(ctx context.Context, id string) (Player, error) {
 func (s *Store) Top(ctx context.Context, n int) ([]Player, error) {
 	rows, _ := s.db.Query(ctx, `
 		SELECT id, username, name, loadout, league, points, played, won, rank() OVER (ORDER BY league DESC, points DESC, won DESC)
-		FROM players WHERE played > 0
+		FROM players WHERE played > 0 AND NOT banned
 		ORDER BY league DESC, points DESC, won DESC, created_at LIMIT $1`, n)
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (p Player, err error) {
 		err = row.Scan(&p.ID, &p.Username, &p.Name, &p.Loadout, &p.League, &p.Points, &p.Played, &p.Won, &p.Place)

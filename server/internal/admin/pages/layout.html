@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{template "title" .Data}} · Flap Trap yönetim</title>
+<link rel="icon" href="/site/icon.png">
+<style>
+@font-face{font-family:Baloo;src:url(/site/Baloo2.woff2) format("woff2");font-weight:400 800;font-display:swap}
+@font-face{font-family:Nunito;src:url(/site/Nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+/* The website's colours. Corn yellow marks only what waits for the operator. */
+:root{--paper:#fffdf7;--ink:#13384d;--soft:#4d6b7a;--line:#d5dfe2;--sky:#e3f2f7;--corn:#ffc929;--red:#b3261e}
+*{box-sizing:border-box;margin:0}
+body{background:var(--paper);color:var(--ink);font:600 16px/1.5 Nunito,sans-serif}
+h1,h2{font:800 34px/1.1 Baloo,sans-serif;overflow-wrap:anywhere}
+h2{font-size:23px;margin:36px 0 12px}
+a{color:inherit;font-weight:800}
+:focus-visible{outline:3px solid #19b4ee;outline-offset:2px}
+.soft{color:var(--soft)}
+.bar{position:fixed;inset:0 auto 0 0;width:212px;padding:24px 14px;display:flex;flex-direction:column;gap:4px;background:var(--ink);color:#fff}
+.bar img{display:block;width:132px;height:auto;margin:0 0 22px 10px}
+.bar nav{display:contents}
+.bar nav a,.bar button{display:block;width:100%;padding:10px 14px;border:0;border-radius:10px;background:none;color:#fff;font:700 19px/1.2 Baloo,sans-serif;text-align:left;text-decoration:none;cursor:pointer}
+.bar a:hover,.bar button:hover{background:#1f4d66}
+.bar [aria-current]{background:var(--paper)!important;color:var(--ink)}
+.bar form{margin-top:auto}
+main{margin-left:212px;padding:40px clamp(18px,4vw,64px) 80px;max-width:1240px}
+.note{margin-bottom:24px;padding:12px 16px;border-radius:10px;background:var(--sky)}
+input,select,button{font:inherit;color:inherit}
+input,select{height:46px;padding:0 14px;border:2px solid var(--ink);border-radius:10px;background:#fff;min-width:0}
+main button{min-height:46px;padding:0 18px;border:2px solid var(--ink);border-radius:10px;background:none;font-weight:800;cursor:pointer}
+main button:hover{background:var(--sky)}
+main button.do{background:var(--ink);color:#fff}
+main button.do:hover{background:#1f4d66}
+main button.bad{border-color:var(--red);background:var(--red);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:11px 16px 11px 0;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--soft);font-weight:700}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;padding:1px 9px;border-radius:6px;background:var(--sky);font-weight:800}
+.tag.bad{background:var(--red);color:#fff}
+.facts{display:flex;flex-wrap:wrap;gap:14px 40px;padding:0;margin-top:18px}
+.facts dt{color:var(--soft)}
+.facts dd{font:800 24px/1.2 Baloo,sans-serif;overflow-wrap:anywhere}
+.report{margin-top:18px;border:2px solid var(--ink);border-radius:16px;overflow:hidden;max-width:760px}
+.report.open header{background:var(--corn)}
+.report header{padding:12px 18px;border-bottom:2px solid var(--ink)}
+.report footer{padding:0 18px 18px}
+.talk{list-style:none;padding:18px;display:grid;gap:8px}
+.talk li{justify-self:start;max-width:85%;padding:7px 13px;border-radius:4px 14px 14px 14px;background:var(--sky);overflow-wrap:anywhere}
+.talk li.them{justify-self:end;border-radius:14px 4px 14px 14px;background:var(--ink);color:#fff}
+.talk small{display:block;font-size:13px;opacity:.85}
+details summary{display:inline-block;padding:10px 0;cursor:pointer;color:var(--red);font-weight:800}
+.enter{margin:0;max-width:none;min-height:100svh;display:grid;place-items:center;background:#86d2eb}
+.enter form{width:min(400px,100%);padding:30px;display:grid;gap:14px;border:4px solid var(--ink);border-bottom-width:12px;border-radius:26px;background:var(--paper)}
+.enter img{width:200px;height:auto;margin:0 auto 6px}
+.enter label{display:grid;gap:4px}
+.enter .err{color:var(--red)}
+@media(max-width:760px){
+  .bar{inset:auto 0 0;width:auto;padding:6px 6px max(6px,env(safe-area-inset-bottom));flex-direction:row;z-index:9}
+  .bar img{display:none}
+  .bar nav a,.bar button{padding:11px 4px;font-size:16px;text-align:center}
+  .bar form{margin:0;flex:1}
+  .bar nav a{flex:1}
+  main{margin:0;padding:24px 16px 110px}
+  .enter{padding:16px}
+  .facts{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .wide{display:none}
+  th,td{white-space:normal;padding-right:10px}
+}
+</style>
+</head>
+<body>
+{{if eq .Page "login"}}{{template "body" .Data}}{{else}}<div class="bar">
+  <img src="/site/logo.webp" alt="Flap Trap" width="560" height="285">
+  <nav aria-label="Panel">
+    <a href="/admin/"{{if eq .Page "today"}} aria-current="page"{{end}}>Bugün</a>
+    <a href="/admin/players"{{if or (eq .Page "players") (eq .Page "player")}} aria-current="page"{{end}}>Oyuncular</a>
+    <a href="/admin/till"{{if eq .Page "till"}} aria-current="page"{{end}}>Kasa</a>
+  </nav>
+  <form method="post" action="/admin/logout"><button>Çıkış</button></form>
+</div>
+<main>
+{{with .Note}}<p class="note" role="status">{{.}}</p>{{end}}
+{{template "body" .Data}}
+</main>{{end}}
+</body>
+</html>
+{{define "talk"}}{{$them := .Reported}}<ul class="talk">{{range .Talk}}<li{{if eq .By $them}} class="them"{{end}}><small>{{.By}}</small>{{.Text}}</li>{{else}}<li>Yazışma boş.</li>{{end}}</ul>{{end}}

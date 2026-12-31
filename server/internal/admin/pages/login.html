@@ -1,0 +1,8 @@
+{{define "title"}}Giriş{{end}}
+{{define "body"}}<main class="enter"><form method="post" action="/admin/login">
+  <img src="/site/logo.webp" alt="Flap Trap yönetim" width="560" height="285">
+  {{with .}}<p class="err" role="alert">{{.}}</p>{{end}}
+  <label>Şifre<input type="password" name="password" autocomplete="current-password" required autofocus></label>
+  <label>Doğrulama uygulamasındaki kod<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label>
+  <button class="do">Giriş yap</button>
+</form></main>{{end}}

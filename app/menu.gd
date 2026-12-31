@@ -28,6 +28,7 @@ const PROBLEMS := {
 	"google_failed": "Google ile giriş olmadı, tekrar dene.",
 	"bad_sign_in": "Giriş doğrulanamadı, tekrar dene.",
 	"signed_out": "Oturumun kapandı, yeniden giriş yap.",
+	"banned": "Bu hesap kapatıldı. İtirazın varsa support@flaptrap.site adresine yaz.",
 	"too_many": "Çok fazla deneme oldu, biraz bekleyip tekrar dene.",
 	"no_mail": "Şu an e-posta gönderemiyoruz, sonra tekrar dene.",
 	"bad_email": "E-posta adresini kontrol et.",

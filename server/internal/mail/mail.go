@@ -69,8 +69,8 @@ func Deleted(to, name string) Mail {
 // Reported tells the operator that a chat waits to be judged.
 func Reported(to string, report int64, by, about string) Mail {
 	return Mail{To: to, Subject: fmt.Sprintf("Flap Trap sohbet şikâyeti #%d", report), Hello: "Yeni bir sohbet şikâyeti var.",
-		Text:  fmt.Sprintf("%s, %s adlı oyuncuyu şikâyet etti. Yazışma veritabanında, reports tablosunun %d numaralı satırında.", by, about, report),
-		After: "Ne yapılacağı docs/DESIGN.md içinde, \"Şikâyetler\" başlığında."}
+		Text:  fmt.Sprintf("%s, %s adlı oyuncuyu şikâyet etti. Yazışma yönetim panelinde bekliyor.", by, about),
+		After: "https://flaptrap.site/admin/"}
 }
 
 const footer = "Bu e-postayı Flap Trap hesabınla ilgili olduğu için aldın. Flap Trap sana hiçbir zaman şifreni veya kodunu sormaz."

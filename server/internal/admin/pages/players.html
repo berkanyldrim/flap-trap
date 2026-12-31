@@ -1,0 +1,16 @@
+{{define "title"}}Oyuncular{{end}}
+{{define "body"}}<h1>Oyuncular</h1>
+<form class="row" style="margin:20px 0" action="/admin/players">
+  <input type="search" name="q" value="{{.Q}}" aria-label="Tavuk adı, profil ismi ya da e-posta" placeholder="Ad ya da e-posta" style="flex:0 1 380px">
+  <button class="do">Ara</button>
+</form>
+{{if .List}}<p class="soft">{{if .Q}}En yeni 50 sonuç{{else}}Son katılan 50 oyuncu{{end}}</p>
+<div class="scroll"><table>
+<tr><th>Tavuk</th><th class="wide">Profil ismi</th><th class="wide">E-posta</th><th class="wide">Katıldı</th><th>Son giriş</th></tr>
+{{range .List}}<tr>
+  <td><a href="/admin/players/{{.ID}}">{{.Username}}</a>{{if .Banned}} <span class="tag bad">kapalı</span>{{end}}{{if .Muted}} <span class="tag">sohbetsiz</span>{{end}}</td>
+  <td class="wide">{{.Name}}</td><td class="wide">{{or .Email "yok"}}</td><td class="wide">{{day .Joined}}</td><td>{{with .Seen}}{{day .}}{{else}}çıkış yapmış{{end}}</td>
+</tr>{{end}}
+</table></div>
+{{else if .Q}}<p>"{{.Q}}" ile eşleşen oyuncu yok. Adın bir parçasını yazmayı dene.</p>
+{{else}}<p class="soft">Henüz kimse kayıt olmadı.</p>{{end}}{{end}}
