@@ -68,3 +68,4 @@
 - The iPhone app's bundle ID is `com.berkanyldrim.flaptrap`; no iPhone build had been uploaded with the old one. Android keeps its own.
 - Website on the server for the stores and players: front page, support, privacy policy, terms and how to delete an account (`ORDEK_CONTACT` is the address on it). The app and the server setup now use `https://flaptrap.site`.
 - The address for players is support@flaptrap.site.
+- Server setup: Flap Trap reaches the internet through a Cloudflare Tunnel of its own and shares no network, proxy or folder with the other games on the machine. The first setup's shared network took Pirateria's calls for up to 40 minutes.
