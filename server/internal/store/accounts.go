@@ -191,7 +191,7 @@ func (s *Store) SignIn(ctx context.Context, provider string, who oidc.Identity, 
 			}
 			return err
 		})
-		if conflict(err) == "" {
+		if conflict(err) == "" && !errors.Is(err, ErrTaken) { // the winner has the username too
 			break
 		}
 	}

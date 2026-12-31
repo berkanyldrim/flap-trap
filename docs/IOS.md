@@ -8,6 +8,7 @@ En düşük sürüm **iOS 17**, çünkü giriş penceresini açan eklenti bunu i
 
 1. **App Store Connect → Apps → +**: iOS, birincil dil Türkçe, paket kimliği `com.berkanyldrim.flaptrap`, SKU `flaptrap-ios-001`. Paket kimliği listede yoksa önce **Certificates, Identifiers & Profiles → Identifiers → +** ile açılır. App ID'de yalnızca "Sign in with Apple" işaretlenir. "Flap Trap" adı App Store'da başka bir uygulamada göründüğü için mağaza adı farklı olabilir; telefondaki ad Flap Trap kalır.
 2. GitHub'da bu deponun **Settings → Secrets and variables → Actions** sayfasına Pirateria'daki üç gizli değeri ekle: `APP_STORE_CONNECT_KEY` (`.p8` dosyasının tamamı), `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`. Anahtar hesaba aittir, oyunlar arasında ortaktır; yetkisi **Admin** olmalı.
+3. App ID'de **Push Notifications** açık olmalı ([PUSH.md](PUSH.md)). Kapalıysa imza adımı hata verir.
 
 ## Çalıştırma
 
@@ -22,7 +23,7 @@ Google'ın sayfası telefonun kendi giriş penceresinde (`ASWebAuthenticationSes
 Henüz yok. Sunucu, çalınmış bir belgenin yeniden kullanılmasını engelleyen tek seferlik sayıyı (nonce) ister; [GodotApplePlugins](https://github.com/xibbon/GodotApplePlugins) bunu kodunda destekliyor ama yayımlanmış sürümünde henüz yok. Sürüm çıkınca:
 
 1. `app/tools/ios_plugins.sh` içindeki sürüm ve sağlama değiştirilir, `app/online.gd` içine `ask_apple` yazılır.
-2. App ID'de "Sign in with Apple" açılır, iş akışındaki imza adımına `com.apple.developer.applesignin` yetkisi eklenir.
+2. App ID'de "Sign in with Apple" açılır, `app/export_presets.cfg` içindeki `entitlements/additional` ayarına `com.apple.developer.applesignin` yetkisi eklenir; iş akışı yetkileri oradan alır.
 3. Sunucuda `ORDEK_APPLE_CLIENT_IDS=com.berkanyldrim.flaptrap` yazılır.
 
 TestFlight'ta iç denemeye engel değildir, **App Store'a çıkmadan önce gerekir**: Google girişi sunan uygulama buna denk bir giriş de sunmalıdır ([kural 4.8](https://developer.apple.com/app-store/review/guidelines/#login-services)).

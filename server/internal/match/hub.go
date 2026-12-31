@@ -25,6 +25,9 @@ var (
 type Hub struct {
 	record  Record
 	botLook cosmetics.Loadout
+	// Call reaches a player who is not watching, with the rival's name and the
+	// room. It may block. Set it before the first room opens, or leave it nil.
+	Call func(player, rival, room string, why Call)
 
 	mu     sync.Mutex
 	rooms  map[string]*Room
@@ -44,6 +47,14 @@ type Ended struct {
 	Forfeit       bool // the loser gave up
 	Short         bool // and had hardly played: the winner did nothing for it
 }
+
+// Call is why a match needs a player who is not watching.
+type Call string
+
+const (
+	Arrived  Call = "arrived"   // the friend is in the room
+	YourTurn Call = "your_turn" // and the match is on
+)
 
 // Outcome is what a match did for one player.
 type Outcome struct {
@@ -160,12 +171,12 @@ func (h *Hub) open(host Player, m Mode) (*Room, error) {
 	return r, nil
 }
 
-// Join seats a friend by code.
+// Join seats a friend by code, or brings a player back to their own match.
 func (h *Hub) Join(code string, p Player) (*Room, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	r := h.rooms[code]
-	if r == nil || r.mode != Friend {
+	if r == nil || r.mode != Friend && h.player[p.ID] != r {
 		return nil, ErrNoRoom
 	}
 	if h.player[p.ID] != r {

@@ -21,12 +21,18 @@
 //	ORDEK_ANDROID_CERTS SHA-256 fingerprints of the Android signing keys,
 //	                    comma-separated: invite links then open the app
 //	ORDEK_APPLE_APP_ID  TEAMID.bundle.id, the same for the iPhone
+//	ORDEK_FCM_KEY       notices on Android: Firebase's service account file, in base64
+//	ORDEK_APNS_KEY, ORDEK_APNS_KEY_ID
+//	                    notices on the iPhone: Apple's .p8 file, in base64, and its
+//	                    ID. Needs ORDEK_APPLE_APP_ID
 package main
 
 import (
 	"cmp"
 	"context"
+	"encoding/base64"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -41,6 +47,7 @@ import (
 	"github.com/berkanyldrim/noobducky/server/internal/mail"
 	"github.com/berkanyldrim/noobducky/server/internal/match"
 	"github.com/berkanyldrim/noobducky/server/internal/oidc"
+	"github.com/berkanyldrim/noobducky/server/internal/push"
 	"github.com/berkanyldrim/noobducky/server/internal/store"
 )
 
@@ -55,8 +62,8 @@ func list(env string) []string {
 	return strings.FieldsFunc(os.Getenv(env), func(c rune) bool { return c == ',' || c == ' ' })
 }
 
-func config() api.Config {
-	c := api.Config{Contact: os.Getenv("ORDEK_CONTACT"), Reports: os.Getenv("ORDEK_REPORTS_TO"), Providers: map[string]api.Verifier{}, Links: api.Links(list("ORDEK_ANDROID_CERTS"), os.Getenv("ORDEK_APPLE_APP_ID"))}
+func config() (api.Config, error) {
+	c := api.Config{Contact: os.Getenv("ORDEK_CONTACT"), Reports: os.Getenv("ORDEK_REPORTS_TO"), Providers: map[string]api.Verifier{}, Push: map[string]push.Sender{}, Links: api.Links(list("ORDEK_ANDROID_CERTS"), os.Getenv("ORDEK_APPLE_APP_ID"))}
 	c.Ads = api.Ads{Verifier: admob.NewVerifier(admob.KeysURL), Units: list("ORDEK_ADMOB_AD_UNITS"), Publisher: os.Getenv("ORDEK_ADMOB_PUBLISHER_ID")}
 	if addr := os.Getenv("ORDEK_SMTP_ADDR"); addr != "" {
 		c.Mail = mail.SMTP{Addr: addr, From: cmp.Or(os.Getenv("ORDEK_SMTP_FROM"), "Flap Trap <no-reply@localhost>"),
@@ -70,7 +77,25 @@ func config() api.Config {
 	if ids := list("ORDEK_APPLE_CLIENT_IDS"); len(ids) > 0 {
 		c.Providers[oidc.Apple] = oidc.NewApple(ids)
 	}
-	return c
+	if raw := os.Getenv("ORDEK_FCM_KEY"); raw != "" {
+		file, err := base64.StdEncoding.DecodeString(raw)
+		if err != nil {
+			return c, fmt.Errorf("ORDEK_FCM_KEY: %w", err)
+		}
+		if c.Push["android"], err = push.NewFCM(file); err != nil {
+			return c, err
+		}
+	}
+	if raw := os.Getenv("ORDEK_APNS_KEY"); raw != "" {
+		file, err := base64.StdEncoding.DecodeString(raw)
+		if err != nil {
+			return c, fmt.Errorf("ORDEK_APNS_KEY: %w", err)
+		}
+		if c.Push["ios"], err = push.NewAPNs(file, os.Getenv("ORDEK_APNS_KEY_ID"), os.Getenv("ORDEK_APPLE_APP_ID")); err != nil {
+			return c, err
+		}
+	}
+	return c, nil
 }
 
 func run() error {
@@ -94,13 +119,17 @@ func run() error {
 	}
 	defer players.Close()
 	players.Earn = looks.Earn
+	c, err := config()
+	if err != nil {
+		return err
+	}
 	botLook, err := looks.Dress(cosmetics.Loadout{"color": "brown", "hat": "straw", "neck": "scarf_red"}, nil)
 	if err != nil {
 		return err
 	}
 	srv := &http.Server{
 		Addr:              cmp.Or(os.Getenv("ORDEK_ADDR"), ":8080"),
-		Handler:           api.New(match.NewHub(players.Record, botLook), looks, players, config()),
+		Handler:           api.New(match.NewHub(players.Record, botLook), looks, players, c),
 		ReadHeaderTimeout: 5 * time.Second,
 		// Nobody may hold a connection by sending or reading slowly; a stream sets its own limits.
 		ReadTimeout:    10 * time.Second,

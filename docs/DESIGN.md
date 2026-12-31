@@ -205,6 +205,15 @@ SELECT r.id, r.created_at, p.username AS reported, r.talk FROM reports r JOIN pl
 UPDATE players SET muted = true WHERE username = '…'; -- ifade gönderebilir, yazamaz
 ```
 
+## Bildirimler
+
+Oyuncu oyundan çıkmışken maç onu beklediğinde telefonuna haber gider. İki durum vardır:
+
+- **Arkadaşın geldi:** oda açan oyuncu linki göndermek için çıkmış, arkadaşı odaya girmiştir. Biri dönünce öbürü çıkmışsa ona da gider.
+- **Sıra sende:** maç başlamış, sıra telefonu başka uygulamada olan oyuncuya gelmiştir.
+
+Bir oyuncuya bir odada maçtan önce en çok bir, maçta en çok bir bildirim gider. Dokununca oyuncu odasına döner. Hatırlatma ya da reklam bildirimi yoktur. İzin, oyuncu ilk kez arkadaş odası açtığında sorulur. Kurulum: [PUSH.md](PUSH.md).
+
 ## Gelir
 
 Karar 25 Aralık 2026'da verildi. Cüzdan, Ekmek kırıntısı, mağaza ekranı ve reklamların kodu hazır; İnci satışı ve reklamsız paket mağaza hesaplarını, reklamlar oyunun kendi AdMob kimliklerini bekliyor ([ADS.md](ADS.md)).
@@ -258,6 +267,7 @@ Sunucuda (`internal/store/wallet.go`):
 | `GET /v1/me` | Profil: isim, görünüm, sahip olunanlar, lig, maç sayıları |
 | `PUT /v1/me` | İsmi ve görünümü değiştirir |
 | `DELETE /v1/me` | Hesabı ve ona ait her şeyi siler; onay için kullanıcı adı yazılır |
+| `PUT /v1/phone` | Bu oturumun bildirimlerinin gideceği telefonu (`platform`, `token`) yazar |
 | `GET /v1/blocks`, `DELETE /v1/blocks/{ad}` | Engellenenler; engeli kaldırma |
 | `POST /v1/shop` | Bir eşyayı (`slot`, `id`) listedeki fiyatıyla alır |
 | `GET /v1/leaderboard` | Dünya sıralamasının ilk 100'ü |
