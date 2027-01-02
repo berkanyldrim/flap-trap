@@ -80,3 +80,4 @@
 - Everything is named Flap Trap now: the Go module, the settings in `project.godot`, the iPhone build, and on the server the folder `/opt/flaptrap`, the containers, the database and its backups. The live server has to move once, because Compose would otherwise start with an empty database.
 - `deploy/push-key.sh` also puts the App Store's and Google Play's purchase keys on the server (docs/STORE.md); Flap Trap has keys of its own.
 - iPhone build: the TestFlight workflow fetches Godot under the name it is published with; the first run stopped there.
+- Godot 4.8 instead of 4.7, also for the iPhone build and its AdMob plugin. `deploy/docker-compose.local.yml` runs the server, its database and a mailbox on your own computer.

@@ -1,3 +1,11 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
 config_version=5
 
 [admob]
@@ -16,7 +24,7 @@ ios/rewarded="ca-app-pub-3940256099942544/1712485313"
 
 config/name="Flap Trap"
 run/main_scene="res://boot.tscn"
-config/features=PackedStringArray("4.7", "GL Compatibility")
+config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://icon.png"
 boot_splash/bg_color=Color(0.475, 0.776, 0.31, 1)
 boot_splash/image="res://icons/boot.png"
@@ -54,16 +62,13 @@ server_url="https://flaptrap.site"
 
 [rendering]
 
-mesh_lod/lod_change/threshold_pixels=2.0
-
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
-anti_aliasing/quality/msaa_3d=1
 lights_and_shadows/directional_shadow/size=2048
-lights_and_shadows/directional_shadow/size.mobile=2048
-lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=2
+anti_aliasing/quality/msaa_3d=1
+mesh_lod/lod_change/threshold_pixels=2.0
 
 [shader_globals]
 

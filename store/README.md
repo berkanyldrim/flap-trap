@@ -1,6 +1,6 @@
 # Mağaza görselleri
 
-`node store/build.js <çıktı klasörü> [hedef]` bütün görselleri oyunun kendisinden yeniden üretir. Hedef olarak klasör adının bir parçası yazılabilir: `iphone`, `ipad`, `header`, `telefon`, `tablet`. Godot 4.7, xvfb-run, ImageMagick ve Playwright gerekir; önce `godot --headless --path app --import`. `SHOTS=<klasör>` verilirse oyundan alınan resimler saklanır, yerleşimi ayarlarken sonraki çalıştırmalar kısa sürer.
+`node store/build.js <çıktı klasörü> [hedef]` bütün görselleri oyunun kendisinden yeniden üretir. Hedef olarak klasör adının bir parçası yazılabilir: `iphone`, `ipad`, `header`, `telefon`, `tablet`. Godot 4.8, xvfb-run, ImageMagick ve Playwright gerekir; önce `godot --headless --path app --import`. `SHOTS=<klasör>` verilirse oyundan alınan resimler saklanır, yerleşimi ayarlarken sonraki çalıştırmalar kısa sürer.
 
 - `shots.gd`: gerçek oyun ekranları. **Oyun yalnızca Türkçedir:** İngilizce ekranlarda yazılar yalnızca resim için `EN` listesinden değiştirilir. Çevirisi olmayan bir yazı görünürse çalışma hata verir. Oyuna İngilizce gelince liste oradan alınmalıdır.
 - `props.gd`: tavuklar, boss'lar ve eşyalar, arka plansız.

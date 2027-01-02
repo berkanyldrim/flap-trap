@@ -143,7 +143,7 @@ Oyunu ilk kez açan oyuncu menüden önce öğreticiyi görür (Berkan, 30 Aral�
 
 ### Görüntü
 
-Uygulama Compatibility (OpenGL) ile çizer. [Godot'nun listesine](https://github.com/godotengine/godot-docs/blob/4.7/tutorials/rendering/renderers.rst) göre hacimsel sis ve ekran yansıması burada yoktur; ışık geçirgenliğinin yalnızca sade bir hali vardır. Karşılıkları:
+Uygulama Compatibility (OpenGL) ile çizer. [Godot'nun listesine](https://github.com/godotengine/godot-docs/blob/4.8/tutorials/rendering/renderers.rst) göre hacimsel sis ve ekran yansıması burada yoktur; ışık geçirgenliğinin yalnızca sade bir hali vardır. Karşılıkları:
 
 | Başlık | Nasıl yapıldı |
 |---|---|
@@ -243,7 +243,7 @@ Sunucuda (`internal/store/wallet.go`):
 ## Yaklaşımlar
 
 **Motor**
-- **Godot 4.7 (seçildi):** `pirateria-godot` ile aynı araçlar. Sahne dosyaları metin olduğu için depoda okunup değiştirilebilir.
+- **Godot 4.8 (seçildi):** `pirateria-godot` ile aynı araçlar. Sahne dosyaları metin olduğu için depoda okunup değiştirilebilir.
 - Unity: hazır 3D paketi çok, ama projede yeni bir araç seti demek.
 - Flutter: 3D için uygun değil, elendi.
 
@@ -336,7 +336,7 @@ Sunucuda (`internal/store/wallet.go`):
 
 ## Uygulama
 
-- `app/` bir Godot 4.7 projesidir, çizim için Compatibility (OpenGL) kullanır. Dikey ekran.
+- `app/` bir Godot 4.8 projesidir, çizim için Compatibility (OpenGL) kullanır. Dikey ekran.
 - Bota karşı maç telefonda, internetsiz oynanır. Bu maçta hamle süresi yoktur. Kurallar bu yüzden `app/duel.gd` içinde de var; asıl kaynak `server/internal/duel`.
 - Online maçta kurallara yalnızca sunucu karar verir.
 - Modeller koddan üretilir: `app/tools/bake.gd`; boss ve güçlerin küçük resimleri: `app/tools/portraits.gd`; sesler: `app/tools/sounds.py`.

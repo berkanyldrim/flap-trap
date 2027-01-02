@@ -6,7 +6,7 @@ Oyun, Oracle makinesinde (Ampere A1, 2 OCPU, 12 GB) Pirateria ve Halı Saha Kral
 
 **Ad kuralı:** Compose, her servisin adını girdiği her ağa da yazar. 31 Aralık 2026'da buradaki servisin adı da `api` olduğu için Pirateria'nın istekleri buraya geldi ve Pirateria en çok 40 dakika açılmadı. `edge` ağına giren servis yalnızca bize ait bir ad taşır: `flaptrap-api`.
 
-Kurulum `deploy/` içindedir: `docker-compose.yml` (PostgreSQL, sunucu, günlük yedek), `flaptrap.caddy` (alan adını sunucuya bağlayan Caddy sayfası), `.env.example` (gizli değerlerin boş listesi), `update.sh` (yeni koda geçiş).
+Kurulum `deploy/` içindedir: `docker-compose.yml` (PostgreSQL, sunucu, günlük yedek), `flaptrap.caddy` (alan adını sunucuya bağlayan Caddy sayfası), `.env.example` (gizli değerlerin boş listesi), `update.sh` (yeni koda geçiş). `docker-compose.local.yml` kendi bilgisayarında denemek içindir, sunucuda kullanılmaz.
 
 ## İlk kurulum
 

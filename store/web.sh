@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Draws the website's pictures again, into server/internal/api/site: bash store/web.sh
-# Needs godot (4.7), xvfb-run, ImageMagick and, for the fonts, pip install fonttools brotli.
+# Needs godot (4.8), xvfb-run, ImageMagick and, for the fonts, pip install fonttools brotli.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 raw=$(mktemp -d); site=server/internal/api/site
