@@ -90,7 +90,7 @@ Tavuk tek parça model değildir, yuvalardan oluşur:
 |---|---|
 | `chicken` | Tavuğun kendisi (başka bir tavuk modeli) |
 | `color` | Gövde ve kanat rengi |
-| `face` | Yüz ifadesi: göz kapakları, kaşlar, gaga ve yüzdeki küçük parçalar |
+| `face` | Yüz: tavuğu başka birine çevirir (ten, saç, bıyık, gözlük, kaş, göz kapağı) |
 | `hat` | Şapka |
 | `neck` | Boyun aksesuarı |
 | `splash` | GÜM! efekti |
@@ -102,13 +102,13 @@ Tavuk tek parça model değildir, yuvalardan oluşur:
 - **Her tavuk modelinin uyması gereken şartlar:**
   - Bağlantı noktaları: `socket_hat`, `socket_neck`. İbik `comb` adlı parçadır, şapka takılınca gizlenir. Şapkanın kökünde `comb` işareti (meta) varsa ibik önünde görünür: pervaneli şapka, çiçek tacı. `comb` parçasında `soft` işareti varsa (İpek Tavuk'un ponponu, Civciv'in perçemi) her şapka onu gizler.
   - Malzeme adları: `body`, `wing` (renk bunlara uygulanır) ve `flight` (uzun kanat tüyleri, altın kanat gücünde altın olur). Üçü de `shaders/plumage.gdshader` kullanır.
-  - Yüz: `head` altında `jaw`, `brow_l`, `brow_r`, `eye_l/flat/lid`, `eye_r/flat/lid`. İfadeler bunları oynatır.
+  - Yüz: `head` altında `jaw`, `brow_l`, `brow_r`, `eye_l/flat/lid`, `eye_r/flat/lid`. Yüzler bunları oynatır.
   - Animasyon adları: `idle`, `walk` (1 kare yürüme), `hop` (yandaki rakibin üstüne atlama), `fly`, `land`, `fall`, `wet`, `win`, `sad`. `wet` tahtadan düştükten sonraki halidir: tavuk baş aşağı, ayakları yukarıda; `fall` bu duruşta biter.
   - Bu şartları `app/tests/check.gd` denetler.
 - Uygulamada her eşya bir sahnedir: `app/cosmetics/<yuva>/<id>.scn`. Renk listedeki iki değerdir: `body` ve `wing`. Üçüncü değer `spot` varsa gövdede o renkte benekler çıkar (Benekli, Çilek, Leopar); benekleri `plumage.gdshader` çizer.
 - **VS arka planı** bir gölgelendiricidir: `app/cosmetics/versus/<id>.gdshader`. İsimler koyu bir şeridin üstünde yazar, her arka planda okunur. 2'si herkesindir (Güneş Işınları, Su Halkaları), 16'sı satılıktır. Ülke ve şehir ekranları (İstanbul, Kapadokya, Bakü, Paris, Londra, Fuji Dağı, Mısır, Rio) ortak çizimlerini `places.gdshaderinc` içinden alır; ortayı oyuncunun resmi kapattığı için simge yapılar kenarlarda durur. Bota karşı maçtan önce de 3 saniye görünür; mağazada ve **Tavuğum**'da dokununca tam ekran açılır.
 - **Tavuk türleri:** Klasik herkesindir; Civciv, İpek Tavuk, Horoz, Hindi ve Punk Tavuk satılıktır. Hepsi `bake_chicken(tür)` ile yapılır: gövde, hareketler ve bağlantı noktaları ortaktır, tüy, ibik, kuyruk ve boy değişir. Renkler hepsine uygulanır.
-- **Yüz ifadeleri** `bake_faces` içindedir. "Kararlı" herkesindir; Güler Yüzlü, Sinirli, Uykulu, Şaşkın, Ağlamaklı, Göz Kırpan, Âşık ve Havalı satılıktır. Sahnenin kökündeki işaretler (`open`, `mood`, `lift`, `jaw`) göz kapağını, kaşı ve gagayı söyler; `chicken.gd` bunları animasyonun üstüne koyar, göz kırpma sürer. Korkunca, kazanınca ve kaybedince tavuk o anın yüzünü gösterir.
+- **Yüzler** `bake_faces` içindedir. Emoji gibi ifadeler değil, farklı insanlardır (Berkan, 2 Ocak 2027): Dede, Pala Usta, Nine, Profesör, Çilli Kız, Korsan, Diva ve Rock Yıldızı satılıktır, "Kendi Yüzü" herkesindir. Gaga burun olarak kalır. Kimlikleri eski ifadelerinkidir (`happy`, `angry`…), böylece alınmış olanlar geçerli kalır. Sahnenin kökündeki işaretler (`open`, `mood`, `lift`, `jaw`, `lid`) göz kapağını, kaşı, gagayı ve göz kapağının rengini söyler; `jaw`, `brow_l`, `brow_r` ve `comb` adlı çocuklar başın aynı adlı parçasıyla oynar (ibiğe bağlı saç şapkanın altında gizlenir); `chicken.gd` bunları animasyonun üstüne koyar, göz kırpma sürer. Korkunca, kazanınca ve kaybedince tavuk o anın yüzünü gösterir.
 - **Desenli fularlar** `bake_cloths` içindeki kumaşlardan yapılır (`models/cloth_*.res`). Yeni desen orada bir satırdır. Ülke bayrakları `flag` içindedir: Türkiye, Azerbaycan, Almanya, Fransa, İtalya, İspanya, Birleşik Krallık, Brezilya, Arjantin, Japonya, ABD, Kanada, Hollanda, Belçika, İsviçre, İsveç, Fas, Pakistan. Gökkuşağı renkli eşya yapılmaz (Berkan, 29 Aralık 2026).
 - Mağazada ve **Tavuğum**'da küçük resim eşyanın yuvasına göre çekilir (`Face.aim`): tavuk boydan, yüz, şapka ve fular yakından. Mağaza her seferinde tek bir türü çizer, çünkü her resim için bir tavuk hazırlanır.
 - Şapkalar bir kez yapılır, bu şartlara uyan her tavuğa takılır. Büyük kafalı bir tavuk için ölçek, bağlantı noktasında ayarlanır.
@@ -129,7 +129,7 @@ Görünüm oyuncak bloklarına benzer: kalın çerçeve, altta dudak, üstte par
 - **Düğmeler:** dolu ana renk o ekrandaki asıl iştir ve ekranda tektir; açık renk ikinci iştir (`Second`); gri kullanılamaz; kırmızı geri alınamaz (`Danger`).
 - **Ana menü:** maç türü sekmeleri ve tek bir OYNA. Hesabı olmayanda Bot seçili gelir, böylece hemen oynanır. Tavuğa dokununca sevinir, parmakla döner.
 - **Alt çubuk:** Mağaza, Tavuğum, Ana menü, Sıralama, Ayarlar.
-- **Tavuk ve çiftlik** yalnızca ana menüde, Tavuğum'da ve maçta çizilir (Berkan, 2 Ocak 2027): en ağır iş odur. Mağaza ve sıralama bütün ekranı kaplar; öteki ekranların arkası düz renktir (`show_world`).
+- **Tavuk ve çiftlik** yalnızca ana menüde, Tavuğum'da ve maçta çizilir (Berkan, 2 Ocak 2027): en ağır iş odur. Öteki ekranların hepsi kendi başına sayfadır: kendi başlığı ve düz zemini vardır, arkasında hiçbir şey çizilmez ve kımıldamaz (`show_world`), bir şey değişmedikçe sayfa da yeniden çizilmez.
 - **Maç geçmişi** (Ayarlar): son 50 maç. Bota karşı oynananlar telefonda (`Online.history`), ötekiler sunucuda durur.
 - **Maç:** üstte raunt ve boss, altında iki oyuncu: kazanılan rauntlar yumurtayla, kalan hamle ayak iziyle. Süre sırası gelenin resminin çevresinde azalır, son 3 saniyede kızarır. Kural şeridi ilk 3 maçta ya da **?** ile görünür. Online maçtan çıkarken sorulur.
 - Oyunda ekrandaki ad **Flap Trap**'tir. Android'de de iPhone'da da kimliği `com.berkanyldrim.flaptrap`'tir. Mağazada yayımlandıktan sonra değiştirilemez.
@@ -150,7 +150,7 @@ Uygulama Compatibility (OpenGL) ile çizer. [Godot'nun listesine](https://github
 | Başlık | Nasıl yapıldı |
 |---|---|
 | Texture | Ahşap, boyalı tahta, çatı, çim, ağaç kabuğu ve saman gerçek yüzey fotoğraflarından gelir (`app/textures`); taş ve tüy `app/tools/bake.gd` içinde üretilir |
-| Shadow | Tek güneş gölgesi ve SSAO; çalı, ot ve tüylerin dibi köşe renkleriyle, eşyaların altındaki çim `ground.res` ile koyulaşır |
+| Shadow | Tek güneş gölgesi; çalı, ot ve tüylerin dibi köşe renkleriyle, eşyaların altındaki çim `ground.res` ile koyulaşır |
 | Normal map | Bütün bu yüzeyler |
 | Subsurface scattering | Yerine `backlight` ve kenar ışığı: yaprak, tüy, kumaş |
 | Planar reflection, water caustics | Su kalkınca ikisi de kaldırıldı |
@@ -158,17 +158,17 @@ Uygulama Compatibility (OpenGL) ile çizer. [Godot'nun listesine](https://github
 | Volumetric fog | Yerine saydam ışık huzmeleri (`shafts.gdshader`) ve uzaklık sisi |
 | Emissive bloom | `Environment` parlaması; 1'den parlak renkler parlar: kurbağanın atlayış yolu, fenerler |
 
-120 karenin ortalaması art arda iki kez saniyede 55 karenin altında kalırsa `main.gd` SSAO, parlama ve huzmeleri kapatır; 40'ın altında kalırsa çözünürlüğü de azaltır. Bulduğu seviyeyi bir hafta hatırlar, böylece yavaş bir telefon her açılışta yeniden takılmaz.
+120 karenin ortalaması art arda iki kez saniyede 55 karenin altında kalırsa `main.gd` parlama ve huzmeleri kapatır; 40'ın altında kalırsa çözünürlüğü de azaltır. Bulduğu seviyeyi bir hafta hatırlar, böylece yavaş bir telefon her açılışta yeniden takılmaz.
 
 **Eski telefonlar için** (28-29 Aralık 2026):
 
 - `bake.gd` her modeli kaydederken `lighten` ile hafifletir: aynı malzemeli hareketsiz parçalar birleşir ve her ağın daha az üçgenli halleri eklenir. Godot, fark 2 pikselin altındaysa sadesini çizer (`mesh_lod/lod_change/threshold_pixels`).
 - Ot, çiçek, çalı ve ağaçlar çimin 7 birimlik parçalarına bölünür (`patches`); ekranın dışındaki parça çizilmez.
 - VS ekranı açıkken arkasındaki dünya çizilmez. iPhone'da o oturumun ilk maçı bunun dışındadır: maça özgü türler orada hazırlanır (`arm`, `Paints.LATE`), çünkü iPhone'un OpenGL'i hazırlananı saklamıyor görünüyor ve her açılış ilk açılış gibi sürüyor (telefonda ölçülmedi).
-- **Açılış** (Galaxy A07'de ilk açılışta 30, ilk maçta 25-30 saniye donma görüldü, 29 Aralık 2026): telefon her malzeme türünün gölgelendiricisini ilk gördüğünde derler ve bu sırada durur. Bu yüzden oyun `boot.tscn` ile açılır: oyunun adı ve bir çubuk görünürken bütün türler tek tek hazırlanır (`main.gd` içinde `prepare`), "oyna"ya veya hamleye iş kalmaz. Telefon sonucu saklar; uzun bekleme yalnızca kurulumdan ve güncellemeden sonradır.
+- **Açılış** (Galaxy A07'de ilk açılışta 30, ilk maçta 25-30 saniye donma görüldü, 29 Aralık 2026): telefon her malzeme türünün gölgelendiricisini ilk gördüğünde derler ve bu sırada durur. Bu yüzden oyun `boot.tscn` ile açılır: çiftliğin resmi (`icons/boot.png`, `tools/cover.gd`) ve bir çubuk görünürken bütün türler tek tek hazırlanır (`main.gd` içinde `prepare`), "oyna"ya veya hamleye iş kalmaz. Telefon sonucu saklar; uzun bekleme yalnızca kurulumdan ve güncellemeden sonradır. Telefonun ve Godot'nun açılış ekranı da aynı resimdir, böylece renk değişmez.
 - 3D her şey `paints.gd` içindeki 16 malzeme türünden birini kullanır (`Paints.KINDS`). Yeni bir özellik karışımı yeni bir tür demektir ve eski telefonda saniyeler sürer; `bake.gd` malzemeleri türlerine uydurur, `tests/check.gd` yabancı tür bulursa hata verir.
 - Küçük parçalar (`SPECK`) ve çerçevenin içindeki tahtalar gölge düşürmez, dönmemiş dokulu parçalar da birleşir: maçta çizim sayısı yaklaşık beşte bir azaldı.
-- Her telefon kendi hızına göre ayarlanır (`keep_up`, `ease_off`; sınırlar `LIMITS`): 55 karenin altında parlama, köşe gölgesi ve ışık huzmeleri kapanır; 40'ın altında çözünürlük iki adımda %64'e iner; hâlâ 30'un altındaysa gölgeler bir sonraki açılışta kalkar. Sonuç saklanır, haftada bir bir adım geri denenir.
+- Her telefon kendi hızına göre ayarlanır (`keep_up`, `ease_off`; sınırlar `LIMITS`): 55 karenin altında parlama ve ışık huzmeleri kapanır; 40'ın altında çözünürlük iki adımda %64'e iner; hâlâ 30'un altındaysa gölgeler bir sonraki açılışta kalkar. Sonuç saklanır, haftada bir bir adım geri denenir.
 - 100 Hz ve üstü ekranda oyun ekran hızının yarısında çalışır (120 yerine 60): güçlü telefon boşuna ısınmasın.
 - Sonraki açılışlarda telefon hazır olduğundan türler ikişer, dörder, sekizer geçilir (`Paints.pace`).
 - Yuvarlak tavuk resimleri kare başına bir tane çizilir, sonra saklanır (`Face._drawn`): aynı resim ikinci kez çizilmez.
@@ -228,7 +228,7 @@ Karar 25 Aralık 2026'da verildi. Cüzdan, Ekmek kırıntısı, mağaza ekranı,
 
 - **İki para:** *Ekmek kırıntısı* (oyun parası) oynayarak ve ödüllü reklamla kazanılır. *İnci* (özel para) yalnızca gerçek parayla satılır.
 - **Kazanç:** kazanan 20, kaybeden 8 Ekmek kırıntısı alır, 24 saatte en çok 300. Maçı bırakan ya da süresi üç kez dolan almaz. Sayılmayan maç (bkz. Oyuncu ve ligler) kazandırmaz. Online'da gelen bota karşı da kazanılır; menüdeki bot maçı telefonda oynandığı için kazandırmaz. Sayılar `config/cosmetics.json` içinde, `earn` altındadır.
-- **Kozmetikler** İnci ile alınır, satılık VS arka planları dahil. 5 tavuk 200 ile 350, 6 renk 80 ile 150, 6 yüz ifadesi 60 ile 120, 14 şapka 60 ile 200, 8 desenli ve 18 bayraklı fular ile papyon, çan ve madalya 40 ile 120, 16 VS arka planı 80 ile 150 İnci. Birkaç basit eşya Ekmek kırıntısıyla alınır: dokuz tavuk rengi (300 ile 600) ile gülen ve sinirli yüz (300). Her eşyanın para birimi (`currency`) ve fiyatı (`price`) `config/cosmetics.json` içinde durur; İnci fiyatları satış başlayana kadar taslaktır. Dosya değişince uygulamadaki kopyası da değişir ve sunucu yeniden başlatılır.
+- **Kozmetikler** İnci ile alınır, satılık VS arka planları dahil. 5 tavuk 200 ile 350, 6 renk 80 ile 150, 6 yüz 60 ile 120, 14 şapka 60 ile 200, 8 desenli ve 18 bayraklı fular ile papyon, çan ve madalya 40 ile 120, 16 VS arka planı 80 ile 150 İnci. Birkaç basit eşya Ekmek kırıntısıyla alınır: dokuz tavuk rengi (300 ile 600) ile Dede ve Pala Usta yüzleri (300). Her eşyanın para birimi (`currency`) ve fiyatı (`price`) `config/cosmetics.json` içinde durur; İnci fiyatları satış başlayana kadar taslaktır. Dosya değişince uygulamadaki kopyası da değişir ve sunucu yeniden başlatılır.
 - **Ödüllü reklam:** oyuncu isterse izler, Ekmek kırıntısı alır. Video başına 25, 24 saatte en çok 5 video (öneri, onay bekliyor).
 - **Geçiş reklamı:** 5 maçta bir, yalnızca maç bittikten sonra. Bota karşı maç da sayılır. Sayı sunucu ayarıdır, sürüm çıkmadan değişir.
 - **İnci paketleri:** 100, 250, 550 ve 1200 İnci (`packs`). Türk lirası fiyatı mağazalarda belirlenir; önerilen 29,99, 69,99, 139,99 ve 279,99 ₺ (onay bekliyor).

@@ -295,8 +295,10 @@ func looks() -> void:
 		check(ResourceLoader.exists(path), "missing " + path)
 		if item.slot == "face":
 			var face: Node = load(path).instantiate()
-			for key in ["open", "mood", "lift", "jaw"]:
+			for key in ["open", "mood", "lift", "jaw", "lid"]:
 				check(face.has_meta(key), "the face %s needs %s" % [item.id, key])
+			for part in face.get_children():
+				check(part is MeshInstance3D or String(part.name) in ["jaw", "brow_l", "brow_r", "comb"], "%s has %s, which no head has" % [item.id, part.name])
 			face.free()
 		if item.slot != "chicken":
 			continue
@@ -322,6 +324,8 @@ func looks() -> void:
 		chicken.wear({"color": "dalmatian", "face": id})
 		chicken.find_child("AnimationPlayer", true, false).advance(.1)
 		brows[id] = chicken.find_child("brow_r", true, false).rotation.z
+		var brow := chicken.find_child("brow_r", true, false)
+		check(brow.get_child(0).visible == (id == "none"), "the brows of %s take the place of the chicken's" % id)
 		var spotted := chicken.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool:
 			var skin := m.get_surface_override_material(0) as ShaderMaterial
 			return skin and skin.get_shader_parameter("spotted") == 1.0)

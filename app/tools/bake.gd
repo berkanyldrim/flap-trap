@@ -20,6 +20,10 @@ func _init() -> void:
 		DirAccess.make_dir_recursive_absolute("res://" + d)
 	bake_textures()
 	ball = sphere(1, 24, 12)
+	if "faces" in OS.get_cmdline_user_args():
+		bake_faces()
+		quit()
+		return
 	bake_chicken()
 	bake_hats()
 	for s in [["scarf_blue", "4a97f0"], ["scarf_red", "f2524a"]]:
@@ -1276,54 +1280,167 @@ func on_head(a: float, h: float, off := .0, size := Vector3.ONE) -> Transform3D:
 	return Transform3D(Basis(side, out.cross(side), out) * Basis.from_scale(size), axis + way * lo + out * off)
 
 
-## Expressions. Each holds how the eyes, brows and beak rest (Chicken._express) and
-## what lies on the face. Pairs are the left and the right side.
+## A face that turns the chicken into someone else. Each holds how the eyes, brows
+## and beak rest (Chicken._express), and the colour of its eyelids. Its children
+## lie on the head; those named like a part of the head move with that part.
+## Pairs are the left and the right side.
 func bake_faces() -> void:
 	var small := sphere(1, 14, 7)
-	var blush := []
-	var cheeks := []
-	for s: int in [-1, 1]:
-		blush.append([coloured(small, "ff8f94"), on_head(s * .92, -.075, -.0075, Vector3(.055, .034, .012))])
-		cheeks.append(place(Vector3(s * .142, .05, .243), Vector3(-.1, s * .4, 0)) * place(Vector3(0, -.118, .012), Vector3.ZERO, Vector3(.112, .075, .062)))
-	var drop := blob(func(p: Vector3) -> float: return cone(p, Vector3(0, -.3, 0), Vector3(0, .8, 0), .5, .03), 16)
-	var heart := blob(func(p: Vector3) -> float:
-		p.z *= 2.2
-		return smin(cone(p, Vector3(-.4, .34, 0), Vector3(0, -.72, 0), .5, .08), cone(p, Vector3(.4, .34, 0), Vector3(0, -.72, 0), .5, .08), .06), 26)
-	var eye := func(s: int, off: float, size: Vector3) -> Transform3D: return place(Vector3(s * .142, .05, .243), Vector3(-.1, s * .4, 0)) * place(Vector3(-s * .012, -.004, off), Vector3.ZERO, size)
-	var make := func(id: String, open: Vector2, mood: Vector2, lift: Vector2, jaw: float, parts: Array, puffed := []) -> void:
+	# A point on the left or the right eye: across (to the outside), up, and out of the face.
+	var at_eye := func(s: int, x: float, y: float, out: float) -> Vector3:
+		return place(Vector3(s * .142, .05, .243), Vector3(-.1, s * .4, 0)) * Vector3(s * x, y, out)
+	# Bare skin round the eyes and the beak; its edge dives under the feathers.
+	var skin := func(color: String, blush: String) -> Array:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for r in 11:
+			for c in 41:
+				var k := r / 10.0
+				var a := TAU * c / 40
+				var way := Vector2(signf(cos(a)) * pow(absf(cos(a)), .8), signf(sin(a)) * pow(absf(sin(a)), .8)) * k
+				var on := on_head(way.x * 1.5, .015 + way.y * .225, lerpf(.012, -.02, smoothstep(.86, 1, k)))
+				st.set_normal(on.basis.z.normalized())
+				st.add_vertex(on.origin)
+		grid(st, 10, 40)
+		var parts := [[coloured(st.commit(), color, .05), Transform3D.IDENTITY]]
+		for s: int in [-1, 1]:
+			parts.append([coloured(small, blush), on_head(s * .86, -.085, .004, Vector3(.062, .038, .01))])
+		return parts
+	# Locks of hair where `long` is above 0.
+	var hair := func(color: String, count: int, flow: Callable, long: Callable, curl := .0) -> Array:
+		var locks := cover(head_shape, count, flow, long, curl)
+		for l in locks:
+			l[0] += l[2] * .02
+			l[6] = Color(color) * l[6] * lerpf(.8, 1, smoothstep(-.2, .2, l[0].y))
+			l[6].a = .08
+		return locks
+	var combed := func(p: Vector3) -> Vector3: return Vector3(p.x * 1.2, -.9, -.5)
+	# Round the face, from the forehead to the neck: how far it comes forward.
+	var around := func(p: Vector3, front: float, low: float) -> bool:
+		return p.y > low and (p.z < front or p.y > .225)
+	# A tuft that gets thin towards its end: half a moustache, a brow, a curl.
+	var tuft := func(points: Array, color: String, gloss := .1) -> Array: # points: [place, radius]
+		var mid: Vector3 = points[0][0].lerp(points[-1][0], .5)
+		var shape := func(p: Vector3) -> float:
+			var d := 9.0
+			for i in points.size() - 1:
+				d = smin(d, cone(p + mid, points[i][0], points[i + 1][0], points[i][1], points[i + 1][1]), .02)
+			return d
+		return [coloured(blob(shape, 22), color, gloss, Color(color).darkened(.3).to_html(false)), place(mid)]
+	var both := func(points: Array, color: String, gloss := .1) -> Array:
+		return [-1, 1].map(func(s: int) -> Array: return tuft.call(points.map(func(p: Array) -> Array: return [p[0] * Vector3(s, 1, 1), p[1]]), color, gloss))
+	# Glasses: the frame is a ring that is round or, with `square`, nearly a box.
+	var glasses := func(color: String, size: Vector2, thick: float, square := 1.0, low := .0) -> Array:
+		var parts := []
+		for s: int in [-1, 1]:
+			var ring := range(21).map(func(i: int) -> Vector3:
+				var a := TAU * i / 20
+				return at_eye.call(s, signf(cos(a)) * pow(absf(cos(a)), square) * size.x, signf(sin(a)) * pow(absf(sin(a)), square) * size.y - low, .068))
+			parts += cord(ring, thick, color, .6)
+			parts += cord([at_eye.call(s, size.x, .01 - low, .066), Vector3(s * .335, .06, .1), Vector3(s * .345, .05, -.02)], thick, color, .6)
+		parts += cord([at_eye.call(-1, -size.x, .01 - low, .068), Vector3(0, .085 - low, .345), at_eye.call(1, -size.x, .01 - low, .068)], thick, color, .6)
+		return parts
+	# brow: [thickness, colour]. lid: the colour of the eyelids. own: parts by the piece of the head they move with.
+	var make := func(id: String, open: Vector2, mood: Vector2, lift: Vector2, jaw: float, lid: String, brow: Array, parts: Array, locks: Array, own := {}) -> void:
 		var root := group(null, id)
-		for m in [["open", open], ["mood", mood], ["lift", lift], ["jaw", jaw]]:
+		for m in [["open", open], ["mood", mood], ["lift", lift], ["jaw", jaw], ["lid", Color(lid)]]:
 			root.set_meta(m[0], m[1])
-		if parts:
-			add(root, join(parts), painted("", "", 0, id == "cool", .1)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if puffed: # raised cheeks in the chicken's own colour
-			add(group(root, "lid"), join(puffed.map(func(t: Transform3D) -> Array: return [coloured(small, "fff4e8"), t])), painted("body", "", 0, true, .1)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add(root, join(parts), painted("", "", 0, false, .06)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if locks:
+			add(root, feathers(locks, .25, true), painted("", "lock", .35)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for s: int in [-1, 1]:
+			own["brow_" + ("l" if s < 0 else "r")] = [tuft.call([[Vector3(-s * .075, -.006, .012), brow[0] * .8], [Vector3(s * .01, .008, .012), brow[0]], [Vector3(s * .085, -.012, -.022), brow[0] * .45]], brow[1])]
+		for part: String in own:
+			add(group(root, part), join(own[part]), painted("", "", 0, false, .06)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		save_scene(root, "cosmetics/face/" + id)
+	var usual := Vector2(1, 1)
+	var none := Vector2.ZERO
 
-	make.call("happy", Vector2(1, 1), Vector2(-.35, -.35), Vector2(.025, .025), .9, blush, cheeks)
-	var vein := []
-	for i in 4: # the mark of anger from the comics
-		var turn := on_head(-1.0, .15, .012) * Transform3D(Basis(Vector3.BACK, TAU * i / 4).scaled(Vector3.ONE * 1.25), Vector3.ZERO)
-		for part in cord([Vector3(.012, .052, 0), Vector3(.016, .016, .004), Vector3(.052, .012, 0)], .0085, "e01f2d", .3):
-			vein.append([part[0], turn * part[1]])
+	# Grandpa: bald, with a long white beard.
+	var white := "f4f1ec"
+	var beard := [tuft.call([[Vector3(0, -.2, .27), .1], [Vector3(0, -.34, .3), .09], [Vector3(0, -.47, .3), .035]], white)]
+	beard += both.call([[Vector3(.3, .0, .13), .045], [Vector3(.27, -.13, .2), .07], [Vector3(.13, -.25, .28), .09], [Vector3(.05, -.38, .3), .06]], white)
+	beard += both.call([[Vector3(.04, -.1, .36), .035], [Vector3(.13, -.13, .345), .042], [Vector3(.21, -.18, .3), .02]], "ffffff")
+	make.call("happy", Vector2(.86, .86), Vector2(-.3, -.3), Vector2(.02, .02), .5, "ecc09c", [.03, "ffffff"], skin.call("f6cfae", "f2a08c") + beard,
+		hair.call(white, 170, combed, func(p: Vector3) -> float: return .13 if p.y < .14 and p.y > -.15 and p.z < .09 else 0.0))
+
+	# The master: one dark brow, a stubbly chin and a moustache that curls up.
+	var black := "5e463a"
+	var pala: Array = both.call([[Vector3(.03, -.09, .365), .032], [Vector3(.12, -.115, .36), .042], [Vector3(.22, -.1, .305), .028], [Vector3(.285, -.03, .24), .016], [Vector3(.27, .01, .25), .006]], black, .35)
+	make.call("angry", Vector2(.8, .8), Vector2(1.6, 1.6), Vector2(-.008, -.008), .2, "d09a72", [.034, black], skin.call("e6b48f", "d98f74") + pala + [tuft.call([[Vector3(-.06, .175, .28), .014], [Vector3(.06, .175, .28), .014]], black)],
+		hair.call(black, 260, combed, func(p: Vector3) -> float: return .13 if around.call(p, .1, -.12) else 0.0))
+
+	# Grandma: grey curls and a bun, glasses low on the beak.
+	var grey := "c9c6d2"
+	var curls := []
+	for i in 26:
+		var a := lerpf(-2.5, 2.5, (i % 13) / 12.0)
+		var h := (.2 if i < 13 else .1) + .07 * cos(a) * float(i < 13)
+		if i >= 13 and absf(a) < 1.15:
+			continue
+		curls.append([coloured(small, grey if i % 2 else "dedbe4", .12, "8f8b9c"), on_head(a, h, .012, Vector3(.062, .058, .045))])
+	curls.append([coloured(small, grey, .12, "8f8b9c"), place(Vector3(0, .3, -.17), Vector3.ZERO, Vector3(.14, .12, .13))])
+	make.call("sleepy", Vector2(.62, .62), Vector2(-.45, -.45), Vector2(.015, .015), .3, "e2aebb", [.013, "a7a2b0"], skin.call("f8d6c0", "f58f98") + curls + glasses.call("c8963c", Vector2(.1, .07), .009, 1.0, .05),
+		hair.call(grey, 170, combed, func(p: Vector3) -> float: return .12 if p.z < .09 and p.y > -.16 else 0.0))
+
+	# The professor: hair on end, round glasses, a grey moustache.
+	make.call("wow", Vector2(1.12, 1.12), Vector2(-.2, -.2), Vector2(.03, .03), .6, "e5b893", [.03, "e9e7ea"], skin.call("f5cda9", "eda088") + glasses.call("2f2b36", Vector2(.128, .128), .013)
+		+ both.call([[Vector3(.03, -.09, .36), .036], [Vector3(.12, -.13, .35), .045], [Vector3(.19, -.18, .31), .025]], "d9d6dc"),
+		hair.call("eeecef", 260, func(p: Vector3) -> Vector3: return Vector3(p.x * 4, .5 + p.y * 2, -.6), func(p: Vector3) -> float: return .25 if p.z < .1 and p.y > -.08 and (absf(p.x) > .1 or p.y > .1) else 0.0, -.25))
+
+	# The girl with freckles: ginger plaits with ribbons.
+	var ginger := "e0702a"
+	var plaits := []
 	for s: int in [-1, 1]:
-		vein.append([coloured(small, "f0584c"), on_head(s * .95, -.07, -.0075, Vector3(.06, .04, .012))])
-	make.call("angry", Vector2(.78, .78), Vector2(1.75, 1.75), Vector2(-.012, -.012), .12, vein)
-	make.call("sleepy", Vector2(.52, .52), Vector2(-.1, -.1), Vector2(.0, .0), .1, [[coloured(small, "bfe9ff", .9), place(Vector3(.062, -.035, .375), Vector3.ZERO, Vector3(.05, .054, .05))]])
-	make.call("wow", Vector2(1.22, 1.22), Vector2(-.3, -.3), Vector2(.05, .05), 1.0, [[coloured(drop, "7fd0ff", .8), on_head(-1.15, .1, .014, Vector3(.042, .062, .024))]])
-	var tears := []
+		for i in 5:
+			var big := .066 - .005 * i
+			plaits.append([coloured(small, ginger if i % 2 else "ee8a3c", .15, "a8481a"), place(Vector3(s * (.335 + .02 * sin(i * 1.3)), -.06 - .078 * i, .06 + .012 * i), Vector3(0, 0, s * .5 * (1 if i % 2 else -1)), Vector3(big, big * .9, big))])
+		for k: int in [-1, 1]:
+			plaits.append([coloured(small, "31b6a6", .3, "1a7d72"), place(Vector3(s * .35 + k * .045, -.4, .12), Vector3(0, 0, k * .5), Vector3(.05, .03, .022))])
+		plaits.append([coloured(small, ginger, .15, "a8481a"), place(Vector3(s * .35, -.45, .12), Vector3.ZERO, Vector3(.034, .055, .034))])
+		for f in [[.72, -.055], [.86, -.03], [.98, -.06], [.8, -.1], [.94, -.105]]:
+			plaits.append([coloured(small, "b8683c"), on_head(s * f[0], f[1], .013, Vector3(.0095, .0095, .004))])
+	make.call("cry", Vector2(1.06, 1.06), Vector2(-.75, -.75), Vector2(.02, .02), .7, "efbd9c", [.016, "b4521c"], skin.call("fbd9bf", "f79a88") + plaits,
+		hair.call(ginger, 260, func(p: Vector3) -> Vector3: return Vector3(p.x * 3 + .001, -.5, -.1), func(p: Vector3) -> float: return .13 if around.call(p, .11, -.14) else 0.0))
+
+	# The pirate: a patch on a strap, a scar and a black beard.
+	var patch := []
+	patch.append([coloured(blob(func(p: Vector3) -> float: return smin(ell(p, Vector3(0, .1, 0), Vector3(1, .75, .5)), ell(p, Vector3(0, -.35, 0), Vector3(.7, .65, .45)), .3), 20), "1d1b22", .5), place(at_eye.call(1, 0, 0, .035), Vector3(-.1, .4, 0), Vector3(.13, .13, .08))])
+	for strap in [[[.25, .17], [-.15, .262], [-.5, .25], [-1.1, .17], [-1.7, .1]], [[.85, .14], [1.3, .14], [1.9, .12]]]:
+		patch += cord(strap.map(func(p: Array) -> Vector3: return on_head(p[0], p[1], .03).origin), .011, "1d1b22", .3)
+	patch += cord([on_head(-.78, .0, .012).origin, on_head(-.84, -.06, .013).origin, on_head(-.8, -.125, .012).origin], .008, "b0523e", .1)
+	var rough: Array = both.call([[Vector3(.315, .02, .1), .03], [Vector3(.29, -.12, .17), .055], [Vector3(.16, -.235, .26), .07], [Vector3(.03, -.3, .31), .06]], "58413a") \
+		+ both.call([[Vector3(.03, -.095, .36), .028], [Vector3(.12, -.125, .35), .033], [Vector3(.19, -.19, .305), .018]], "66504a") + [tuft.call([[Vector3(0, -.28, .31), .06], [Vector3(.02, -.4, .31), .012]], "58413a")]
+	make.call("wink", Vector2(.85, 0), Vector2(.9, .9), Vector2(.0, .03), .45, "c08a60", [.026, "58413a"], skin.call("d9a67c", "c97f60") + patch + rough,
+		hair.call("58413a", 240, combed, func(p: Vector3) -> float: return .15 if around.call(p, .1, -.2) else 0.0))
+
+	# The diva: blonde waves, blue eyelids, long lashes and a beauty spot.
+	var gold := "f6c445"
+	var waves := []
 	for s: int in [-1, 1]:
-		tears.append([coloured(drop, "6cc8ff", .9), on_head(s * .56, -.12, .008, Vector3(.034, .06, .02))])
-		tears.append([coloured(small, "8fd8ff", .9), place(Vector3(s * .142, .05, .243), Vector3(-.1, s * .4, 0)) * place(Vector3(0, -.09, .03), Vector3.ZERO, Vector3(.07, .026, .028))])
-	make.call("cry", Vector2(.85, .85), Vector2(-1.3, -1.3), Vector2(.01, .01), .5, tears)
-	make.call("love", Vector2(1, 1), Vector2(-.3, -.3), Vector2(.03, .03), .85, blush + [-1, 1].map(func(s: int) -> Array: return [coloured(heart, "ff2f55", .7, "d0163c"), eye.call(s, .052, Vector3(.078, .084, .034))]))
-	make.call("wink", Vector2(1, 0), Vector2(-.2, .3), Vector2(.03, -.01), .75, blush, [cheeks[1]])
+		for i in 4: # lashes
+			var a := .25 + i * .3
+			waves += cord([at_eye.call(s, sin(a) * .1, cos(a) * .118, .035), at_eye.call(s, sin(a) * .145, cos(a) * .15 + .01, .06)], .007, "1c1420", .2)
+	waves.append([coloured(small, "3a2018"), on_head(.72, -.115, .013, Vector3(.011, .011, .006))])
+	waves.append(tuft.call([[Vector3(-.19, .245, .16), .05], [Vector3(-.03, .285, .2), .065], [Vector3(.17, .22, .215), .05], [Vector3(.27, .12, .17), .025]], "ffd65e", .3))
+	for s: int in [-1, 1]:
+		waves.append([coloured(small, "ffe9a8", .9), place(Vector3(s * .325, -.13, .17), Vector3.ZERO, Vector3.ONE * .026)])
+	make.call("love", Vector2(.8, .8), Vector2(-.15, -.15), Vector2(.03, .03), .5, "6c8fe0", [.012, "8a5a1e"], skin.call("f8cfae", "fb7f8e") + waves,
+		hair.call(gold, 420, func(p: Vector3) -> Vector3: return Vector3(p.x * .6, -1, .25), func(p: Vector3) -> float: return 0.0 if not around.call(p, .13, -.16) else .15 if p.y > .2 else .34, -.12))
+
+	# The rock star: a black quiff, sunglasses and a little beard.
 	var shades := []
 	for s: int in [-1, 1]:
-		shades.append([coloured(blob(func(p: Vector3) -> float: return pow(pow(absf(p.x), 4) + pow(absf(p.y), 4) + pow(absf(p.z), 4), .25) - 1, 20), "26283a", .9), eye.call(s, .062, Vector3(.118, .088, .016))])
-		shades += cord([Vector3(s * .255, .08, .215), Vector3(s * .325, .075, .06)], .012, "26283a", .6)
-	shades += cord([Vector3(-.05, .085, .325), Vector3(0, .095, .335), Vector3(.05, .085, .325)], .013, "26283a", .6)
-	make.call("cool", Vector2(.8, .8), Vector2(.5, -.2), Vector2(.01, .055), .3, shades)
+		shades.append([coloured(blob(func(p: Vector3) -> float: return pow(pow(absf(p.x), 4) + pow(absf(p.y), 4) + pow(absf(p.z), 4), .25) - 1, 20), "1f2030", .95), place(at_eye.call(s, .006, 0, .062), Vector3(-.1, s * .4, 0), Vector3(.122, .09, .016))])
+		shades += cord([Vector3(s * .255, .08, .215), Vector3(s * .335, .075, .06)], .012, "e8b93c", .8)
+	shades += cord([Vector3(-.05, .085, .325), Vector3(0, .095, .335), Vector3(.05, .085, .325)], .013, "e8b93c", .8)
+	var ink := "4a4a60"
+	var quiff := [] # goes under a hat with the comb
+	for q in [[-.13, .0], [-.045, .03], [.045, .045], [.13, .02]]:
+		quiff.append(tuft.call([[Vector3(q[0], -.07, -.04), .06], [Vector3(q[0], .01 + q[1], .1), .07], [Vector3(q[0] * .9 + .02, .06 + q[1], .2), .05], [Vector3(q[0] * .8 + .05, .03 + q[1], .25), .018]], ink, .5))
+	shades += both.call([[Vector3(.31, .1, .1), .035], [Vector3(.325, -.02, .12), .034], [Vector3(.315, -.1, .14), .012]], ink, .2)
+	make.call("cool", Vector2(.8, .8), Vector2(.5, -.2), Vector2(.02, .05), .35, "8a5a3e", [.02, ink], skin.call("a87552", "98583f") + shades,
+		hair.call(ink, 230, func(p: Vector3) -> Vector3: return Vector3(p.x, -.3, -1), func(p: Vector3) -> float: return .13 if around.call(p, .17 if p.y > .06 else .1, -.16) else 0.0), {"comb": quiff})
 
 
 ## Moves every point of a mesh and works out the normals again.

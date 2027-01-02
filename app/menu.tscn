@@ -37,6 +37,10 @@ offset_bottom = -12.0
 mouse_filter = 2
 script = ExtResource("menu")
 
+[node name="Page" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+
 [node name="Sheets" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
 anchors_preset = 15
@@ -52,6 +56,7 @@ mouse_filter = 2
 theme_override_constants/separation = 6
 
 [node name="Logo" type="TextureRect" parent="Sheets/Top"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 66)
 size_flags_horizontal = 3
 mouse_filter = 2
@@ -59,6 +64,16 @@ accessibility_name = "Flap Trap"
 texture = ExtResource("logo")
 expand_mode = 1
 stretch_mode = 4
+
+[node name="Title" type="Label" parent="Sheets/Top"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 54)
+size_flags_horizontal = 3
+theme_type_variation = &"Heavy"
+theme_override_font_sizes/font_size = 28
+vertical_alignment = 1
+text = ""
 
 [node name="Crumbs" type="Button" parent="Sheets/Top"]
 unique_name_in_owner = true
@@ -287,7 +302,7 @@ theme_override_constants/v_separation = 8
 unique_name_in_owner = true
 visible = false
 size_flags_vertical = 3
-theme_type_variation = &"Sheet"
+theme_type_variation = &"Page"
 
 [node name="Box" type="VBoxContainer" parent="Sheets/Shop"]
 theme_override_constants/separation = 7
@@ -334,7 +349,8 @@ text = ""
 [node name="Settings" type="PanelContainer" parent="Sheets"]
 unique_name_in_owner = true
 visible = false
-theme_type_variation = &"Sheet"
+theme_type_variation = &"Page"
+size_flags_vertical = 3
 
 [node name="Box" type="VBoxContainer" parent="Sheets/Settings"]
 theme_override_constants/separation = 8
@@ -441,7 +457,8 @@ text = "Hesabı sil"
 [node name="FriendSheet" type="PanelContainer" parent="Sheets"]
 unique_name_in_owner = true
 visible = false
-theme_type_variation = &"Sheet"
+theme_type_variation = &"Page"
+size_flags_vertical = 3
 
 [node name="Box" type="VBoxContainer" parent="Sheets/FriendSheet"]
 theme_override_constants/separation = 8
@@ -483,9 +500,11 @@ text = "Geri"
 [node name="WaitSheet" type="PanelContainer" parent="Sheets"]
 unique_name_in_owner = true
 visible = false
-theme_type_variation = &"Sheet"
+theme_type_variation = &"Page"
+size_flags_vertical = 3
 
 [node name="Box" type="VBoxContainer" parent="Sheets/WaitSheet"]
+alignment = 1
 theme_override_constants/separation = 8
 
 [node name="WaitTitle" type="Label" parent="Sheets/WaitSheet/Box"]
@@ -523,17 +542,11 @@ text = "Vazgeç"
 [node name="AccountSheet" type="PanelContainer" parent="Sheets"]
 unique_name_in_owner = true
 visible = false
-theme_type_variation = &"Sheet"
+theme_type_variation = &"Page"
+size_flags_vertical = 3
 
 [node name="Box" type="VBoxContainer" parent="Sheets/AccountSheet"]
 theme_override_constants/separation = 8
-
-[node name="AccountTitle" type="Label" parent="Sheets/AccountSheet/Box"]
-unique_name_in_owner = true
-horizontal_alignment = 1
-theme_type_variation = &"Heavy"
-theme_override_font_sizes/font_size = 24
-text = ""
 
 [node name="AccountHint" type="Label" parent="Sheets/AccountSheet/Box"]
 unique_name_in_owner = true
@@ -635,17 +648,10 @@ text = ""
 unique_name_in_owner = true
 visible = false
 size_flags_vertical = 3
-theme_type_variation = &"Sheet"
+theme_type_variation = &"Page"
 
 [node name="Box" type="VBoxContainer" parent="Sheets/Board"]
 theme_override_constants/separation = 8
-
-[node name="BoardTitle" type="Label" parent="Sheets/Board/Box"]
-unique_name_in_owner = true
-theme_type_variation = &"Heavy"
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 24
-text = "Dünya sıralaması"
 
 [node name="BoardNote" type="Label" parent="Sheets/Board/Box"]
 unique_name_in_owner = true

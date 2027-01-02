@@ -85,3 +85,7 @@
 - App: an iPhone keeps none of the prepared effects between starts, so there the start prepares a fifth less: what only a match shows is made ready behind the first VS screen.
 - App: the iPhone app no longer crashes every time it is closed. The AdMob plugin held functions of ours after GDScript was gone.
 - Match history, in the settings: the last 50 matches with the rival, the mode, the result and when. Matches with the bot are kept on the phone, the others come from the new call `GET /v1/matches`. Matches against a bot of the server are now in the `matches` table too, with no id for the bot. Deploy the server before the app.
+- App: the shop, the settings, the ranking, the match history, the friend's room and the account are pages of their own, with a title and a plain ground, instead of panels over the game. Nothing behind them is drawn or moves, and a page is drawn again only when something on it changes.
+- App: the faces are people now instead of emoji-like looks: Grandpa, the Moustached Master, Grandma, the Professor, the Freckled Girl, the Pirate, the Diva and the Rock Star, with skin, hair, beards and glasses of their own. Whoever bought an old look owns the face that took its place; prices are the same.
+- App: it starts with a picture of the farm instead of a green screen, the same one from the tap on the icon until the menu.
+- App: lighter home screen: no more darkening in corners (SSAO), which could not be seen, and shadows only near the chicken.

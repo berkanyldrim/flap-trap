@@ -187,12 +187,18 @@ func show_menu() -> void:
 
 
 ## The world is the heaviest thing to draw: it rests behind the VS screen and
-## the sheets that show no chicken.
+## the pages of the menu, where nothing in it moves either.
 func show_world() -> void:
 	var waits := versus.visible and mode != "" and not _kept # its first match is made ready there
 	if _begun and waits:
 		arm()
 	get_viewport().disable_3d = _begun and not waits and (versus.visible or not mode and not menu.shows_chicken())
+	var page := _begun and not mode and not menu.shows_chicken()
+	for thing: Node in [board, boss, stage, $Garden, $Extra, $Motes] + chickens:
+		thing.process_mode = PROCESS_MODE_DISABLED if page else PROCESS_MODE_INHERIT
+	$Vignette.visible = not page
+	$Sun.directional_shadow_max_distance = 26.0 if mode else 9.0 # the menu looks at one chicken from near
+	OS.low_processor_usage_mode = page # a page is drawn again only when something on it changes
 	if not mode:
 		RenderingServer.set_default_clear_color($Air.environment.background_color)
 
@@ -1099,7 +1105,6 @@ func ease_off() -> void:
 	_slow += 1
 	match _slow:
 		1:
-			$Air.environment.ssao_enabled = false
 			$Air.environment.glow_enabled = false
 			$Shafts.hide()
 			$Motes.hide()
@@ -1136,8 +1141,8 @@ func fit() -> void:
 
 	if not mode: # the player's chicken, whole, in the space that the menu leaves
 		var room := menu.free_space()
-		if room.size.y < 60:
-			return # the ranking fills the screen
+		if not menu.shows_chicken() or room.size.y < 60: # or not laid out yet
+			return
 		camera.fov = 42
 		var unit := 2 * tan(deg_to_rad(21)) / view.y # at a distance of 1
 		var away := maxf(1.64 / (unit * room.size.y), 1.75 / (unit * view.x))

@@ -26,9 +26,9 @@ config/name="Flap Trap"
 run/main_scene="res://boot.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://icon.png"
-boot_splash/bg_color=Color(0.475, 0.776, 0.31, 1)
+boot_splash/bg_color=Color(0.475, 0.765, 0.902, 1)
 boot_splash/image="res://icons/boot.png"
-boot_splash/stretch_mode=2
+boot_splash/stretch_mode=4
 
 [autoload]
 

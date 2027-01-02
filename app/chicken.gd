@@ -64,7 +64,15 @@ func wear(loadout: Dictionary) -> void:
 	_comb = model.find_child("comb")
 	if on.face != "none":
 		_face = load(scene_path("face", on.face)).instantiate()
-		model.find_child("head").add_child(_face)
+		var head := model.find_child("head")
+		head.add_child(_face)
+		for part in _face.get_children():
+			if part is MeshInstance3D: # lies on the head
+				continue
+			var under := head.get_node(NodePath(part.name))
+			if part.name.begins_with("brow"): # in place of the chicken's own
+				under.get_child(0).hide()
+			part.reparent(under, false)
 		_mood = 1
 		_anim.mixer_applied.connect(_express.bind(model.find_child("head")))
 	for slot in ["hat", "neck"]:
@@ -113,17 +121,19 @@ func wear(loadout: Dictionary) -> void:
 ## A chicken model wears shaders/plumage.gdshader; its outline follows the colour.
 func _paint(model: Node, colors: Dictionary, spot: String) -> void:
 	_flight.clear()
-	for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false): # the raised cheeks of a face too
+	for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		var skin := m.mesh.surface_get_material(0) as ShaderMaterial
 		if not skin or not colors.has(skin.resource_name):
 			continue
 		var called := skin.resource_name
+		var on_eye := m.get_parent().name == "lid"
+		var tone: Color = _face.get_meta("lid") if on_eye and _face else colors[called]
 		skin = skin.duplicate()
-		skin.set_shader_parameter("tint", colors[called])
+		skin.set_shader_parameter("tint", tone)
 		if skin.next_pass:
 			skin.next_pass = skin.next_pass.duplicate()
-			skin.next_pass.set_shader_parameter("tint", colors[called])
-		if spot and called == "body" and m.get_parent().name != "lid":
+			skin.next_pass.set_shader_parameter("tint", tone)
+		if spot and called == "body" and not on_eye:
 			skin.set_shader_parameter("spot", Color(spot))
 			skin.set_shader_parameter("spotted", 1.0)
 		if called == "flight":

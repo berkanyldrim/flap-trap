@@ -1,8 +1,9 @@
 class_name Menu
 extends Control
 ## Everything outside a match: the ways to play, the wardrobe, the shop, the
-## settings, the account, the leaderboard and the wait for a rival. One sheet is
-## open at a time; the bar at the bottom leads to five of them.
+## settings, the account, the leaderboard and the wait for a rival. One of them
+## is open at a time; the bar at the bottom leads to five. Only the home screen
+## and the wardrobe lie over the world: the others are pages of their own.
 
 signal play_bot(level: String)
 signal learn ## how to play
@@ -170,6 +171,8 @@ func _ready() -> void:
 ## The wardrobe leaves more than half of the screen to the chicken.
 func _measure() -> void:
 	%Dress.custom_minimum_size.y = size.y * .41
+	%Page.position = -global_position
+	%Page.size = get_viewport_rect().size
 
 
 func _choose_mode(mode: String) -> void:
@@ -237,7 +240,7 @@ func dressing() -> bool:
 	return %Dress.visible
 
 
-## The other sheets do without the chicken and its farm, which are heavy to draw.
+## The pages do without the chicken and its farm, which are heavy to draw.
 func shows_chicken() -> bool:
 	return %Home.visible or %Dress.visible
 
@@ -280,7 +283,15 @@ func show_sheet(sheet: Control) -> void:
 	for s in [%Home, %Dress, %Settings, %FriendSheet, %WaitSheet, %AccountSheet, %Board, %Shop]:
 		s.visible = s == sheet
 	%Pill.visible = sheet == %Home
-	%Space.visible = sheet not in [%Board, %Shop] # these fill the screen
+	var page := not shows_chicken()
+	%Page.visible = page
+	%Page.color = Look.color("card")
+	%Space.visible = not page
+	%Logo.visible = not page
+	%Title.visible = page
+	%Title.text = {%Shop: "Mağaza", %Settings: "Ayarlar", %FriendSheet: "Arkadaşınla oyna", %WaitSheet: WAYS.get(_seeking, [""])[0]}.get(sheet, "")
+	for purse: Button in [%Crumbs, %Pearls]:
+		purse.visible = not page or sheet == %Shop
 	var tabs := {%Home: %ToHome, %Dress: %ToDress, %Shop: %ToShop, %Board: %ToBoard, %Settings: %ToSettings}
 	%Nav.visible = tabs.has(sheet)
 	for leads: Control in tabs:
@@ -290,7 +301,7 @@ func show_sheet(sheet: Control) -> void:
 		_draw_mode()
 	say("")
 	arranged.emit()
-	if fresh and visible:
+	if fresh and visible and not page:
 		_spring(sheet)
 
 
@@ -341,8 +352,11 @@ func _process(_dt: float) -> void:
 	# Keeps the text fields above the phone's keyboard.
 	if not DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
 		return
-	var px := get_viewport_rect().size.y / DisplayServer.window_get_size().y
-	%Sheets.position.y = -DisplayServer.virtual_keyboard_get_height() * px
+	var high := get_viewport_rect().size.y
+	var keys := DisplayServer.virtual_keyboard_get_height() * high / DisplayServer.window_get_size().y
+	var field := get_viewport().gui_get_focus_owner() as LineEdit
+	var under: float = field.get_global_rect().end.y - %Sheets.position.y if field else 0.0
+	%Sheets.position.y = -maxf(0, under + 70 - (high - keys)) if keys > 0 else 0.0 # the button below it shows too
 
 
 # ---- finding a match ----
@@ -763,7 +777,7 @@ func _account_step(step: String) -> void:
 	_step = step
 	var s: Dictionary = STEPS[step]
 	say("")
-	%AccountTitle.text = s.title
+	%Title.text = s.title
 	%AccountHint.text = s.hint % (Online.profile.username if step == "delete" else %Email.text) if "%s" in s.hint else s.hint
 	%AccountHint.visible = s.hint != ""
 	%Password.text = ""
@@ -919,7 +933,7 @@ func open_leaderboard() -> void:
 func _open_board(title: String) -> void:
 	show_sheet(%Board)
 	_asking += 1
-	%BoardTitle.text = title
+	%Title.text = title
 	for box: Control in [%Rows, %Podium, %Mine]:
 		for c in box.get_children():
 			box.remove_child(c)

@@ -6,7 +6,7 @@ extends Panel
 @export var yaw := .3
 @export var across := 42 ## its size
 ## Where the camera stands to show an item: its height and distance. Others show the head.
-const VIEWS := {"chicken": Vector2(.92, 4.2), "face": Vector2(1.0, 2.1), "hat": Vector2(1.24, 3.2), "neck": Vector2(.78, 2.7)}
+const VIEWS := {"chicken": Vector2(.92, 4.2), "face": Vector2(.96, 2.75), "hat": Vector2(1.24, 3.2), "neck": Vector2(.78, 2.7)}
 static var _drawn := {} ## pictures by what they show, so that a shelf opened again costs nothing
 static var _next := 0 ## the frame that the newest face waits for
 var _wanted := "" ## the picture asked for last
@@ -34,6 +34,8 @@ func aim(slot: String) -> void:
 		$View/Camera.position = Vector3(0, VIEWS[slot].x, VIEWS[slot].y)
 	if slot == "chicken":
 		yaw = .75 # the tail shows
+	elif slot == "face":
+		yaw = .12
 
 
 ## One face a frame: a whole ranking at once would stop the game for a moment.
