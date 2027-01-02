@@ -89,3 +89,4 @@
 - App: the faces are people now instead of emoji-like looks: Grandpa, the Moustached Master, Grandma, the Professor, the Freckled Girl, the Pirate, the Diva and the Rock Star, with skin, hair, beards and glasses of their own. Whoever bought an old look owns the face that took its place; prices are the same.
 - App: it starts with a picture of the farm instead of a green screen, the same one from the tap on the icon until the menu.
 - App: lighter home screen: no more darkening in corners (SSAO), which could not be seen, and shadows only near the chicken.
+- iPhone build: the TestFlight workflow fetches Godot 4.8 for the Mac's own processor; there is no universal download any more.
