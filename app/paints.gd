@@ -14,6 +14,7 @@ const KINDS := [ ## features of a StandardMaterial3D, or a shader
 	"res://shaders/grass.gdshader", "res://shaders/shafts.gdshader", "res://shaders/wave.gdshader", "res://shaders/mark.gdshader",
 	"res://addons/nojoule-energy-shield/shield_web_front.gdshader",
 ]
+const LATE := [5, 9, 10, 13, 14, 15] ## of these, what only a match shows
 const PATCHES := 5 ## so many kinds are also painted on MultiMeshes and particles
 const CASTERS := 9
 const FEATURES := ["shading_mode", "transparency", "blend_mode", "cull_mode", "no_depth_test", "vertex_color_use_as_albedo", "vertex_color_is_srgb",

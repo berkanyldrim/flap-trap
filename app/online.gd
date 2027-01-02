@@ -24,6 +24,7 @@ var token := "" ## of the session; empty when nobody is signed in
 var profile := NOBODY.duplicate(true)
 var agreed := false ## to the rules of the chat
 var matches := 0 ## begun on this phone, against the bot too
+var history: Array = [] ## the last matches with the bot on this phone, the newest first
 var taught := false ## the lesson was finished or skipped
 var unsent := false ## the player changed the profile and the server does not know
 var connected := false ## the last call reached the server
@@ -61,6 +62,11 @@ func _ready() -> void:
 		agreed = saved.get("agreed", false)
 		matches = saved.get("matches", int(profile.played))
 		taught = saved.get("taught", matches > 0)
+		history = saved.get("history", [])
+
+
+func _exit_tree() -> void:
+	Ads.close()
 
 
 func _save() -> void:
@@ -68,11 +74,18 @@ func _save() -> void:
 		return
 	var f := FileAccess.open(ACCOUNT, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"token": token, "profile": profile, "unsent": unsent, "agreed": agreed, "matches": matches, "taught": taught}))
+		f.store_string(JSON.stringify({"token": token, "profile": profile, "unsent": unsent, "agreed": agreed, "matches": matches, "taught": taught, "history": history}))
 
 
 func count_match() -> void:
 	matches += 1
+	_save()
+
+
+## The server does not hear of matches with the bot on this phone.
+func remember(won: bool, level: String) -> void:
+	history.push_front({"mode": "bot", "level": level, "won": won, "at": int(Time.get_unix_time_from_system())})
+	history.resize(mini(history.size(), 50))
 	_save()
 
 
@@ -255,6 +268,7 @@ func _forget() -> void:
 	token = ""
 	unsent = false
 	profile = NOBODY.duplicate(true)
+	history.clear()
 	_save()
 	profile_changed.emit()
 
@@ -337,6 +351,11 @@ func blocks() -> Dictionary:
 
 func unblock(username: String) -> bool:
 	return (await ask(HTTPClient.METHOD_DELETE, "/v1/blocks/" + username.uri_encode())).status == 204
+
+
+## The last matches on the server.
+func played() -> Dictionary:
+	return await ask(HTTPClient.METHOD_GET, "/v1/matches")
 
 
 func leaderboard() -> Dictionary:

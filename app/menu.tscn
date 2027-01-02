@@ -286,6 +286,7 @@ theme_override_constants/v_separation = 8
 [node name="Shop" type="PanelContainer" parent="Sheets"]
 unique_name_in_owner = true
 visible = false
+size_flags_vertical = 3
 theme_type_variation = &"Sheet"
 
 [node name="Box" type="VBoxContainer" parent="Sheets/Shop"]
@@ -397,9 +398,21 @@ theme_type_variation = &"Second"
 theme_override_font_sizes/font_size = 16
 text = "Engellediklerim"
 
-[node name="Learn" type="Button" parent="Sheets/Settings/Box"]
+[node name="More" type="HBoxContainer" parent="Sheets/Settings/Box"]
+theme_override_constants/separation = 8
+
+[node name="History" type="Button" parent="Sheets/Settings/Box/More"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 50)
+size_flags_horizontal = 3
+theme_type_variation = &"Second"
+theme_override_font_sizes/font_size = 16
+text = "Maç geçmişi"
+
+[node name="Learn" type="Button" parent="Sheets/Settings/Box/More"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+size_flags_horizontal = 3
 theme_type_variation = &"Second"
 theme_override_font_sizes/font_size = 16
 text = "Nasıl oynanır?"

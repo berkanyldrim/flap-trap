@@ -111,6 +111,23 @@ func (s *Store) Top(ctx context.Context, n int) ([]Player, error) {
 	})
 }
 
+// Played is a finished match as one of its players sees it.
+type Played struct {
+	Mode  match.Mode `json:"mode"`
+	Won   bool       `json:"won"`
+	Rival string     `json:"rival"` // username, empty for a bot
+	At    int64      `json:"at"`    // Unix seconds
+}
+
+// History lists a player's last n matches, the newest first.
+func (s *Store) History(ctx context.Context, id string, n int) ([]Played, error) {
+	rows, _ := s.db.Query(ctx, `
+		SELECT m.mode, m.winner_id IS NOT DISTINCT FROM $1, coalesce(p.username, ''), extract(epoch FROM m.ended_at)::bigint
+		FROM matches m LEFT JOIN players p ON p.id = CASE WHEN m.winner_id = $1 THEN m.loser_id ELSE m.winner_id END
+		WHERE m.winner_id = $1 OR m.loser_id = $1 ORDER BY m.ended_at DESC LIMIT $2`, id, n)
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[Played])
+}
+
 func (s *Store) Edit(ctx context.Context, id, name string, look cosmetics.Loadout) error {
 	_, err := s.db.Exec(ctx, `UPDATE players SET name = $2, loadout = $3 WHERE id = $1`, id, name, look)
 	return err
@@ -142,9 +159,9 @@ func (s *Store) Record(m match.Ended) (out [2]match.Outcome, err error) {
 			case m.Short:
 				unpaid = match.Short
 			}
-			if _, err := tx.Exec(ctx, `INSERT INTO matches (id, winner_id, loser_id) VALUES ($1, $2, $3)`, m.ID, m.Winner, m.Loser); err != nil {
-				return err
-			}
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO matches (id, winner_id, loser_id, mode) VALUES ($1, nullif($2, ''), nullif($3, ''), $4)`, m.ID, m.Winner, m.Loser, m.Mode); err != nil {
+			return err
 		}
 		for i, id := range [2]string{m.Winner, m.Loser} {
 			if id == "" { // a bot

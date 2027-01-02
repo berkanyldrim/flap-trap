@@ -81,3 +81,7 @@
 - `deploy/push-key.sh` also puts the App Store's and Google Play's purchase keys on the server (docs/STORE.md); Flap Trap has keys of its own.
 - iPhone build: the TestFlight workflow fetches Godot under the name it is published with; the first run stopped there.
 - Godot 4.8 instead of 4.7, also for the iPhone build and its AdMob plugin. `deploy/docker-compose.local.yml` runs the server, its database and a mailbox on your own computer.
+- App: the chicken and its farm are drawn only on the home screen, in the wardrobe and in matches. The shop fills the screen with larger pictures, and it, the ranking and the settings draw about a fifteenth of the triangles they did. Pictures of chickens are kept, so a shelf opened again draws nothing anew, and a tap in the wardrobe no longer draws every tile again.
+- App: an iPhone keeps none of the prepared effects between starts, so there the start prepares a fifth less: what only a match shows is made ready behind the first VS screen.
+- App: the iPhone app no longer crashes every time it is closed. The AdMob plugin held functions of ours after GDScript was gone.
+- Match history, in the settings: the last 50 matches with the rival, the mode, the result and when. Matches with the bot are kept on the phone, the others come from the new call `GET /v1/matches`. Matches against a bot of the server are now in the `matches` table too, with no id for the bot. Deploy the server before the app.

@@ -29,7 +29,7 @@ func run() -> void:
 	main.set_process(false)
 	feed(20, 30)
 	want(0, "nothing counts before boot.gd is done")
-	main._kept.append(PackedScene.new())
+	main._begun = true
 	feed(60, 10)
 	want(0, "60 keeps everything")
 	feed(50, 30)

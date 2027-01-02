@@ -69,6 +69,8 @@ const NOTES := { ## under the shelf, for the chosen item
 	"versus": "Maç başlarken VS ekranında senin yarında görünür.",
 	"ads": "Maç aralarındaki reklamlar bir daha çıkmaz. Kırıntı veren videoları yine izleyebilirsin.",
 }
+const WAYS := {"ranked": ["Dereceli", "trophy"], "online": ["Online", "globe"], "friend": ["Arkadaş", "friends"], "bot": ["Bot", "bot"]} ## name and icon in the history
+const LEVELS := {"easy": "kolay", "medium": "orta", "hard": "zor"}
 const RESEND_MS := 60_000 ## the server sends no second code before
 
 static var _mode := "" ## the way to play that is chosen; stays while the player looks around
@@ -142,6 +144,7 @@ func _ready() -> void:
 		if visible:
 			say(PROBLEMS[wrong] if wrong else "+%d İnci hesabında!" % pearls))
 	%Blocks.pressed.connect(open_blocks)
+	%History.pressed.connect(open_history)
 	%Delete.pressed.connect(func() -> void:
 		show_sheet(%AccountSheet)
 		_account_step("delete"))
@@ -164,10 +167,9 @@ func _ready() -> void:
 			_draw_offer())
 
 
-## The drawers leave more than half of the screen to the chicken.
+## The wardrobe leaves more than half of the screen to the chicken.
 func _measure() -> void:
 	%Dress.custom_minimum_size.y = size.y * .41
-	%Shop.custom_minimum_size.y = size.y * .44
 
 
 func _choose_mode(mode: String) -> void:
@@ -232,7 +234,12 @@ func _refuse(b: Control) -> void:
 
 ## The player is trying looks on.
 func dressing() -> bool:
-	return %Dress.visible or %Shop.visible
+	return %Dress.visible
+
+
+## The other sheets do without the chicken and its farm, which are heavy to draw.
+func shows_chicken() -> bool:
+	return %Home.visible or %Dress.visible
 
 
 func open() -> void:
@@ -273,7 +280,7 @@ func show_sheet(sheet: Control) -> void:
 	for s in [%Home, %Dress, %Settings, %FriendSheet, %WaitSheet, %AccountSheet, %Board, %Shop]:
 		s.visible = s == sheet
 	%Pill.visible = sheet == %Home
-	%Space.visible = sheet != %Board
+	%Space.visible = sheet not in [%Board, %Shop] # these fill the screen
 	var tabs := {%Home: %ToHome, %Dress: %ToDress, %Shop: %ToShop, %Board: %ToBoard, %Settings: %ToSettings}
 	%Nav.visible = tabs.has(sheet)
 	for leads: Control in tabs:
@@ -282,6 +289,7 @@ func show_sheet(sheet: Control) -> void:
 		_draw_card()
 		_draw_mode()
 	say("")
+	arranged.emit()
 	if fresh and visible:
 		_spring(sheet)
 
@@ -295,8 +303,6 @@ func _keep(next: Control) -> void:
 		var called: String = %NameEdit.text.strip_edges()
 		if called and called != Online.profile.name:
 			Online.edit(called, Online.profile.loadout.duplicate())
-	elif %Shop.visible and next != %Shop:
-		look_changed.emit(Online.profile.loadout) # what was only tried on comes off
 
 
 ## A sheet pops open.
@@ -551,7 +557,8 @@ func _add_tile(item: Dictionary, one: ButtonGroup) -> void:
 	tile.pressed.connect(func() -> void:
 		say("")
 		_try_on(item)
-		_draw_wardrobe()
+		if item.slot == "theme": # the tiles change their colours
+			_draw_wardrobe()
 		_preview(item))
 
 
@@ -601,6 +608,12 @@ func _draw_shelf(slot: String) -> void:
 	var chosen: Button
 	for item: Dictionary in items:
 		var tile: Button = preload("res://tile.tscn").instantiate()
+		tile.custom_minimum_size.y = 152
+		var face: Face = tile.get_node("Box/Picture/Face")
+		face.across = 88
+		face.set_anchors_and_offsets_preset(PRESET_CENTER)
+		face.grow_horizontal = GROW_DIRECTION_BOTH
+		face.grow_vertical = GROW_DIRECTION_BOTH
 		%Shelf.add_child(tile)
 		var called := _picture(tile, item)
 		var amount: Label = tile.get_node("Box/Price/Amount")
@@ -656,7 +669,6 @@ func _watched() -> void:
 
 func _choose(item: Dictionary) -> void:
 	_offer = item
-	look_changed.emit(Online.profile.loadout if item.slot in ["pack", "ads"] else _shown(item))
 	_draw_offer()
 	_preview(item)
 
@@ -721,7 +733,6 @@ func _buy() -> void:
 		Online.edit(Online.profile.name, Online.profile.loadout.merged({item.slot: item.id}, true))
 		return
 	if not Online.token:
-		look_changed.emit(Online.profile.loadout)
 		sign_in_first(open_shop.bind(item))
 		return
 	if item.slot == "pack":
@@ -943,6 +954,50 @@ func open_blocks() -> void:
 			if %Board.visible and id == _asking:
 				open_blocks())
 		%Rows.add_child(b)
+
+
+## The player's last matches: the server's, and those with the bot on this phone.
+func open_history() -> void:
+	_open_board("Maç geçmişi")
+	%ToBoard.set_pressed_no_signal(false)
+	%ToSettings.set_pressed_no_signal(true)
+	var id := _asking
+	var all: Array = Online.history.duplicate()
+	var reached := true
+	if Online.token:
+		var res := await Online.played()
+		if not %Board.visible or id != _asking:
+			return
+		reached = res.status == 200
+		if reached:
+			all.append_array(res.body.matches)
+	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at > b.at)
+	%BoardNote.text = "Henüz maçın yok. İlk maçını oyna!" if reached else PROBLEMS.offline
+	%BoardNote.visible = not reached or all.is_empty()
+	for m: Dictionary in all.slice(0, 50):
+		_add_match(m)
+
+
+func _add_match(m: Dictionary) -> void:
+	var row: PanelContainer = preload("res://board_row.tscn").instantiate()
+	%Rows.add_child(row)
+	Look.light_up(row, false)
+	var way: Array = WAYS.get(m.mode, ["Online", "globe"])
+	var line: Node = row.get_node("Row")
+	for unused in ["Place", "Face"]:
+		line.get_node(unused).hide()
+	line.move_child(line.get_node("Badge"), 0)
+	line.get_node("Badge").texture = load("res://icons/%s.svg" % way[1])
+	line.get_node("Badge").self_modulate = Look.ink()
+	var rival: String = m.get("rival", "")
+	line.get_node("Name").text = "%s\n%s · %s" % [rival if rival else "Bot", LEVELS[m.level] if m.has("level") else way[0], ago(m.at)]
+	line.get_node("Points").text = "Kazandın" if m.won else "Kaybettin"
+	line.get_node("Points").add_theme_color_override("font_color", Look.color("good" if m.won else "soft"))
+
+
+static func ago(at: float) -> String:
+	var minutes := int(Time.get_unix_time_from_system() - at) / 60
+	return "az önce" if minutes < 1 else "%d dk önce" % minutes if minutes < 60 else "%d saat önce" % (minutes / 60) if minutes < 1440 else "%d gün önce" % (minutes / 1440)
 
 
 func _add_row(p: Dictionary, to: Control) -> Control:

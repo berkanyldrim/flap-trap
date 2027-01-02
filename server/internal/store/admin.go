@@ -23,7 +23,7 @@ func (s *Store) Counts(ctx context.Context) (c Counts, err error) {
 		SELECT (SELECT count(*) FROM players),
 		       (SELECT count(*) FROM players WHERE created_at > now() - interval '1 day'),
 		       (SELECT count(DISTINCT player_id) FROM sessions WHERE used_at > now() - interval '7 days'),
-		       (SELECT count(*) FROM matches WHERE ended_at > now() - interval '1 day')`).
+		       (SELECT count(*) FROM matches WHERE ended_at > now() - interval '1 day' AND winner_id IS NOT NULL AND loser_id IS NOT NULL)`).
 		Scan(&c.Players, &c.New, &c.Week, &c.Matches)
 	return c, err
 }

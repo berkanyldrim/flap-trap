@@ -129,6 +129,8 @@ Görünüm oyuncak bloklarına benzer: kalın çerçeve, altta dudak, üstte par
 - **Düğmeler:** dolu ana renk o ekrandaki asıl iştir ve ekranda tektir; açık renk ikinci iştir (`Second`); gri kullanılamaz; kırmızı geri alınamaz (`Danger`).
 - **Ana menü:** maç türü sekmeleri ve tek bir OYNA. Hesabı olmayanda Bot seçili gelir, böylece hemen oynanır. Tavuğa dokununca sevinir, parmakla döner.
 - **Alt çubuk:** Mağaza, Tavuğum, Ana menü, Sıralama, Ayarlar.
+- **Tavuk ve çiftlik** yalnızca ana menüde, Tavuğum'da ve maçta çizilir (Berkan, 2 Ocak 2027): en ağır iş odur. Mağaza ve sıralama bütün ekranı kaplar; öteki ekranların arkası düz renktir (`show_world`).
+- **Maç geçmişi** (Ayarlar): son 50 maç. Bota karşı oynananlar telefonda (`Online.history`), ötekiler sunucuda durur.
 - **Maç:** üstte raunt ve boss, altında iki oyuncu: kazanılan rauntlar yumurtayla, kalan hamle ayak iziyle. Süre sırası gelenin resminin çevresinde azalır, son 3 saniyede kızarır. Kural şeridi ilk 3 maçta ya da **?** ile görünür. Online maçtan çıkarken sorulur.
 - Oyunda ekrandaki ad **Flap Trap**'tir. Android'de de iPhone'da da kimliği `com.berkanyldrim.flaptrap`'tir. Mağazada yayımlandıktan sonra değiştirilemez.
 
@@ -162,14 +164,14 @@ Uygulama Compatibility (OpenGL) ile çizer. [Godot'nun listesine](https://github
 
 - `bake.gd` her modeli kaydederken `lighten` ile hafifletir: aynı malzemeli hareketsiz parçalar birleşir ve her ağın daha az üçgenli halleri eklenir. Godot, fark 2 pikselin altındaysa sadesini çizer (`mesh_lod/lod_change/threshold_pixels`).
 - Ot, çiçek, çalı ve ağaçlar çimin 7 birimlik parçalarına bölünür (`patches`); ekranın dışındaki parça çizilmez.
-- VS ekranı açıkken arkasındaki dünya çizilmez.
+- VS ekranı açıkken arkasındaki dünya çizilmez. iPhone'da o oturumun ilk maçı bunun dışındadır: maça özgü türler orada hazırlanır (`arm`, `Paints.LATE`), çünkü iPhone'un OpenGL'i hazırlananı saklamıyor görünüyor ve her açılış ilk açılış gibi sürüyor (telefonda ölçülmedi).
 - **Açılış** (Galaxy A07'de ilk açılışta 30, ilk maçta 25-30 saniye donma görüldü, 29 Aralık 2026): telefon her malzeme türünün gölgelendiricisini ilk gördüğünde derler ve bu sırada durur. Bu yüzden oyun `boot.tscn` ile açılır: oyunun adı ve bir çubuk görünürken bütün türler tek tek hazırlanır (`main.gd` içinde `prepare`), "oyna"ya veya hamleye iş kalmaz. Telefon sonucu saklar; uzun bekleme yalnızca kurulumdan ve güncellemeden sonradır.
 - 3D her şey `paints.gd` içindeki 16 malzeme türünden birini kullanır (`Paints.KINDS`). Yeni bir özellik karışımı yeni bir tür demektir ve eski telefonda saniyeler sürer; `bake.gd` malzemeleri türlerine uydurur, `tests/check.gd` yabancı tür bulursa hata verir.
 - Küçük parçalar (`SPECK`) ve çerçevenin içindeki tahtalar gölge düşürmez, dönmemiş dokulu parçalar da birleşir: maçta çizim sayısı yaklaşık beşte bir azaldı.
 - Her telefon kendi hızına göre ayarlanır (`keep_up`, `ease_off`; sınırlar `LIMITS`): 55 karenin altında parlama, köşe gölgesi ve ışık huzmeleri kapanır; 40'ın altında çözünürlük iki adımda %64'e iner; hâlâ 30'un altındaysa gölgeler bir sonraki açılışta kalkar. Sonuç saklanır, haftada bir bir adım geri denenir.
 - 100 Hz ve üstü ekranda oyun ekran hızının yarısında çalışır (120 yerine 60): güçlü telefon boşuna ısınmasın.
 - Sonraki açılışlarda telefon hazır olduğundan türler ikişer, dörder, sekizer geçilir (`Paints.pace`).
-- Yuvarlak tavuk resimleri kare başına bir tane çizilir, sonra durur.
+- Yuvarlak tavuk resimleri kare başına bir tane çizilir, sonra saklanır (`Face._drawn`): aynı resim ikinci kez çizilmez.
 
 **Tavuklar uygulama ikonundaki tavuğa benzer** (Beko, 28 Aralık 2026). Stüdyoların boyalı görünüm için kullandığı yöntemlerden telefona uyanlar:
 
@@ -279,6 +281,7 @@ Sunucuda (`internal/store/wallet.go`):
 | `POST /v1/shop` | Bir eşyayı (`slot`, `id`) listedeki fiyatıyla alır |
 | `POST /v1/purchases` | Uygulama mağazasında ödenen İnci paketini mağazaya sorup hesaba yazar |
 | `GET /v1/leaderboard` | Dünya sıralamasının ilk 100'ü |
+| `GET /v1/matches` | Oyuncunun sunucudaki son 50 maçı: `mode`, `won`, `rival` (botta boş), `at` |
 | `GET /admob/ssv` | Google izlenen ödüllü reklamı imzalı bildirir |
 | `GET /app-ads.txt` | Reklamları satan AdMob hesabını söyler |
 | `GET /`, `/destek`, `/gizlilik`, `/sartlar`, `/hesap-silme` | Web sayfaları (`internal/api/pages`); İngilizceleri `/en`, `/en/support`, `/en/privacy`, `/en/terms`, `/en/delete-account` |

@@ -2,6 +2,8 @@ extends Node3D
 ## The board, and the match on it: against the bot on this phone, or online,
 ## where the server decides and this only shows what it says.
 
+signal armed ## everything that a match shows is ready
+
 const WINS := 2
 const BOT := {"color": "brown", "hat": "straw", "neck": "scarf_red"} # as on the server
 const MAX_WIDTH := 480.0
@@ -51,6 +53,8 @@ var _still := false ## the phone asks for less motion
 var _alike := false ## the two chickens have one colour
 var _note := "" ## what the last move picked up
 var _got := "" ## and its kind
+var _begun := false ## the menu is ready, and boot.gd is done with it
+var _arming := false
 var _party := 0 ## the round whose end is celebrated
 
 @onready var board: Board = $Board
@@ -110,6 +114,8 @@ func _ready() -> void:
 	menu.play_bot.connect(start_match)
 	menu.learn.connect(start_lesson)
 	menu.arranged.connect(fit)
+	menu.arranged.connect(show_world)
+	menu.visibility_changed.connect(show_world)
 	menu.petted.connect(_on_petted)
 	menu.spun.connect(func(by: float) -> void: chickens[0].facing += by)
 	menu.released.connect(func() -> void:
@@ -141,7 +147,7 @@ func _ready() -> void:
 	var rate := DisplayServer.screen_get_refresh_rate()
 	if rate >= 100:
 		Engine.max_fps = roundi(rate / 2)
-	versus.visibility_changed.connect(_on_versus)
+	versus.visibility_changed.connect(show_world)
 	get_viewport().size_changed.connect(fit)
 	top.resized.connect(fit)
 	low.resized.connect(fit)
@@ -180,34 +186,47 @@ func show_menu() -> void:
 	_rest = _aim
 
 
-## Nothing of the world shows behind the VS screen, so it is not drawn.
-func _on_versus() -> void:
-	get_viewport().disable_3d = versus.visible and not _kept.is_empty()
+## The world is the heaviest thing to draw: it rests behind the VS screen and
+## the sheets that show no chicken.
+func show_world() -> void:
+	var waits := versus.visible and mode != "" and not _kept # its first match is made ready there
+	if _begun and waits:
+		arm()
+	get_viewport().disable_3d = _begun and not waits and (versus.visible or not mode and not menu.shows_chicken())
+	if not mode:
+		RenderingServer.set_default_clear_color($Air.environment.background_color)
 
 
-## Draws everything that can turn up in a match, while boot.gd covers the screen:
-## a phone prepares each effect the first time it sees it, and that must not
-## happen on a tap or in the middle of a move. One kind of paint a frame, so that
-## the bar on the cover moves: `done` is called after each kind, and three times more.
+## Draws what the menu shows, while boot.gd covers the screen: a phone prepares
+## each effect the first time it sees it, and that must not happen on a tap.
+## `done` is called after each kind of paint, and twice more.
 func prepare(done: Callable) -> void:
+	await get_tree().process_frame # the menu, the sky and the glow
+	await get_tree().process_frame
+	done.call()
+	await _paint(range(Paints.KINDS.size()).filter(func(i: int) -> bool: return i not in Paints.LATE), done)
+	_begun = true
+	show_world()
+	done.call()
+
+
+## Draws these kinds of paint out of sight, one a frame, so that a bar can move.
+func _paint(kinds: Array, done: Callable) -> void:
 	const SCRAPS := 1 << 19 # a layer that nothing else is on
 	var seen := camera.cull_mask
 	var casting: int = $Sun.shadow_caster_mask
 	camera.cull_mask = SCRAPS
 	$Sun.shadow_caster_mask = SCRAPS
 	$Sun.layers |= SCRAPS # or the camera takes the scraps for unlit, and other shaders with them
-	await get_tree().process_frame # the menu, the sky and the glow
-	await get_tree().process_frame
-	done.call()
 	var at := 0
 	var many := 1
-	while at < Paints.KINDS.size():
+	while at < kinds.size():
 		var since := Time.get_ticks_msec()
 		var scraps := Node3D.new()
 		add_child(scraps)
 		scraps.global_transform = camera.global_transform.translated_local(Vector3(0, 0, -8))
-		for i in mini(many, Paints.KINDS.size() - at):
-			var scrap := Paints.scrap(at)
+		for i in mini(many, kinds.size() - at):
+			var scrap := Paints.scrap(kinds[at])
 			for n: GeometryInstance3D in scrap.get_children():
 				n.layers = SCRAPS
 			scraps.add_child(scrap)
@@ -219,6 +238,14 @@ func prepare(done: Callable) -> void:
 		many = Paints.pace(many, since)
 	camera.cull_mask = seen
 	$Sun.shadow_caster_mask = casting
+
+
+## The same for what only a match shows, so that no move waits for it.
+func arm(done := func() -> void: pass) -> void:
+	if _arming:
+		return
+	_arming = true
+	await _paint(Paints.LATE, done)
 	var all := Node3D.new()
 	add_child(all)
 	for other: Node3D in [chickens[0]._dome, _you, boss._counts[0], board._target]:
@@ -244,9 +271,11 @@ func prepare(done: Callable) -> void:
 		await get_tree().process_frame
 	all.queue_free()
 	stage.close()
+	fit()
 	_kept = kept
-	_on_versus()
+	show_world()
 	done.call()
+	armed.emit()
 
 
 func _on_petted() -> void:
@@ -300,6 +329,18 @@ func welcome() -> void:
 func start_lesson() -> void:
 	score = [0, 0] # of the last match with the bot
 	enter_match("lesson", ["Sen", "Bot"], [Online.profile.loadout, BOT])
+	if _begun and not _kept:
+		var veil: ColorRect = $Vignette/Veil
+		veil.color = $Air.environment.background_color
+		veil.modulate.a = 1
+		veil.show()
+		if _arming:
+			await armed
+		else:
+			await arm()
+		veil.hide()
+		if mode != "lesson": # left meanwhile
+			return
 	teach(0)
 
 
@@ -343,6 +384,8 @@ func start_match(with: String) -> void:
 	var id := game
 	versus.open_briefly(Online.profile.loadout, BOT)
 	await versus.hidden
+	if _begun and not _kept:
+		await armed
 	if id == game: # not left meanwhile
 		start_round()
 
@@ -653,6 +696,8 @@ func play(to: int) -> void:
 	if duel.reason:
 		if mode == "bot":
 			score[duel.winner] += 1
+			if score.max() == WINS:
+				Online.remember(duel.winner == 0, level)
 		pose_end()
 	else:
 		face_off()
@@ -1022,7 +1067,7 @@ func send(seq: int, to: int) -> void:
 ## Turns effects off while the picture stays under 55 frames a second, and draws
 ## fewer pixels under 40. Twice in a row, so that one hiccup does not count.
 func keep_up(dt: float) -> void:
-	if _slow == LIMITS.size() or dt > .5 or versus.visible or not _kept: # a scene being loaded says nothing, nor does a world that is not drawn
+	if _slow == LIMITS.size() or dt > .5 or get_viewport().disable_3d or versus.visible or not _begun: # a scene being loaded says nothing, nor does a world that is not drawn
 		return
 	_frames += 1
 	_took += dt
