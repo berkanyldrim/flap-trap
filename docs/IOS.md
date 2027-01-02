@@ -32,4 +32,4 @@ TestFlight'ta iç denemeye engel değildir, **App Store'a çıkmadan önce gerek
 
 - Davet linki iPhone'da uygulamayı açmaz; arkadaşın kodu elle yazar.
 - Yerelde denemek için: `bash app/tools/ios_plugins.sh`, `godot --headless --path app --import`, `mkdir -p build/ios`, `godot --headless --path app --export-release iOS ../build/ios/FlapTrap.ipa`. Linux'ta Xcode projesi çıkar, `.ipa` yalnızca macOS'ta.
-- İş akışı bu depoda henüz çalıştırılmadı; gizli değerleri bekliyor.
+- İlk yükleme 1 Ocak 2027'de yapıldı: sürüm 0.16.0, yapı 2.
