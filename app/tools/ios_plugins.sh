@@ -13,8 +13,8 @@ fetch() { # url sha256 folder
 	unzip -q "$tmp/$3.zip" -d "$tmp/$3"
 }
 
-fetch https://github.com/poingstudios/godot-admob-plugin/releases/download/v5.1.0/ios-template-v4.7.0.zip \
-	d73b7f95f0160e48916278841164905457a35ce73cb7075b6e003897b9ad6d28 admob
+fetch https://github.com/poingstudios/godot-admob-plugin/releases/download/v5.1.0/ios-template-v4.8.0.zip \
+	98fa1d7c459185f24b80b6bd2fcb8b12c8e3b3c98118c0baf407b59b0457755e admob
 apple=2d9c470e5ad3cddf49bc35f18a3defcd60f30a40
 fetch "https://github.com/xibbon/GodotApplePlugins/releases/download/build-$apple/GodotApplePlugins-addons-$apple.zip" \
 	befe7a1266c35fd8f040bb49beb0694ed4bee54222e23d8a2a11698d7f679a63 apple

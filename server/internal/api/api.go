@@ -28,10 +28,11 @@ import (
 )
 
 const (
-	heartbeat  = 3 * time.Second // the app takes 7 s of silence for a dead connection
-	writeLimit = 10 * time.Second
-	maxName    = 16
-	topCount   = 100
+	heartbeat    = 3 * time.Second // the app takes 7 s of silence for a dead connection
+	writeLimit   = 10 * time.Second
+	maxName      = 16
+	topCount     = 100
+	historyCount = 50
 )
 
 type server struct {
@@ -82,6 +83,7 @@ func New(hub *match.Hub, looks *cosmetics.Catalog, players *store.Store, c Confi
 	m.HandleFunc("POST /v1/shop", s.player(s.buy))
 	m.HandleFunc("POST /v1/purchases", s.player(s.purchased))
 	m.HandleFunc("GET /v1/leaderboard", s.player(s.leaderboard))
+	m.HandleFunc("GET /v1/matches", s.player(s.history))
 	m.HandleFunc("POST /v1/rooms", s.player(s.open))
 	m.HandleFunc("POST /v1/rooms/{code}/join", s.player(s.join))
 	m.HandleFunc("POST /v1/rooms/{code}/moves", s.player(s.move))
@@ -322,6 +324,16 @@ func (s *server) leaderboard(w http.ResponseWriter, r *http.Request, id string) 
 		rows[i] = row{p.Place, p.Username, p.Name, p.Loadout, p.Rank(), p.Won, p.ID == id}
 	}
 	reply(w, 200, map[string]any{"players": rows})
+}
+
+// history lists the player's own last matches.
+func (s *server) history(w http.ResponseWriter, r *http.Request, id string) {
+	played, err := s.players.History(r.Context(), id, historyCount)
+	if err != nil {
+		fail(w, err, nil)
+		return
+	}
+	reply(w, 200, map[string]any{"matches": played})
 }
 
 /* ---- rooms ---- */

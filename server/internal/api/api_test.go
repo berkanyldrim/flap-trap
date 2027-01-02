@@ -314,6 +314,14 @@ func TestMatchOverHTTP(t *testing.T) {
 		t.Fatalf("leaderboard %v", top)
 	}
 
+	storetest.Exec(t, db, `INSERT INTO matches (id, winner_id, mode) SELECT 'm', id, 'online' FROM players WHERE username = 'Ann'`)
+	if past := ann.send(200, "GET", "/v1/matches", nil)["matches"].([]any); len(past) != 1 || past[0].(obj)["won"] != true || past[0].(obj)["mode"] != "online" || past[0].(obj)["rival"] != "" {
+		t.Fatalf("history %v", past)
+	}
+	if past := bob.send(200, "GET", "/v1/matches", nil)["matches"].([]any); len(past) != 0 {
+		t.Fatalf("history %v", past)
+	}
+
 	code := ann.call(200, "/v1/rooms", obj{"mode": "friend"})["code"].(string)
 	bob.call(404, "/v1/rooms/NOPE/join", nil)
 	bob.call(403, "/v1/rooms/"+code+"/moves", obj{"seq": 1, "to": 1})

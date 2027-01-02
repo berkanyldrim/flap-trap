@@ -83,6 +83,20 @@ func start(units: Dictionary, sdk: Object, breaks: Object, videos: Object, conse
 	_consent.update({})
 
 
+## Before the game ends: the plugin outlives GDScript, and letting go of a
+## function of ours after that crashes the iPhone app.
+static func close() -> void:
+	if _shared:
+		_shared.stop()
+
+
+func stop() -> void:
+	for plugin: Object in [_sdk, _break, _videos, _consent, _forms]:
+		for s: Dictionary in plugin.get_signal_list() if plugin else []:
+			for c: Dictionary in plugin.get_signal_connection_list(s.name):
+				c.signal.disconnect(c.callable)
+
+
 func now() -> int:
 	return int(Time.get_ticks_msec() / 1000.0)
 

@@ -131,7 +131,7 @@ func run() -> void:
 	DirAccess.remove_absolute(Ads.COUNT)
 	if kept:
 		FileAccess.open(Ads.COUNT, FileAccess.WRITE).store_string(kept)
-	check(count == 28, "every part ran to its end")
+	check(count == 29, "every part ran to its end")
 	print("ads: %d checks, %d failures" % [count, failures])
 	quit(1 if failures else 0)
 
@@ -252,4 +252,10 @@ func game() -> void:
 	online.token = ""
 	online.profile = before
 	main.free()
+	Ads.close()
+	var held := 0
+	for plugin: Object in [Ads._shared._sdk, breaks, videos, Ads._shared._consent, Ads._shared._forms]:
+		for sig: Dictionary in plugin.get_signal_list():
+			held += plugin.get_signal_connection_list(sig.name).size()
+	check(held == 0, "the plugin lets go of everything before the game ends")
 	Ads._shared = null

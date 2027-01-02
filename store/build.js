@@ -1,5 +1,5 @@
 // Makes the store pictures: node store/build.js <output folder> [part of a target's name]
-// Needs godot (4.7), xvfb-run, ImageMagick and Playwright. The design follows store/ of hali-saha-krali.
+// Needs godot (4.8), xvfb-run, ImageMagick and Playwright. The design follows store/ of hali-saha-krali.
 const { execFile, execFileSync } = require('child_process')
 const fs = require('fs')
 const os = require('os')

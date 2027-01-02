@@ -72,6 +72,36 @@ func TestPlayers(t *testing.T) {
 	}
 }
 
+func TestHistory(t *testing.T) {
+	s, db := storetest.NewURL(t)
+	ctx := t.Context()
+	for _, id := range []string{"a", "b"} {
+		storetest.Exec(t, db, `INSERT INTO players (id, username, username_key, name) VALUES ($1, upper($1), $1, $1)`, id)
+	}
+	if h, err := s.History(ctx, "a", 10); err != nil || h == nil || len(h) != 0 { // [] in JSON, not null
+		t.Fatal(h, err)
+	}
+	for i, m := range []match.Ended{{Mode: match.Ranked, Winner: "a", Loser: "b"}, {Mode: match.Online, Loser: "a"}, {Mode: match.Online, Winner: "a"}} {
+		m.ID = fmt.Sprint(i)
+		if _, err := s.Record(m); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h, err := s.History(ctx, "a", 10)
+	if err != nil || len(h) != 3 || !h[0].Won || h[0].Rival != "" || h[1].Won || h[1].Rival != "" || !h[2].Won || h[2].Rival != "B" || h[2].Mode != match.Ranked || h[2].At == 0 {
+		t.Fatalf("%+v %v", h, err)
+	}
+	if h, err := s.History(ctx, "b", 10); err != nil || len(h) != 1 || h[0].Won || h[0].Rival != "A" {
+		t.Fatalf("%+v %v", h, err)
+	}
+	if h, err := s.History(ctx, "a", 2); err != nil || len(h) != 2 {
+		t.Fatalf("%+v %v", h, err)
+	}
+	if c, err := s.Counts(ctx); err != nil || c.Matches != 1 { // between people
+		t.Fatalf("%+v %v", c, err)
+	}
+}
+
 // Two phones sign in with the same new Google account at once.
 func TestSignInRace(t *testing.T) {
 	s, ctx := storetest.New(t), context.Background()
